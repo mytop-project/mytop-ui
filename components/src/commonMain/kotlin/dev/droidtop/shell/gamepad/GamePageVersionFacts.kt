@@ -34,3 +34,17 @@ fun gamingVersionFact(
     subtitle: String? = null,
     onActivate: (() -> Unit)? = null,
 ) = GamingPageFact<Nothing>(title, value, subtitle, onActivate, tab = PageTab.VERSIONS, plainRow = true)
+
+/** An update reported by a library provider, with the provider action supplied by the host. */
+fun gamingVersionUpdateFact(
+    version: String?,
+    source: String?,
+    folder: String?,
+    actionLabel: String?,
+    onOpen: (() -> Unit)?,
+): GamingPageFact<Nothing> = gamingVersionFact(
+    title = version?.takeIf(String::isNotBlank)?.let { "Version $it" } ?: "A newer version was reported",
+    value = actionLabel,
+    subtitle = listOfNotNull(source?.let { "Reported by $it" }, folder).joinToString("\n").ifBlank { null },
+    onActivate = onOpen,
+)

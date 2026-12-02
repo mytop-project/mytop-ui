@@ -1112,7 +1112,7 @@ private fun pageRows(
     val ownedStore = ownedCopy?.let { dev.droidtop.library.PcSource.of(it)?.label() }
     entry.availableUpdate?.let { update ->
         add(
-            PageFact(
+            gamingVersionFact(
                 "Update",
                 update,
                 subtitle = when {
@@ -1123,7 +1123,6 @@ private fun pageRows(
                     else -> GameUpdates.line(update)
                 },
                 onActivate = marker?.let { m -> { onGetInstaller(m) } } ?: ownedCopy?.let { copy -> { onOpenCopy(copy) } } ?: onOpenUpdate,
-                tab = PageTab.VERSIONS,
             ),
         )
     }
