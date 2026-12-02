@@ -97,8 +97,7 @@ fun <Layer> EsDeSystemBrowser(
             }
         }) { pass ->
             when (pass) {
-                EsDeViewLayer.PRIMARY -> {
-                EsDePrimaryList(
+                EsDeViewLayer.PRIMARY -> EsDePrimaryList(
                     element = primary,
                     items = items,
                     firstItemFocus = focus,
@@ -114,7 +113,6 @@ fun <Layer> EsDeSystemBrowser(
                     onCamOffsetChanged = { camera.floatValue = it },
                     image = image,
                 )
-                }
                 EsDeViewLayer.WINDOW ->
                     drawWindow(layers(fade.elementIndex.coerceIn(items.indices), pass), width, height)
                 else -> drawPass(pass)
