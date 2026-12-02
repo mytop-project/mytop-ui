@@ -10,7 +10,6 @@ import dev.droidtop.shell.gamepad.moveCue
 import dev.droidtop.shell.gamepad.input.DeclareLayerHints
 import android.content.Context
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,8 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.TextRange
+import dev.droidtop.shell.gamepad.GamingSearchPanel
 import dev.droidtop.shell.gamepad.GamingSearchField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -1007,9 +1006,9 @@ internal fun LibrarySearchDialog(
                 HintBinding(GamepadAction.B, if (keyboardUp) "Hide keyboard" else "Close"),
             ),
         )
-        Column(
+        GamingSearchPanel(
+            title = if (getGames) GetGamesEntry.LABEL else "Search",
             modifier = Modifier
-                .width(dev.droidtop.shell.gamepad.LocalShellWindow.current.panelWidth(560.dp))
                 // The pad's own B (and a keyboard's Escape) is not the system back key, so the Dialog's
                 // dismiss-on-back does not see it; the field does not type it either. Up, Down and A move
                 // the cursor between the field and the rows. All of it ahead of the field, which keeps the
@@ -1099,21 +1098,10 @@ internal fun LibrarySearchDialog(
                     onTextChange(updated)
                     true
                 }
-                .holdKeyFocus(panelFocus)
-                .clip(MenuTokens.OverlayShape)
-                .background(MenuTokens.OverlaySurface)
-                // The panel stays above the soft keyboard (the dialog window is edge to edge, so the keyboard's
-                // height arrives as an inset).
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .holdKeyFocus(panelFocus),
+            // The edge-to-edge dialog receives the soft keyboard height as an inset.
+            viewport = Modifier.imePadding(),
         ) {
-            Text(
-                if (getGames) GetGamesEntry.LABEL else "Search",
-                style = MaterialTheme.typography.titleLarge,
-                color = MenuTokens.OnSurface,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            )
             GamingSearchField(
                 value = field,
                 placeholder = if (getGames) "A game's name" else "Games and apps",
