@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.onPad
 
 @Composable
 fun GamingSearchField(
@@ -30,6 +32,7 @@ fun GamingSearchField(
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onSubmit: (() -> Unit)? = null,
 ) {
     val style = MaterialTheme.typography.bodyLarge
     var focused by remember { mutableStateOf(false) }
@@ -38,7 +41,7 @@ fun GamingSearchField(
         onValueChange = onValueChange,
         singleLine = true,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
+        keyboardActions = if (onSubmit == null) keyboardActions else KeyboardActions(onSearch = { onSubmit() }),
         textStyle = style.copy(color = MenuTokens.OnSurface),
         cursorBrush = SolidColor(MenuTokens.Accent),
         decorationBox = { inner ->
@@ -48,6 +51,11 @@ fun GamingSearchField(
             }
         },
         modifier = Modifier.fillMaxWidth().then(modifier)
+            .then(if (onSubmit == null) Modifier else Modifier.onPad(preview = true) { press ->
+                if (press.action != GamepadAction.A) return@onPad false
+                onSubmit()
+                true
+            })
             .onFocusChanged { focused = it.isFocused }
             .focusRing(focused, Corners.Crisp)
             .clip(Corners.Crisp)
