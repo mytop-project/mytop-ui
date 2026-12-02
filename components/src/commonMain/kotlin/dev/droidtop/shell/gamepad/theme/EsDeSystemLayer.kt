@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.theme
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.State
@@ -8,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import dev.droidtop.library.theme.EsDeSystemSlide
 import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeTransitionAnimation
@@ -29,6 +32,14 @@ fun slidesBetweenEsDeSystems(animation: EsDeTransitionAnimation, systemCount: In
 /** The same primary orientation drives both the carousel and its traveling backdrops. */
 fun esDeSystemSlideHorizontal(primary: EsDeThemeElement?): Boolean =
     EsDeSystemSlide.slidesHorizontally(primary?.type, primary.strOrNull("type"))
+
+/** Clip a traveling system's artwork to its viewport before it passes its neighbors. */
+fun Modifier.esDeSystemSlideSlot(horizontal: Boolean, displacement: () -> Float): Modifier =
+    fillMaxSize().graphicsLayer {
+        val offset = displacement()
+        if (horizontal) translationX = offset * size.width else translationY = offset * size.height
+        clip = true
+    }
 
 /**
  * One half of the system view's element layer -- the elements below the

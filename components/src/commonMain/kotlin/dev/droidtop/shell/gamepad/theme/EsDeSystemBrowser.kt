@@ -76,11 +76,13 @@ fun <Layer> EsDeSystemBrowser(
                     source.filter { (element(it).motionIn(slideContext) == EsDeLayerMotion.STATIONARY) == stationaryPass }
                 } else source
                 if (visible.isNotEmpty()) {
-                    drawLayers(index, visible, width, height, Modifier.graphicsLayer {
-                        if (pass == EsDeViewLayer.ABOVE_PRIMARY && fadeAbovePrimary) alpha = 1f - fade.opacity.value
-                        if (horizontal) translationX = displacement() * size.width
-                        else translationY = displacement() * size.height
-                    })
+                    val movement = if (slide && !stationaryPass) {
+                        Modifier.esDeSystemSlideSlot(horizontal, displacement)
+                    } else Modifier
+                    val modifier = if (pass == EsDeViewLayer.ABOVE_PRIMARY && fadeAbovePrimary) {
+                        movement.graphicsLayer { alpha = 1f - fade.opacity.value }
+                    } else movement
+                    drawLayers(index, visible, width, height, modifier)
                 }
             }
             if (slide) {

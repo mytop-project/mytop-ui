@@ -371,15 +371,7 @@ fun EsDeThemedView(
             val slideBy = slide
             val slideHold: Modifier =
                 if (slideBy != null && !stationary) {
-                    Modifier.fillMaxSize().graphicsLayer {
-                        val displacement = slideBy()
-                        if (slideHorizontal) {
-                            translationX = displacement * size.width
-                        } else {
-                            translationY = displacement * size.height
-                        }
-                        clip = true
-                    }
+                    Modifier.esDeSystemSlideSlot(slideHorizontal, slideBy)
                 } else {
                     Modifier
                 }
