@@ -241,22 +241,20 @@ fun SharedRunningAppsList(
             // the selected row, as MenuRow does for the rows this list replaced.
             val bringIntoView = remember { BringIntoViewRequester() }
             LaunchedEffect(selected) { if (selected) bringIntoView.bringIntoView() }
-            Row(
-                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView).clip(MenuTokens.RowShape)
-                    .background(if (selected) MenuTokens.SurfaceSelected else MenuTokens.Surface)
-                    .padRow { onSwitch(i, app) }.heightIn(min = MenuTokens.RowMinHeight),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppIcon(app.packageName, modifier = Modifier.padding(start = 12.dp))
-                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(app.label, color = MenuTokens.OnSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            GamingRunningAppRow(
+                title = app.label,
+                onOpen = { onSwitch(i, app) },
+                modifier = Modifier.bringIntoViewRequester(bringIntoView),
+                selected = selected,
+                leading = { AppIcon(app.packageName, modifier = Modifier.padding(start = 12.dp)) },
+                supporting = {
                     val rowText = rowMessage(i)
                     Text(rowText ?: TaskPolicy.displayLabel(app.displayId), color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                    // What "not confirmed" means, in the row while it is the selected one (it used to be a bubble).
                     if (selected && rowText == TaskPolicy.NOT_CONFIRMED) {
                         Text(TaskPolicy.NOT_CONFIRMED_TIP, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall)
                     }
-                }
+                },
+            ) {
                 // A tap on the row switches to the app; this asks for it on the other screen.
                 if (displays.any { it != app.displayId }) SharedTaskAction("Move", false) { onMove(i, app) }
                 // Kept from Clear all, or not (mytop-project/tracker#252).
