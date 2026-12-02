@@ -106,6 +106,7 @@ import dev.droidtop.library.theme.videoPosterArea
 import dev.droidtop.shell.gamepad.padRow
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.GamepadKeyMap
+import dev.droidtop.shell.gamepad.input.PadModality
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.Dispatchers
@@ -520,11 +521,14 @@ fun EsDeThemedView(
             }
             if (themeOwnsHelpRow && visible && hints.isNotEmpty()) {
                 val press = dev.droidtop.shell.gamepad.rememberGamepadTouch()
+                val controllerFamily = if (PadModality.keyboardActive) null else {
+                    dev.droidtop.library.theme.ThemePrefs.controllerFamily(LocalContext.current)
+                }
                 EsDeThemedHelpSystem(
                     merged, viewWidth, viewHeight, hints, backgroundDimmed,
                     fontFamily = themeFontFamily(merged),
-                    controllerFamily = dev.droidtop.library.theme.ThemePrefs.controllerFamily(LocalContext.current),
-                    labelFor = GamepadKeyMap::labelFor,
+                    controllerFamily = controllerFamily,
+                    labelFor = GamepadKeyMap::activeLabelFor,
                     press = { press(it) },
                 ) { path, tint, modifier ->
                     val exists = remember(path) { java.io.File(path).isFile }
