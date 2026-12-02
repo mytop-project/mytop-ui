@@ -51,6 +51,7 @@ fun <Layer> EsDeSystemBrowser(
     element: (Layer) -> EsDeThemeElement,
     drawLayers: @Composable (Int, List<Layer>, Dp, Dp, Modifier) -> Unit,
     drawWindow: @Composable (List<Layer>, Dp, Dp) -> Unit,
+    onInitialFocus: (Int) -> Unit = {},
 ) {
     if (items.isEmpty()) return
     val focus = remember { FocusRequester() }
@@ -117,6 +118,8 @@ fun <Layer> EsDeSystemBrowser(
                 else -> drawPass(pass)
             }
         }
-        LaunchedEffect(focus) { requestFocusWhenAttached(focus, "Themed system list") }
+        LaunchedEffect(focus) {
+            if (requestFocusWhenAttached(focus, "Themed system list")) onInitialFocus(selected)
+        }
     }
 }
