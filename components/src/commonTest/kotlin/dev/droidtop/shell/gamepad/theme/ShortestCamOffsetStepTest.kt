@@ -1,7 +1,7 @@
 package dev.droidtop.shell.gamepad.theme
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /**
  * [shortestCamOffsetStep] is real ES-DE's wraparound "shortest path"
@@ -15,17 +15,17 @@ import org.junit.Test
 class ShortestCamOffsetStepTest {
 
     @Test
-    fun `an ordinary forward step in the middle of the list is plus one`() {
+    fun anOrdinaryForwardStepInTheMiddleOfTheListIsPlusOne() {
         assertEquals(4f, shortestCamOffsetStep(from = 3f, toIndex = 4, entryCount = 10), 0f)
     }
 
     @Test
-    fun `an ordinary backward step in the middle of the list is minus one`() {
+    fun anOrdinaryBackwardStepInTheMiddleOfTheListIsMinusOne() {
         assertEquals(2f, shortestCamOffsetStep(from = 3f, toIndex = 2, entryCount = 10), 0f)
     }
 
     @Test
-    fun `stepping forward off the last item continues forward past entryCount`() {
+    fun steppingForwardOffTheLastItemContinuesForwardPastEntrycount() {
         // 10 items, cursor was on index 9, steps forward and wraps to
         // index 0: the old code would have animated 9f down to 0f (a
         // 9-item dart backward). The real step is +1, into 10, which the
@@ -34,12 +34,12 @@ class ShortestCamOffsetStepTest {
     }
 
     @Test
-    fun `stepping backward off the first item continues backward past zero`() {
+    fun steppingBackwardOffTheFirstItemContinuesBackwardPastZero() {
         assertEquals(-1f, shortestCamOffsetStep(from = 0f, toIndex = 9, entryCount = 10), 0f)
     }
 
     @Test
-    fun `camOffset keeps growing across repeated forward wraps`() {
+    fun camoffsetKeepsGrowingAcrossRepeatedForwardWraps() {
         // Three full laps forward, one step at a time, on a 4-item list.
         var pos = 0f
         var index = 0
@@ -51,7 +51,7 @@ class ShortestCamOffsetStepTest {
     }
 
     @Test
-    fun `camOffset keeps shrinking across repeated backward wraps`() {
+    fun camoffsetKeepsShrinkingAcrossRepeatedBackwardWraps() {
         var pos = 0f
         var index = 0
         repeat(12) {
@@ -62,17 +62,17 @@ class ShortestCamOffsetStepTest {
     }
 
     @Test
-    fun `a single item never moves`() {
+    fun aSingleItemNeverMoves() {
         assertEquals(5f, shortestCamOffsetStep(from = 5f, toIndex = 0, entryCount = 1), 0f)
     }
 
     @Test
-    fun `an empty list never moves`() {
+    fun anEmptyListNeverMoves() {
         assertEquals(2f, shortestCamOffsetStep(from = 2f, toIndex = 0, entryCount = 0), 0f)
     }
 
     @Test
-    fun `two items step by exactly one, either direction`() {
+    fun twoItemsStepByExactlyOneEitherDirection() {
         // Both directions reach the same on-screen index (0 and 2 are
         // both "index 0" modulo 2); either is a correct shortest step,
         // and this fixes the tie-break so it stays deterministic.
