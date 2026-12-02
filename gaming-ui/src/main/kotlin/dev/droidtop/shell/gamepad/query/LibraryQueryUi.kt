@@ -85,6 +85,8 @@ import dev.droidtop.pluginhost.PluginWebAccount
 import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.shell.gamepad.MenuPanel
 import dev.droidtop.shell.gamepad.GamingLibrarySortChoices
+import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
+import dev.droidtop.shell.gamepad.handleGamingLibraryFilterPress
 import dev.droidtop.shell.gamepad.GamingSortChoice
 import dev.droidtop.shell.gamepad.MenuRow
 import dev.droidtop.shell.gamepad.MenuSectionLabel
@@ -272,20 +274,24 @@ internal fun LibraryFilterSheet(
             onPad = { press ->
                 // While a view's name is typed in its row, the pad is the field's.
                 if (naming != null) return@MenuPanel false
-                when (press.action) {
-                    GamepadAction.UP, GamepadAction.DOWN -> focusIndex = menuMove(focusIndex, rows.size, press)
-                    GamepadAction.A -> rows.getOrNull(focusIndex)?.onClick?.invoke()
-                    GamepadAction.B -> if (openFacet != null) {
-                        openFacet = null
-                        focusIndex = parentFocus
-                    } else {
-                        onDismiss()
-                    }
-                    GamepadAction.X -> if (!query.isEmpty) onQueryChange(query.cleared)
-                    GamepadAction.SELECT -> onDismiss()
-                    else -> Unit
-                }
-                true
+                handleGamingLibraryFilterPress(
+                    press, focusIndex, rows.size,
+                    onMove = {
+                        moveCue(it != focusIndex, press.repeat)
+                        focusIndex = it
+                    },
+                    onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
+                    onBack = {
+                        if (openFacet != null) {
+                            openFacet = null
+                            focusIndex = parentFocus
+                        } else {
+                            onDismiss()
+                        }
+                    },
+                    onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
+                    onClose = onDismiss,
+                )
             },
         ) {
             counts?.let {
@@ -310,6 +316,8 @@ internal fun LibraryFilterSheet(
                                 if (name.isNotBlank()) if (asTab || onSaveOnly == null) onSaveView(name.trim()) else onSaveOnly(name.trim())
                             },
                         )
+                    } else if (entry.subtitle == null && !entry.chevron && !entry.danger && entry.onLongClick == null) {
+                        GamingLibraryChoiceRow(entry.title, entry.value, rows.indexOf(entry) == focusIndex, entry.onClick ?: {})
                     } else {
                         MenuRow(
                             title = entry.title,

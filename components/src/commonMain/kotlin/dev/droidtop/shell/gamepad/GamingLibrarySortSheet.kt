@@ -51,28 +51,45 @@ fun GamingLibrarySortChoices(
         }
         true
     }) {
-        val window = LocalShellWindow.current
         choices.forEachIndexed { position, choice ->
-            val selected = index == position
-            val bring = remember { BringIntoViewRequester() }
-            LaunchedEffect(selected) { if (selected) bring.bringIntoView() }
-            Row(
-                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring)
-                    .heightIn(min = maxOf(MenuTokens.RowMinHeight, if (window.touchFirst) window.pressTarget else 0.dp))
-                    .clip(MenuTokens.RowShape).selectionFrame(selected, MenuTokens.RowShape, row = true)
-                    .padRow { choose(position) }
-                    .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                GamingRowTitle(choice.title, Modifier.weight(1f))
-                GamingRowValue(
-                    if (position == current) "✓ ${choice.order}" else choice.order,
-                    if (selected) MenuTokens.OnSurface else MenuTokens.Value,
-                    maxLines = MenuTokens.ValueMaxLines,
-                    path = false,
-                )
-            }
+            GamingLibraryChoiceRow(
+                title = choice.title,
+                value = if (position == current) "✓ ${choice.order}" else choice.order,
+                selected = index == position,
+                onClick = { choose(position) },
+            )
+        }
+    }
+}
+
+/** One focusable choice in the library's filter and sort dialogs. */
+@Composable
+fun GamingLibraryChoiceRow(
+    title: String,
+    value: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val window = LocalShellWindow.current
+    val bring = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) { if (selected) bring.bringIntoView() }
+    Row(
+        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring)
+            .heightIn(min = maxOf(MenuTokens.RowMinHeight, if (window.touchFirst) window.pressTarget else 0.dp))
+            .clip(MenuTokens.RowShape).selectionFrame(selected, MenuTokens.RowShape, row = true)
+            .padRow(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        GamingRowTitle(title, Modifier.weight(1f))
+        if (value != null) {
+            GamingRowValue(
+                value,
+                if (selected) MenuTokens.OnSurface else MenuTokens.Value,
+                maxLines = MenuTokens.ValueMaxLines,
+                path = false,
+            )
         }
     }
 }
