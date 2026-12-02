@@ -14,7 +14,6 @@ import dev.droidtop.library.EsDeArtwork
 import dev.droidtop.library.GameMediaLocator
 import dev.droidtop.library.theme.EsDeCollectionKind
 import dev.droidtop.library.theme.EsDeImageTypes
-import dev.droidtop.library.theme.EsDeLetterCase
 import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.esDePrimaryArtwork
 import dev.droidtop.library.theme.existingPathOrNull
@@ -312,12 +311,4 @@ private fun EsDePrimaryCoilImage(request: EsDePrimaryImage) {
         colorFilter = request.colorFilter,
         modifier = request.modifier,
     )
-}
-
-/** Real `letterCase` parsing, shared by every list widget (real ES-DE's own four values). */
-internal fun esDeLetterCaseOf(value: String?): EsDeLetterCase = when (value) {
-    "uppercase" -> EsDeLetterCase.UPPERCASE
-    "lowercase" -> EsDeLetterCase.LOWERCASE
-    "capitalize" -> EsDeLetterCase.CAPITALIZE
-    else -> EsDeLetterCase.NONE
 }

@@ -21,4 +21,12 @@ class EsDeLetterCaseParseTest {
         assertNull(esDeLetterCase("Uppercase"))
         assertNull(esDeLetterCase("upper"))
     }
+
+    @Test
+    fun caseRulesApplyToTheDisplayedText() {
+        assertEquals("Sega Of America", EsDeLetterCase.CAPITALIZE.applyTo("sega of america"))
+        assertEquals("SEGA OF AMERICA", EsDeLetterCase.UPPERCASE.applyTo("sega of america"))
+        assertEquals("sega of america", EsDeLetterCase.LOWERCASE.applyTo("SEGA OF AMERICA"))
+        assertEquals("sega of America", EsDeLetterCase.NONE.applyTo("sega of America"))
+    }
 }

@@ -860,19 +860,6 @@ private object TileCache {
 }
 
 /**
- * The inSampleSize a [sourceWidth] x [sourceHeight] image is decoded at for a [tileWidth] x [tileHeight] tile: the
- * largest power of two that still leaves the decoded image at least the tile's size on both axes, so the resample
- * to the tile only ever shrinks (no detail is lost that the tile would show). 1 for a tile as big as the source or
- * bigger. Pure.
- */
-internal fun esDeTileSampleSize(sourceWidth: Int, sourceHeight: Int, tileWidth: Float, tileHeight: Float): Int {
-    if (tileWidth <= 0f || tileHeight <= 0f) return 1
-    var sample = 1
-    while (sourceWidth / (sample * 2) >= tileWidth && sourceHeight / (sample * 2) >= tileHeight) sample *= 2
-    return sample
-}
-
-/**
  * ES-DE `TextComponent` behavior: `text`, `color` and `pos`, plus
  * `fontSize`, `horizontalAlignment`, `verticalAlignment`, `letterCase`,
  * `backgroundColor`, `opacity` and `lineSpacing`. `text` elements are how
