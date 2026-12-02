@@ -34,6 +34,20 @@ fun handleEsDeHeadlessGamePress(
     return true
 }
 
+/** Themed game lists share the same Info and Favorite shortcuts on every host. */
+fun handleEsDeGameListFaceAction(
+    action: GamepadAction,
+    showInfo: () -> Unit,
+    toggleFavorite: () -> Unit,
+): Boolean {
+    when (action) {
+        GamepadAction.Y -> showInfo()
+        GamepadAction.X -> toggleFavorite()
+        else -> return false
+    }
+    return true
+}
+
 /** Exposes the theme's current game as a focus target without adding a visible widget. */
 @Composable
 fun EsDeHeadlessGameList(

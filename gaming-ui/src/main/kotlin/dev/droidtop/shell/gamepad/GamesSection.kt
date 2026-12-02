@@ -597,12 +597,15 @@ internal fun GamesSection(
                             },
                             onOpen = { systemGamesForGroup.getOrNull(it)?.let(onShowDetail) },
                         )
-                    // Y/Info, with or without a list widget.
-                    GamepadAction.Y -> group != null && themed &&
-                        systemGamesForGroup.getOrNull(focusedGameIndex)?.let { onShowDetail(it) } != null
-                    // X/favourite, with or without a list widget.
-                    GamepadAction.X -> group != null && themed &&
-                        systemGamesForGroup.getOrNull(focusedGameIndex)?.let { onToggleFavorite(it) } != null
+                    GamepadAction.Y, GamepadAction.X -> {
+                        if (group == null || !themed) return@onPad false
+                        val entry = systemGamesForGroup.getOrNull(focusedGameIndex) ?: return@onPad false
+                        dev.droidtop.shell.gamepad.theme.handleEsDeGameListFaceAction(
+                            press.action,
+                            showInfo = { onShowDetail(entry) },
+                            toggleFavorite = { onToggleFavorite(entry) },
+                        )
+                    }
                     else -> false
                 }
             },
