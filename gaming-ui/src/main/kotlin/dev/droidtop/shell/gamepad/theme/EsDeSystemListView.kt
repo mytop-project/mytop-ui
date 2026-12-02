@@ -307,7 +307,7 @@ fun EsDeSystemListView(
     )
 }
 
-private fun EsDeListItem.primaryEntry() = EsDePrimaryEntry(
+internal fun EsDeListItem.primaryEntry() = EsDePrimaryEntry(
     key, label, logoPath, onSelect, collectionKind, sourceSystemName, favorite, isSecondary,
 )
 

@@ -144,6 +144,8 @@ import dev.droidtop.shell.gamepad.theme.EsDeThemedView
 import dev.droidtop.shell.gamepad.theme.EsDeSystemElementLayer
 import dev.droidtop.shell.gamepad.theme.EsDeSystemSlot
 import dev.droidtop.shell.gamepad.theme.EsDeSystemViewPasses
+import dev.droidtop.shell.gamepad.theme.EsDeHeadlessGameList
+import dev.droidtop.shell.gamepad.theme.primaryEntry
 import dev.droidtop.shell.gamepad.theme.esDeSystemSlideHorizontal
 import dev.droidtop.shell.gamepad.theme.slidesBetweenEsDeSystems
 import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemCamera
@@ -472,7 +474,7 @@ internal fun GamesSection(
         // Real regardless of whether the theme's gamelist has its own
         // list widget -- a widget's onFocusedIndexChanged (wired at the
         // render call site below) updates the exact same focusedGameIndex
-        // state the headless case's own Up/Down handling uses.
+        // state the shared headless list uses.
         // PC and engine games go through this same themed gamelist
         // (docs/SPEC.md 7i, revised 2026-09-26).
         if (hasThemedGamelist) {
@@ -553,8 +555,6 @@ internal fun GamesSection(
                 if (nav.optionsOpen) return@onPad false
                 val group = selectedGroup
                 val themed = hasThemedGamelist
-                val headless = group != null && themed && !gamelistHasListWidget &&
-                    systemGamesForGroup.isNotEmpty()
                 when (press.action) {
                     // Gamelist options (sort/scrape/import) right where the
                     // user is -- the ES-DE GuiGamelistOptions PATTERN in
@@ -578,20 +578,6 @@ internal fun GamesSection(
                         selectGroup(next)
                         true
                     }
-                    // Headless per-game navigation, only when the theme's
-                    // gamelist has no list widget of its own to own the
-                    // cursor. Clamped (tracker#1): ES-DE's textlist pauses
-                    // at its ends, and wrapping here read as "Up escaped the
-                    // list". ES-DE's scroll sound (GamelistBase.cpp:133).
-                    GamepadAction.UP, GamepadAction.DOWN, GamepadAction.A -> headless &&
-                        dev.droidtop.shell.gamepad.theme.handleEsDeHeadlessGamePress(
-                            press.action, focusedGameIndex, systemGamesForGroup.size,
-                            onMove = {
-                                if (it != focusedGameIndex) EsDeNavigationSounds.play(UiSound.MOVE)
-                                focusedGameIndex = it
-                            },
-                            onOpen = { systemGamesForGroup.getOrNull(it)?.let(onShowDetail) },
-                        )
                     GamepadAction.Y, GamepadAction.X -> {
                         if (group == null || !themed) return@onPad false
                         val entry = systemGamesForGroup.getOrNull(focusedGameIndex) ?: return@onPad false
@@ -975,40 +961,31 @@ internal fun GamesSection(
                 // metadata bindings. PC and engine games are not here at all
                 // any more (docs/SPEC.md 7i, 2026-10-01): they have their own
                 // tab, which no theme draws.
-                // A widget owns its own D-pad focus movement (real Compose
-                // focus + EsDeListItem.onSelect, firstItemFocus attaches to
-                // its first item); with no widget, this composable's own
-                // headless Up/Down handling above drives focusedGameIndex
-                // instead -- either way, onFocusedIndexChanged and
-                // focusedGameIndex both point at the exact same state, so
-                // every other element (metadata/rating/datetime/video) always
-                // binds to whichever game is actually current.
-                LaunchedEffect(group, gamelistHasListWidget, gamelistWidgetItems) {
-                    // Same never-crash boundary AND same frame-retry as the
-                    // system-list screen's own focus request above (see
-                    // requestFocusWhenAttached).
-                    if (gamelistHasListWidget && gamelistWidgetItems.isNotEmpty()) {
+                val gameUnderCursor = systemGamesForGroup.isNotEmpty()
+                val onGamelistFocus: (Int) -> Unit = { index ->
+                    if (index != focusedGameIndex) EsDeNavigationSounds.play(UiSound.MOVE)
+                    focusedGameIndex = index
+                }
+                if (!gamelistHasListWidget && gameUnderCursor && !esDeTransition.outgoing) {
+                    EsDeHeadlessGameList(
+                        items = remember(gamelistWidgetItems) { gamelistWidgetItems.map(EsDeListItem::primaryEntry) },
+                        firstItemFocus = firstFocus,
+                        focusedIndex = focusedGameIndex,
+                        onFocusedIndexChanged = onGamelistFocus,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                LaunchedEffect(group, gamelistWidgetItems, esDeTransition.outgoing) {
+                    if (gamelistWidgetItems.isNotEmpty() && !esDeTransition.outgoing) {
                         requestFocusWhenAttached(firstFocus, "Gamelist")
                     }
                 }
-                // Per-game hints below are gated on this: every one of
-                // them acts on the game under the cursor, and an empty
-                // gamelist has none.
-                val gameUnderCursor = systemGamesForGroup.isNotEmpty()
                 EsDeThemedView(
                     view = gamelistView,
                     items = gamelistWidgetItems,
                     firstItemFocus = if (gamelistHasListWidget) firstFocus else null,
                     modifier = Modifier.fillMaxSize(),
-                    // Same real SCROLLSOUND as the headless Up/Down
-                    // branch above (a widget hosted in a gamelist
-                    // scrolls with the scroll sound, CarouselComponent.
-                    // h:105-108) -- guarded on a real index change,
-                    // same reason as the system carousel.
-                    onFocusedIndexChanged = {
-                        if (it != focusedGameIndex) EsDeNavigationSounds.play(UiSound.MOVE)
-                        focusedGameIndex = it
-                    },
+                    onFocusedIndexChanged = onGamelistFocus,
                     initialFocusIndex = focusedGameIndex,
                     focusedSystemEntries = systemGamesForGroup,
                     focusedGameIndex = focusedGameIndex,
