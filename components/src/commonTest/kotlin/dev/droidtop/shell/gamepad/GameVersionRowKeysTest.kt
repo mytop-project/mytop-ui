@@ -1,6 +1,7 @@
 package dev.droidtop.shell.gamepad
 
 import dev.droidtop.shell.gamepad.pc.gamingFactRowKeys
+import dev.droidtop.shell.gamepad.pc.gamingOverviewFacts
 import dev.droidtop.shell.gamepad.pc.gamingVersionPreferenceFacts
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,5 +17,13 @@ class GameVersionRowKeysTest {
 
         assertEquals(before, after.drop(1))
         assertEquals(after.size, after.toSet().size)
+    }
+
+    @Test
+    fun overviewFactsRetainKeysWhenRunnerInformationArrives() {
+        val initial = gamingOverviewFacts("A game description", installed = false)
+        val refreshed = gamingOverviewFacts("An updated description", installed = false, platformsAndRunners = listOf("Steam"))
+
+        assertEquals(gamingFactRowKeys("overview", initial), gamingFactRowKeys("overview", refreshed).drop(1))
     }
 }

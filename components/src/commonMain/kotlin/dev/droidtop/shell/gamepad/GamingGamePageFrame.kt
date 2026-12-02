@@ -416,14 +416,14 @@ fun gamingOverviewFacts(
     if (platformsAndRunners.isNotEmpty()) {
         add(GamingPageFact(
             "Platforms and runners", platformsAndRunners.distinct().joinToString(" · "),
-            tab = PageTab.OVERVIEW, plainRow = true,
+            tab = PageTab.OVERVIEW, plainRow = true, stableId = "platforms",
         ))
     }
     if (!description.isNullOrBlank()) {
-        add(GamingPageFact("About", subtitle = description, tab = PageTab.OVERVIEW, plainRow = true))
+        add(GamingPageFact("About", subtitle = description, tab = PageTab.OVERVIEW, plainRow = true, stableId = "about"))
     }
     if (installed == false) {
-        add(GamingPageFact("Install state", "Not installed", tab = PageTab.OVERVIEW, plainRow = true))
+        add(GamingPageFact("Install state", "Not installed", tab = PageTab.OVERVIEW, plainRow = true, stableId = "install-state"))
     }
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.CatalogDetailStrip
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
+import dev.droidtop.shell.gamepad.GamingLoadingStatus
 import dev.droidtop.shell.gamepad.LocalFocusedDetailText
 import dev.droidtop.shell.gamepad.LocalGamingHintLabels
 import dev.droidtop.shell.gamepad.LocalShellWindow
@@ -132,7 +133,8 @@ fun LazyListScope.gamingFocusedDetailFacts(
     if (facts.isEmpty()) {
         item(key = "empty:${tab.name}") { GamingEmptyPageTab(tab) }
     } else {
-        itemsIndexed(facts, key = { index, fact -> "${tab.name}:$index:${fact.title}" }) { index, fact ->
+        val keys = gamingFactRowKeys(tab.name, facts)
+        itemsIndexed(facts, key = { index, _ -> keys[index] }) { index, fact ->
             GamingDetailFactRow(
                 fact,
                 onSelect = fact.onActivate,
@@ -151,12 +153,11 @@ fun GamingGamePageUnavailable(
     loading: Boolean,
     removed: Boolean,
     onRetry: () -> Unit,
-    loadingIndicator: @Composable (String) -> Unit,
     errorMessage: @Composable () -> Unit,
 ) {
     title?.let { Text(it, style = MaterialTheme.typography.headlineMedium) }
     when {
-        loading -> loadingIndicator("Loading game details…")
+        loading -> GamingLoadingStatus("Loading game details…")
         removed -> Text("This game is no longer in your library.")
         else -> {
             errorMessage()

@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad.pc
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import dev.droidtop.shell.gamepad.GamingLoadingStatus
 import dev.droidtop.shell.gamepad.ShellChip
 
 @Composable
@@ -15,11 +16,10 @@ fun GamingPageLaunchStatus(
     canSetUpRunner: Boolean,
     onRetry: (() -> Unit)?,
     onSetUpRunner: (() -> Unit)?,
-    loading: @Composable (String) -> Unit,
     launchError: @Composable () -> Unit,
     runningError: @Composable () -> Unit,
 ) {
-    if (checking) loading("Reading launch options…") else launchError()
+    if (checking) GamingLoadingStatus("Reading launch options…") else launchError()
     if (runningStatusUnavailable) {
         Text("Could not check whether the game is running.")
         runningError()
