@@ -18,10 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.droidtop.pluginhost.PluginJobsCenter
-import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.HintRow
-import dev.droidtop.shell.gamepad.input.onPad
 
 /**
  * One place the left menu can take the user: a section, Home included, which is a section of its own since
@@ -108,9 +106,6 @@ internal fun LeftMenu(
     onDismiss: () -> Unit,
 ) {
     val window = currentShellWindow()
-    val resumeRows = if (runningTitle != null) 1 else 0
-    val running = runningTitle != null
-    val rowsAbove = leftMenuRowsAbove(running)
     // What is waiting, for the dots: read while the menu is open, never polled.
     val jobs by PluginJobsCenter.entries().collectAsState()
     val attention = leftMenuAttention(
@@ -120,50 +115,35 @@ internal fun LeftMenu(
                 job.report?.let { it.count(dev.droidtop.pluginhost.Outcome.NEEDS_PICK) > 0 } == true
         },
     )
-    // The frame's close slides the panel out first; every way out here goes through it.
-    GamingLeftMenuFrame(
+    GamingMainMenu(
         window = window,
+        destinations = entries,
+        initialDestination = current?.let { leftMenuStartIndex(entries, it) },
+        runningTitle = runningTitle,
+        runningLabel = stringResource(R.string.resume),
+        destinationKey = { it.key },
+        destinationLabel = { it.label },
+        isCurrent = { current != null && it.isAt(current) },
+        onRunningGame = onResume,
+        onDestination = onSelect,
+        onOpenQuickMenu = onOpenQuickMenu,
         onDismiss = onDismiss,
         dialog = { close, panel -> AndroidSidePanelDialog(close, panel) },
         onPanelOpened = { EsDeNavigationSounds.play(UiSound.PANEL_OPEN) },
         onPanelClosed = { EsDeNavigationSounds.play(UiSound.PANEL_CLOSE) },
-        // Steam draws the main menu's legend where the footer is, not inside the panel.
-        footer = {
+        footer = { hints, _ ->
             HintRow(
-                bindings = gamingMainMenuHints(hasResume = resumeRows > 0, hasQuickMenu = true)
-                    .map { (action, label) -> HintBinding(action, label) },
+                bindings = hints.map { (action, label) -> HintBinding(action, label) },
                 background = Color.Transparent,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
-    ) { _, close ->
-        val press = rememberGamepadTouch()
-        val cursor = rememberGamingLeftMenuCursor(
-            initialDestination = current?.let { leftMenuStartIndex(entries, it) },
-            leadingRows = rowsAbove,
-        )
-        GamingMainMenuList(
-            cursor = cursor,
-            destinations = entries,
-            runningTitle = runningTitle,
-            runningLabel = stringResource(R.string.resume),
-            destinationKey = { it.key },
-            destinationLabel = { it.label },
-            isCurrent = { current != null && it.isAt(current) },
-            bindInput = { modifier ->
-                modifier.onPad(preview = true) { p ->
-                    cursor.handleMainMenu(
-                        p.action, p.repeat, entries, running, allowResumeShortcut = running,
-                        onRunningGame = onResume, onDestination = onSelect, close = close,
-                        quickMenu = onOpenQuickMenu, moveCue = ::moveCue,
-                    )
-                }
-            },
-            press = press,
-            icon = { entry, tint, modifier -> Icon(entry.glyph(), contentDescription = null, tint = tint, modifier = modifier) },
-            badge = { entry -> MainMenuAttention(attention[entry.section]) },
-        )
-    }
+        allowResumeShortcut = true,
+        touchPress = { rememberGamepadTouch() },
+        moveCue = ::moveCue,
+        icon = { entry, tint, modifier -> Icon(entry.glyph(), contentDescription = null, tint = tint, modifier = modifier) },
+        badge = { entry -> MainMenuAttention(attention[entry.section]) },
+    )
 }
 
 @Composable

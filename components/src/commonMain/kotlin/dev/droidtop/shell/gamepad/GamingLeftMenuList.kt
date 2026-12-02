@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.menuStep
+import dev.droidtop.shell.gamepad.input.onPad
 
 class GamingLeftMenuCursor(start: Int, private val leadingRows: () -> Int = { 0 }) {
     private var destinationIndex by mutableIntStateOf(start - leadingRows())
@@ -201,5 +202,73 @@ fun <Destination> GamingMainMenuList(
                 badge = { badge(destination) },
             )
         }
+    }
+}
+
+/** The main menu frame, cursor, and dispatch shared by all Gaming Mode hosts. */
+@Composable
+fun <Destination> GamingMainMenu(
+    window: ShellWindow,
+    destinations: List<Destination>,
+    initialDestination: Int?,
+    runningTitle: String?,
+    runningLabel: String,
+    destinationKey: (Destination) -> String,
+    destinationLabel: (Destination) -> String,
+    isCurrent: (Destination) -> Boolean,
+    onRunningGame: () -> Unit,
+    onDestination: (Destination) -> Unit,
+    onOpenQuickMenu: (() -> Unit)?,
+    onDismiss: () -> Unit,
+    dialog: @Composable (() -> Unit, @Composable () -> Unit) -> Unit,
+    footer: @Composable (List<Pair<GamepadAction, String>>, (GamepadAction) -> Unit) -> Unit,
+    allowResumeShortcut: Boolean = false,
+    closeOnActivation: Boolean = false,
+    touchPress: @Composable () -> ((GamepadAction) -> Unit)? = { null },
+    onPadInput: () -> Unit = {},
+    moveCue: (Boolean, Boolean) -> Unit = { _, _ -> },
+    onPanelOpened: () -> Unit = {},
+    onPanelClosed: () -> Unit = {},
+    icon: (@Composable (Destination, Color, Modifier) -> Unit)? = null,
+    badge: @Composable (Destination) -> Unit = {},
+) {
+    val running = runningTitle != null
+    val cursor = rememberGamingLeftMenuCursor(initialDestination, leftMenuRowsAbove(running))
+    fun dispatch(action: GamepadAction, close: () -> Unit, repeat: Boolean = false): Boolean =
+        cursor.handleMainMenu(
+            action, repeat, destinations, running, allowResumeShortcut,
+            onRunningGame, onDestination, close, onOpenQuickMenu, moveCue, closeOnActivation,
+        )
+
+    GamingLeftMenuFrame(
+        window = window,
+        onDismiss = onDismiss,
+        dialog = dialog,
+        footer = { close ->
+            footer(gamingMainMenuHints(running && allowResumeShortcut, onOpenQuickMenu != null)) { action ->
+                dispatch(action, close)
+            }
+        },
+        onPanelOpened = onPanelOpened,
+        onPanelClosed = onPanelClosed,
+    ) { _, close ->
+        GamingMainMenuList(
+            cursor = cursor,
+            destinations = destinations,
+            runningTitle = runningTitle,
+            runningLabel = runningLabel,
+            destinationKey = destinationKey,
+            destinationLabel = destinationLabel,
+            isCurrent = isCurrent,
+            bindInput = { modifier ->
+                modifier.onPad(preview = true) { press ->
+                    onPadInput()
+                    dispatch(press.action, close, press.repeat)
+                }
+            },
+            press = touchPress() ?: { dispatch(it, close) },
+            icon = icon,
+            badge = badge,
+        )
     }
 }
