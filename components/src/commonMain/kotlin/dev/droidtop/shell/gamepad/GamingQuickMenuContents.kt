@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,7 +65,12 @@ fun GamingQuickMenuContents(
     val panelInput = if (capturePanelFocus) {
         val focus = remember { FocusRequester() }
         LaunchedEffect(section) { requestFocusWhenAttached(focus, "Quick Menu") }
-        input.focusRequester(focus).onFocusChanged { panelFocused = it.isFocused }.focusable()
+        input
+            .focusRequester(focus)
+            .onFocusChanged { panelFocused = it.isFocused }
+            // A panel hosted in the current window must not send focus to the page behind it.
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .focusable()
     } else input
     val labels: ((GamepadAction) -> String)? = if (useHostHintLabels) LocalGamingHintLabels.current ?: { action -> action.name } else null
 
