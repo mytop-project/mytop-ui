@@ -86,6 +86,7 @@ import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.shell.gamepad.MenuPanel
 import dev.droidtop.shell.gamepad.GamingLibrarySortChoices
 import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
+import dev.droidtop.shell.gamepad.GamingFilterNavigation
 import dev.droidtop.shell.gamepad.handleGamingLibraryFilterPress
 import dev.droidtop.shell.gamepad.GamingSortChoice
 import dev.droidtop.shell.gamepad.MenuRow
@@ -158,9 +159,8 @@ internal fun LibraryFilterSheet(
     // named, in place (same view, same tab position).
     editingName: String? = null,
 ) {
-    var focusIndex by remember { mutableIntStateOf(0) }
-    var openFacet by remember { mutableStateOf<LibraryFacet?>(null) }
-    var parentFocus by remember { mutableIntStateOf(0) }
+    val navigation = remember { GamingFilterNavigation<LibraryFacet>() }
+    val openFacet = navigation.facet
     // Naming a view to save: null while not, else whether it becomes a tab.
     var naming by remember { mutableStateOf<Boolean?>(null) }
 
@@ -197,9 +197,7 @@ internal fun LibraryFilterSheet(
                             },
                             chevron = true,
                             onClick = {
-                                parentFocus = focusIndex
-                                openFacet = offer.facet
-                                focusIndex = 0
+                                navigation.open(offer.facet)
                             },
                         ),
                     )
@@ -245,8 +243,7 @@ internal fun LibraryFilterSheet(
                     FilterEntry.Row(
                         "Back",
                         onClick = {
-                            openFacet = null
-                            focusIndex = parentFocus
+                            navigation.back(onDismiss)
                         },
                     ),
                 )
@@ -257,7 +254,7 @@ internal fun LibraryFilterSheet(
     // The row list shrinks when a filter or a view goes away; the cursor
     // never points past the end it is drawn against.
     LaunchedEffect(rows.size) {
-        focusIndex = focusIndex.coerceIn(0, (rows.size - 1).coerceAtLeast(0))
+        navigation.index = navigation.index.coerceIn(0, (rows.size - 1).coerceAtLeast(0))
     }
 
     ShellDialog(onDismissRequest = onDismiss) {
@@ -267,7 +264,7 @@ internal fun LibraryFilterSheet(
             focusLabel = "Filter",
             title = openFacet?.label ?: "Filter",
             hints = listOf(
-                HintBinding(GamepadAction.A, rows.getOrNull(focusIndex)?.hint ?: "Select"),
+                HintBinding(GamepadAction.A, rows.getOrNull(navigation.index)?.hint ?: "Select"),
                 HintBinding(GamepadAction.X, "Clear") { !query.isEmpty },
                 HintBinding(GamepadAction.B, if (openFacet != null) "Back" else "Close"),
             ),
@@ -275,20 +272,13 @@ internal fun LibraryFilterSheet(
                 // While a view's name is typed in its row, the pad is the field's.
                 if (naming != null) return@MenuPanel false
                 handleGamingLibraryFilterPress(
-                    press, focusIndex, rows.size,
+                    press, navigation.index, rows.size,
                     onMove = {
-                        moveCue(it != focusIndex, press.repeat)
-                        focusIndex = it
+                        moveCue(it != navigation.index, press.repeat)
+                        navigation.index = it
                     },
                     onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
-                    onBack = {
-                        if (openFacet != null) {
-                            openFacet = null
-                            focusIndex = parentFocus
-                        } else {
-                            onDismiss()
-                        }
-                    },
+                    onBack = { navigation.back(onDismiss) },
                     onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
                     onClose = onDismiss,
                 )
@@ -317,7 +307,7 @@ internal fun LibraryFilterSheet(
                             },
                         )
                     } else if (entry.subtitle == null && !entry.chevron && !entry.danger && entry.onLongClick == null) {
-                        GamingLibraryChoiceRow(entry.title, entry.value, rows.indexOf(entry) == focusIndex, entry.onClick ?: {})
+                        GamingLibraryChoiceRow(entry.title, entry.value, rows.indexOf(entry) == navigation.index, entry.onClick ?: {})
                     } else {
                         MenuRow(
                             title = entry.title,
@@ -325,7 +315,7 @@ internal fun LibraryFilterSheet(
                             subtitle = entry.subtitle,
                             chevron = entry.chevron,
                             danger = entry.danger,
-                            selected = rows.indexOf(entry) == focusIndex,
+                            selected = rows.indexOf(entry) == navigation.index,
                             onLongClick = entry.onLongClick,
                             onClick = entry.onClick ?: {},
                         )

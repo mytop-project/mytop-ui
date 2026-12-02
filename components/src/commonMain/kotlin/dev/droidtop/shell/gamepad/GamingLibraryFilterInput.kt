@@ -1,5 +1,9 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
 
@@ -23,4 +27,27 @@ fun handleGamingLibraryFilterPress(
         else -> Unit
     }
     return true
+}
+
+/** Cursor and return position for the filter sheet and its nested choices. */
+class GamingFilterNavigation<Facet> {
+    var index by mutableIntStateOf(0)
+    var facet by mutableStateOf<Facet?>(null)
+        private set
+    private var parentIndex = 0
+
+    fun open(facet: Facet) {
+        parentIndex = index
+        this.facet = facet
+        index = 0
+    }
+
+    fun back(onDismiss: () -> Unit) {
+        if (facet == null) {
+            onDismiss()
+        } else {
+            facet = null
+            index = parentIndex
+        }
+    }
 }
