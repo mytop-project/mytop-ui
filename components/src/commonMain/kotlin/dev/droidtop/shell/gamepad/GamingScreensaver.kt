@@ -34,6 +34,25 @@ import dev.droidtop.library.settings.ScreensaverContent
 import dev.droidtop.library.settings.ScreensaverLook
 import dev.droidtop.ui.shared.Motion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
+
+/** Restarts the idle delay on input without recomposing the shell on every event. */
+class GamingIdleTimer {
+    private val input = MutableStateFlow(0L)
+
+    fun noteInput() {
+        input.update { it + 1 }
+    }
+
+    suspend fun collectIdle(idleSeconds: Int, onIdle: () -> Unit) {
+        input.collectLatest {
+            delay(idleSeconds * 1000L)
+            onIdle()
+        }
+    }
+}
 
 data class GamingScreensaverSlide(val title: String, val media: String)
 

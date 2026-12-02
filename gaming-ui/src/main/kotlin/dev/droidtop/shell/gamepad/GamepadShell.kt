@@ -409,15 +409,7 @@ internal fun GamepadShellBody(
     var launching by remember { mutableStateOf<LibraryEntry?>(null) }
     var launchAttempt by remember { mutableIntStateOf(0) }
     var dispatchingLaunch by remember { mutableStateOf(false) }
-    // Idle tracking for the screensaver: every key press the shell sees
-    // bumps this, and the timer below restarts from it. A launch counts
-    // as activity too (the shell is not idle, it is behind a game).
-    // A flow, not Compose state: only the timer observes it, so a key
-    // press does not recompose the whole shell body. See SPEC
-    // "Performance on the console".
-    val lastInputMs = remember {
-        kotlinx.coroutines.flow.MutableStateFlow(android.os.SystemClock.elapsedRealtime())
-    }
+    val idleTimer = remember { GamingIdleTimer() }
     var screensaverOn by remember { mutableStateOf(false) }
     // Gaming's Animations switch and Android's animator scale (docs/SPEC.md
     // "Gaming motion and focus"), observed for as long as the shell is drawn.
@@ -434,10 +426,7 @@ internal fun GamepadShellBody(
     }
     LaunchedEffect(screensaverMode, launching) {
         if (screensaverMode == dev.droidtop.library.settings.ScreensaverMode.OFF || launching != null) return@LaunchedEffect
-        lastInputMs.collectLatest {
-            kotlinx.coroutines.delay(screensaverMode.idleSeconds * 1000L)
-            screensaverOn = true
-        }
+        idleTimer.collectIdle(screensaverMode.idleSeconds) { screensaverOn = true }
     }
     // Never-crash boundary: a launch failure (bad emulator preset, missing
     // app, malformed template) must NEVER kill the shell -- confirmed
@@ -1095,7 +1084,7 @@ internal fun GamepadShellBody(
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        lastInputMs.value = android.os.SystemClock.elapsedRealtime()
+                        idleTimer.noteInput()
                     }
                 }
             }
@@ -1128,7 +1117,7 @@ internal fun GamepadShellBody(
             }
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {
-                    lastInputMs.value = android.os.SystemClock.elapsedRealtime()
+                    idleTimer.noteInput()
                     if (screensaverOn) {
                         // The press that wakes the shell belongs to the
                         // screensaver, not to whatever it was over.
@@ -1380,7 +1369,7 @@ internal fun GamepadShellBody(
                             androidx.compose.runtime.key(uiMode.kidGamesOnly) {
                                 Screensaver(screensaverGames) {
                                     screensaverOn = false
-                                    lastInputMs.value = android.os.SystemClock.elapsedRealtime()
+                                    idleTimer.noteInput()
                                 }
                             }
                             androidx.activity.compose.BackHandler(enabled = true) { screensaverOn = false }
