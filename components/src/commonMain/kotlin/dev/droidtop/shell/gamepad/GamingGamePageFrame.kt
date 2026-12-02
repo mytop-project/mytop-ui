@@ -353,7 +353,7 @@ const val PAGE_ITEM_TABS = 2
 const val PAGE_ITEM_FIRST_ROW = 3
 
 /** One fact on the page: a row title, what it says, and what A does on it when it does anything. */
-data class GamingPageFact<Mark>(
+data class GamingPageFact<out Mark>(
     val title: String,
     val value: String? = null,
     val subtitle: String? = null,
@@ -378,4 +378,14 @@ data class GamingPageFact<Mark>(
 ) {
     /** What a typed fact starts from, its hint while blank, and what takes the text when the person is done. */
     class Typed(val initial: String, val hint: String, val onDone: (String) -> Unit)
+}
+
+/** Overview facts available from both library adapters. Unknown installation state has no row. */
+fun gamingOverviewFacts(description: String?, installed: Boolean?): List<GamingPageFact<Nothing>> = buildList {
+    if (!description.isNullOrBlank()) {
+        add(GamingPageFact("About", subtitle = description, tab = PageTab.OVERVIEW))
+    }
+    if (installed == false) {
+        add(GamingPageFact("Install state", "Not installed", tab = PageTab.OVERVIEW))
+    }
 }

@@ -1073,10 +1073,7 @@ private fun pageRows(
     // what is installed against what is out, Activity how it has been played
     // ([activityRows]), Extras what comes with it, Details where it lives and
     // what runs it, Show thread its source's own page.
-    if (!entry.hideMetadata) {
-        entry.description?.takeIf { it.isNotBlank() }?.let { add(PageFact("About", subtitle = it, tab = PageTab.OVERVIEW)) }
-    }
-    if (entry.pcInfo?.installed == false) add(PageFact("Install state", "Not installed", tab = PageTab.OVERVIEW))
+    addAll(gamingOverviewFacts(entry.description.takeUnless { entry.hideMetadata }, entry.pcInfo?.installed))
     // A GOG installer's row: what the installer file says it holds (docs/SPEC.md 7g, "Installers in a games folder").
     entry.pcInfo?.installer?.let { installer ->
         add(PageFact("Installer", installer.file, subtitle = listOfNotNull(installer.version?.let { "Version $it" }, installer.build?.let { "GOG build $it" }).joinToString(". ").ifEmpty { null }, tab = PageTab.OVERVIEW))
