@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -194,6 +195,16 @@ fun <Group : Any> EsDeAnimatedViews(
         content(shownGroup, esDeTransitionContext(kind, animation, towardsGamelist, outgoing = shownGroup != group))
     }
 }
+
+/** Keep the last committed inputs of a view while its outgoing copy is still rendered. */
+@Composable
+fun <T> rememberEsDeViewSnapshot(current: T, outgoing: Boolean): T {
+    val retained = remember { EsDeViewSnapshot(current) }
+    if (!outgoing) SideEffect { retained.value = current }
+    return if (outgoing) retained.value else current
+}
+
+private class EsDeViewSnapshot<T>(var value: T)
 
 private class EsDeGroupHistory<Group>(var current: Group?) {
     var previous: Group? = null
