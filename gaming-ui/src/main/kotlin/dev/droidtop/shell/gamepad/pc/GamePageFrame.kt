@@ -566,15 +566,6 @@ internal fun dev.droidtop.shell.gamepad.GameInfoRow.toPageFact(
     return PageFact(title, value, subtitle, onActivate = action, tip = address, tab = tab)
 }
 
-/**
- * The band's buttons: the dropdown beside Play when runner rows are available ([hasRunWith]), Edit
- * metadata only on a page that has metadata to edit ([hasEditMetadata]). Pure.
- */
-internal fun pageButtons(hasEditMetadata: Boolean, hasRunWith: Boolean = false): List<PageButton> =
-    PageButton.values().filter {
-        (it != PageButton.EDIT_METADATA || hasEditMetadata) && (it != PageButton.RUN_WITH || hasRunWith)
-    }
-
 /** Edit metadata's first row (the owner, mytop-project/tracker#845: "put "scrape" IN the edit metadata panel"). */
 internal const val SCRAPE_ROW = "Scrape"
 
@@ -620,21 +611,6 @@ internal object PageOptionRows {
 }
 
 /** The A hint on the action band: what the button under the cursor does. */
-/**
- * Whether the X hint names the primary verb: not while the cursor is on the primary action, where A already says it
- * (mytop-project/tracker#660: "A Play" and "X Play" side by side, one action named twice in a bar that runs short in
- * portrait). X still plays from there; the bar just names it once. Pure.
- */
-internal fun xNamesPlay(zone: PageZone, button: PageButton): Boolean = !(zone == PageZone.ACTIONS && button == PageButton.PRIMARY)
-
-internal fun pageActionLabel(button: PageButton, primaryVerb: String): String = when (button) {
-    PageButton.PRIMARY -> primaryVerb
-    PageButton.RUN_WITH -> RUN_WITH
-    PageButton.EDIT_METADATA -> EDIT_METADATA
-    PageButton.OPTIONS -> OPTIONS
-    PageButton.FAVOURITE -> "Favourite"
-}
-
 /**
  * The hero band: the game's hero art edge to edge, darkened toward the
  * page's ground so what is laid over it stays legible whatever the art is,

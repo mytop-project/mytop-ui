@@ -51,6 +51,30 @@ const val RUN_WITH = "How it runs"
 const val EDIT_METADATA = "Edit metadata"
 const val OPTIONS = "Options"
 
+/**
+ * The band's buttons: the dropdown beside Play when runner rows are available ([hasRunWith]), Edit
+ * metadata only on a page that has metadata to edit ([hasEditMetadata]). Pure.
+ */
+fun pageButtons(hasEditMetadata: Boolean, hasRunWith: Boolean = false): List<PageButton> =
+    PageButton.entries.filter {
+        (it != PageButton.EDIT_METADATA || hasEditMetadata) && (it != PageButton.RUN_WITH || hasRunWith)
+    }
+
+/**
+ * Whether the X hint names the primary verb: not while the cursor is on the primary action, where A already says it
+ * (mytop-project/tracker#660: "A Play" and "X Play" side by side, one action named twice in a bar that runs short in
+ * portrait). X still plays from there; the bar just names it once. Pure.
+ */
+fun xNamesPlay(zone: PageZone, button: PageButton): Boolean = !(zone == PageZone.ACTIONS && button == PageButton.PRIMARY)
+
+internal fun pageActionLabel(button: PageButton, primaryVerb: String): String = when (button) {
+    PageButton.PRIMARY -> primaryVerb
+    PageButton.RUN_WITH -> RUN_WITH
+    PageButton.EDIT_METADATA -> EDIT_METADATA
+    PageButton.OPTIONS -> OPTIONS
+    PageButton.FAVOURITE -> "Favourite"
+}
+
 data class StripFact(val label: String, val value: String, val note: String? = null)
 
 @Composable
