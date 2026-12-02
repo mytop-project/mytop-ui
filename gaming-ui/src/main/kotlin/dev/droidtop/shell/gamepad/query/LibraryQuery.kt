@@ -294,8 +294,7 @@ data class LibraryQuery(
     }
 
     private fun matchesFacets(entry: LibraryEntry, scope: LibraryQueryScope): Boolean = scope.facets.all { facet ->
-        val selected = selected(facet)
-        selected.isEmpty() || facet.valuesOf(entry, scope.context).any { it in selected }
+        selected(facet).matchesGamingFacet { facet.valuesOf(entry, scope.context) }
     }
 
     /**
