@@ -1,19 +1,25 @@
 package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.droidtop.shell.gamepad.CatalogDetailStrip
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
+import dev.droidtop.shell.gamepad.LocalFocusedDetailText
 import dev.droidtop.shell.gamepad.LocalGamingHintLabels
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.ShellChip
@@ -65,47 +71,55 @@ fun GamingFocusedGamePage(
     val pressHint = remember { { action: GamepadAction -> currentHintAction(action) } }
     SideEffect { publishHints(hints, pressHint) }
     val tabHintLabels = LocalGamingHintLabels.current ?: { action: GamepadAction -> action.name }
-    GamingGamePageLayout(
-        pageState = pageState,
-        pageTabs = pageTabs,
-        modifier = modifier.onPad(preview = true) { press ->
+    val focusedDetail = remember(pageTabs.selected) { mutableStateOf<Pair<Any, String>?>(null) }
+    Column(
+        modifier.fillMaxSize().onPad(preview = true) { press ->
             val handled = shortcutsEnabled && shortcut(press.action)
             if (handled) PadModality.padDriving()
             handled
         },
-        arrangement = Arrangement.spacedBy(12.dp),
-        ready = actions != null,
-        shoulderGlyphs = true,
-        onSelectTab = onSelectTab,
-        previousLabel = tabHintLabels(GamepadAction.L),
-        nextLabel = tabHintLabels(GamepadAction.R),
-        useComposeFocus = true,
-        leadingControl = {
-            ShellChip(backLabel, modifier = focus.backModifier, onClick = onBack)
-        },
-        hero = hero,
-        actions = {
-            GamingPageActionBand(
-                primaryAction = primary,
-                favourite = favourite,
-                buttons = pageButtons(hasEditMetadata = false, hasRunWith = hasRunWith),
-                selectedButton = null,
+    ) {
+        CompositionLocalProvider(LocalFocusedDetailText provides focusedDetail) {
+            GamingGamePageLayout(
+                pageState = pageState,
+                pageTabs = pageTabs,
+                modifier = Modifier.weight(1f),
+                arrangement = Arrangement.spacedBy(12.dp),
+                ready = actions != null,
+                shoulderGlyphs = true,
+                onSelectTab = onSelectTab,
+                previousLabel = tabHintLabels(GamepadAction.L),
+                nextLabel = tabHintLabels(GamepadAction.R),
                 useComposeFocus = true,
-                strip = strip,
-                portrait = LocalShellWindow.current.portrait,
-                secondaryEnabled = secondaryEnabled,
-                primaryModifier = focus.primaryModifier,
-                runWithModifier = focus.runWithModifier,
-                optionsModifier = focus.optionsModifier,
-                onPlayPlaced = focus::placePrimary,
-                onPress = { actions?.press(it) },
+                leadingControl = {
+                    ShellChip(backLabel, modifier = focus.backModifier, onClick = onBack)
+                },
+                hero = hero,
+                actions = {
+                    GamingPageActionBand(
+                        primaryAction = primary,
+                        favourite = favourite,
+                        buttons = pageButtons(hasEditMetadata = false, hasRunWith = hasRunWith),
+                        selectedButton = null,
+                        useComposeFocus = true,
+                        strip = strip,
+                        portrait = LocalShellWindow.current.portrait,
+                        secondaryEnabled = secondaryEnabled,
+                        primaryModifier = focus.primaryModifier,
+                        runWithModifier = focus.runWithModifier,
+                        optionsModifier = focus.optionsModifier,
+                        onPlayPlaced = focus::placePrimary,
+                        onPress = { actions?.press(it) },
+                    )
+                    launchStatus()
+                },
+                actionStatus = actionStatus,
+                unavailable = unavailable,
+                tabContent = tabContent,
             )
-            launchStatus()
-        },
-        actionStatus = actionStatus,
-        unavailable = unavailable,
-        tabContent = tabContent,
-    )
+        }
+        focusedDetail.value?.second?.takeIf(String::isNotBlank)?.let { CatalogDetailStrip(it) }
+    }
 }
 
 /** Standard fact-only tab body for a page with native focus traversal. */

@@ -318,17 +318,7 @@ fun <Mark> GamingGamePageFrame(
         // the whole description, a long value, where the facts came
         // from. Only while the cursor is in the rows.
         if (zone == PageZone.CONTENT && current.isNotEmpty()) {
-            val selected = current.getOrNull(row)
-            CatalogDetailStrip(
-                selected?.let { fact ->
-                    listOfNotNull(
-                        fact.value?.takeIf { it.length > 14 },
-                        fact.subtitle,
-                        // The long form (a full path, a link) in full, for reading and Info's Copy.
-                        fact.tip,
-                    ).joinToString("\n")
-                }.orEmpty(),
-            )
+            CatalogDetailStrip(current.getOrNull(row)?.detailText().orEmpty())
         }
     }
     // Edit metadata and Options, each beside its button (the owner, mytop-project/tracker#845: "Keep "edit metadata" as a

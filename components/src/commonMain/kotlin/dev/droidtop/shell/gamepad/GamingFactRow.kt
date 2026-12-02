@@ -12,6 +12,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -117,6 +119,11 @@ fun GamingRowSubtitle(text: String, maxLines: Int) {
     )
 }
 
+internal val LocalFocusedDetailText = compositionLocalOf<MutableState<Pair<Any, String>?>?> { null }
+
+internal fun GamingPageFact<*>.detailText(): String =
+    listOfNotNull(value?.takeIf { it.length > 14 }, subtitle, tip).distinct().joinToString("\n")
+
 /** A detail fact can follow the shell cursor or use native Compose focus. */
 @Composable
 fun GamingDetailFactRow(
@@ -133,6 +140,15 @@ fun GamingDetailFactRow(
     val window = LocalShellWindow.current
     var focused by remember { mutableStateOf(false) }
     val highlighted = if (useComposeFocus) focused else selected
+    val detail = LocalFocusedDetailText.current
+    if (useComposeFocus && focused && detail != null) {
+        val owner = remember { Any() }
+        val text = fact.detailText()
+        DisposableEffect(detail, owner, text) {
+            detail.value = owner to text
+            onDispose { if (detail.value?.first === owner) detail.value = null }
+        }
+    }
     val interaction = when {
         useComposeFocus && onSelect != null -> Modifier.padSelectable(onFocus = { focused = it }, onPress = onSelect)
         useComposeFocus -> Modifier.onFocusChanged { focused = it.isFocused }.focusable()
