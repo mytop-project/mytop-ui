@@ -65,6 +65,51 @@ fun LazyListScope.gamingPageChrome(
     )
 }
 
+/** The same scroll surface and sticky detail chrome for either controller cursor or Compose focus. */
+@Composable
+fun GamingGamePageLayout(
+    pageState: LazyListState,
+    pageTabs: GamingPageTabsState,
+    modifier: Modifier = Modifier,
+    arrangement: Arrangement.Vertical = Arrangement.Top,
+    cursorOnTabs: Boolean = false,
+    shoulderGlyphs: Boolean,
+    onSelectTab: (Int) -> Unit,
+    hero: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+    controlsModifier: Modifier = Modifier,
+    previousLabel: String = "L1",
+    nextLabel: String = "R1",
+    useComposeFocus: Boolean = false,
+    ready: Boolean = true,
+    beforeHeader: LazyListScope.() -> Unit = {},
+    afterActions: LazyListScope.() -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
+    GamingPageList(pageState, modifier, arrangement) {
+        beforeHeader()
+        if (ready) {
+            gamingPageChrome(
+                pageState = pageState,
+                tabState = pageTabs.scrollState,
+                tabs = PageTab.entries,
+                tab = pageTabs.index,
+                cursorOnTabs = cursorOnTabs,
+                shoulderGlyphs = shoulderGlyphs,
+                onSelectTab = onSelectTab,
+                hero = hero,
+                actions = actions,
+                controlsModifier = controlsModifier,
+                previousLabel = previousLabel,
+                nextLabel = nextLabel,
+                useComposeFocus = useComposeFocus,
+                afterActions = afterActions,
+            )
+        }
+        content()
+    }
+}
+
 /** Platform callbacks for the actions shown on a game detail page. */
 class GamingPageActions(
     private val onPrimary: () -> Unit,

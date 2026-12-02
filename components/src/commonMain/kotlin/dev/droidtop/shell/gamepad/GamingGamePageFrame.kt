@@ -236,40 +236,38 @@ fun <Mark> GamingGamePageFrame(
         }
         val listModifier = Modifier.weight(1f)
         provideRowWidth(valueColumnWidth) {
-            GamingPageList(state = listState, modifier = listModifier) {
-                gamingPageChrome(
-                    pageState = listState,
-                    tabState = pageTabs.scrollState,
-                    tabs = tabs,
-                    tab = tab,
-                    cursorOnTabs = zone == PageZone.TABS,
-                    shoulderGlyphs = shoulderGlyphs,
-                    onSelectTab = { index ->
-                        zone = PageZone.TABS
-                        selectTab(index)
-                    },
-                    controlsModifier = Modifier.padding(horizontal = window.edgePadding),
-                    hero = hero,
-                    actions = {
-                        GamingPageActionBand(
-                            primaryAction = primaryAction,
-                            favourite = favourite,
-                            buttons = buttons,
-                            selectedButton = if (zone == PageZone.ACTIONS) selectedButton else null,
-                            strip = strip,
-                            portrait = window.portrait,
-                            onPlayPlaced = onPlayPlaced,
-                            editModifier = anchorFor(editAnchor),
-                            optionsModifier = anchorFor(optionsAnchor),
-                            runWithModifier = anchorFor(runWithAnchor),
-                            onPress = { which ->
-                                zone = PageZone.ACTIONS
-                                actionCursor = which
-                                pageActions.press(which)
-                            },
-                        )
-                    },
-                )
+            GamingGamePageLayout(
+                pageState = listState,
+                pageTabs = pageTabs,
+                modifier = listModifier,
+                cursorOnTabs = zone == PageZone.TABS,
+                shoulderGlyphs = shoulderGlyphs,
+                onSelectTab = { index ->
+                    zone = PageZone.TABS
+                    selectTab(index)
+                },
+                controlsModifier = Modifier.padding(horizontal = window.edgePadding),
+                hero = hero,
+                actions = {
+                    GamingPageActionBand(
+                        primaryAction = primaryAction,
+                        favourite = favourite,
+                        buttons = buttons,
+                        selectedButton = if (zone == PageZone.ACTIONS) selectedButton else null,
+                        strip = strip,
+                        portrait = window.portrait,
+                        onPlayPlaced = onPlayPlaced,
+                        editModifier = anchorFor(editAnchor),
+                        optionsModifier = anchorFor(optionsAnchor),
+                        runWithModifier = anchorFor(runWithAnchor),
+                        onPress = { which ->
+                            zone = PageZone.ACTIONS
+                            actionCursor = which
+                            pageActions.press(which)
+                        },
+                    )
+                },
+            ) {
                 if (current.isEmpty()) {
                     item(key = "empty:$tab") {
                         GamingEmptyPageTab(tabs[tab], doneLabel)
