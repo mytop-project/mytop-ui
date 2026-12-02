@@ -1170,10 +1170,15 @@ internal fun PcGamesSection(
                             else if (onFreeRow) toggleFree()
                             else if (onClearEmptyView) clearViewFilters()
                             else if (focusedTile != null) state.showGrid(focusedTile.query)
-                            else focusedEntry?.let(activate)
+                            else focusedEntry?.let { handleGamingLibraryEntryAction(press.action, onOpen = { activate(it) }) }
                         }
                         // X is Play now on a game (mytop-project/tracker#641); Filter is in the list options. Y is Search on Home.
-                        GamepadAction.X -> if (playsNow && !onDest && !onHomeStrip && !state.stripFocused) focusedEntry?.let(launch) else return@onPad false
+                        GamepadAction.X -> {
+                            if (!playsNow || onDest || onHomeStrip || state.stripFocused) return@onPad false
+                            focusedEntry?.let {
+                                handleGamingLibraryEntryAction(press.action, onOpen = { activate(it) }, onPlay = { launch(it) })
+                            }
+                        }
                         // Y is Search on Home and on every list (proposal 6.A, mytop-project/tracker#644 slice 4); Sort By
                         // is in the list options with Filter.
                         GamepadAction.Y -> state.searchOpen = true

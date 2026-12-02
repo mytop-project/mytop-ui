@@ -20,6 +20,7 @@ import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
+import dev.droidtop.shell.gamepad.input.GamepadAction
 
 /** Renders the ordered library with stable identity and one capsule width per card-size tier. */
 @Composable
@@ -66,4 +67,19 @@ fun GamingLibraryEmptyState(
             extra()
         }
     }
+}
+
+/** Confirm opens the selected entry. The Play shortcut is available when the host supplies it. */
+fun handleGamingLibraryEntryAction(
+    action: GamepadAction,
+    onOpen: () -> Unit,
+    onPlay: (() -> Unit)? = null,
+): Boolean {
+    val activate = when (action) {
+        GamepadAction.A -> onOpen
+        GamepadAction.X -> onPlay
+        else -> null
+    } ?: return false
+    activate()
+    return true
 }
