@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -603,58 +602,17 @@ private fun EsDeCarousel(
         modifier = (if (firstItemFocus != null) modifier.focusRequester(firstItemFocus) else modifier)
             .focusable()
             .esDeSpokenList(items, focusedIndex)
-            // Swipe moves the cursor the way the D-pad steps it. These
-            // widgets own their cursor and move in whole entries rather
-            // than scrolling, so Compose's own scroll gestures do not
-            // apply to them; this is how a finger moves a themed system
-            // view or gamelist.
-            .esDeSwipeSteps(
-                horizontal = if (verticalType) 0 else 1,
-                vertical = if (verticalType) 1 else 0,
-            ) { step(it) }
-            // ES-DE's own carousel cadence (IList's SLOW tiers, MEDIUM with
-            // the theme's fastScrolling), through the shell's one input
-            // pipeline (docs/SPEC.md 6e): each press steps once and a held
-            // direction runs.
-            // The release of a direction ends the pad's move (CarouselComponent::input): after a held run the camera
-            // restarts once over what is left, then the move is no longer the pad's. Seen ahead of onPad, which owns
-            // releases, and never consumed.
-            .onPreviewKeyEvent { event ->
-                val code = event.nativeKeyEvent.keyCode
-                if (event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_UP && code in CAROUSEL_DIRECTION_KEYS) {
-                    // Still the held direction for this last restart, as ES-DE's is; the next move sets its own.
+            .esDeCarouselInput(
+                vertical = verticalType,
+                fastScrolling = config.fastScrolling,
+                onStep = ::step,
+                onRelease = {
+                    // Restart over the remaining distance using the last held direction.
                     if (scrolling) stoppedTick++
                     scrolling = false
-                }
-                false
-            }
-            .onPad(cadence = if (config.fastScrolling) PadCadence.THEMED_CAROUSEL_FAST else PadCadence.THEMED_CAROUSEL) { press ->
-                when (press.action) {
-                    GamepadAction.A -> {
-                        items.getOrNull(focusedIndex)?.onSelect?.invoke()
-                        true
-                    }
-                    GamepadAction.LEFT, GamepadAction.RIGHT -> {
-                        if (!verticalType) step(if (press.action == GamepadAction.LEFT) -1 else 1, byPad = true, repeat = press.repeat)
-                        true
-                    }
-                    // Up is owned only where this carousel can really use
-                    // it (a vertical one). A horizontal carousel -- the
-                    // no-theme fallback the safe-mode banner draws over --
-                    // has no Up of its own, and swallowing the press cut the
-                    // pad off from everything above it. Unhandled, it
-                    // reaches Compose's own focus search, which in safe mode
-                    // finds the banner's action (docs/SPEC.md 10c) and
-                    // otherwise finds nothing, because the top bar cannot
-                    // take focus (docs/SPEC.md 7k).
-                    GamepadAction.UP -> verticalType && step(-1, byPad = true, repeat = press.repeat)
-                    GamepadAction.DOWN -> {
-                        if (verticalType) step(1, byPad = true, repeat = press.repeat)
-                        true
-                    }
-                    else -> false
-                }
-            }
+                },
+                onSelect = { items.getOrNull(focusedIndex)?.onSelect?.invoke() },
+            )
             .background(
                 if (colorGradientHorizontal) {
                     Brush.horizontalGradient(listOf(carouselColor, carouselColorEnd))
@@ -1896,11 +1854,3 @@ private fun EsDeMarqueeText(
         }
     }
 }
-
-/** The keys whose release ends a carousel's pad move: the D-pad's four directions. */
-private val CAROUSEL_DIRECTION_KEYS = setOf(
-    android.view.KeyEvent.KEYCODE_DPAD_LEFT,
-    android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
-    android.view.KeyEvent.KEYCODE_DPAD_UP,
-    android.view.KeyEvent.KEYCODE_DPAD_DOWN,
-)
