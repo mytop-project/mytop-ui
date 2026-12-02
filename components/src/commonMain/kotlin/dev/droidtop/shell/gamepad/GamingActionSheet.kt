@@ -1,16 +1,19 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
 
 /** Routes the pad for action sheets, including sheets with a separate back action. */
-fun handleGamingActionSheet(
+private fun handleGamingActionSheet(
     press: PadPress,
     selected: Int,
     count: Int,
@@ -30,6 +33,34 @@ fun handleGamingActionSheet(
     return true
 }
 
+/** The shared action sheet body. The host supplies window behavior and any platform-specific rows. */
+@Composable
+fun GamingActionSheetBody(
+    focus: MutableIntState,
+    count: Int,
+    onChoose: (Int) -> Unit,
+    onBack: () -> Unit,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    editing: Boolean = false,
+    move: (Int, Int, PadPress) -> Int = ::gamingMenuMove,
+    panel: @Composable (onPad: (PadPress) -> Boolean, content: @Composable ColumnScope.() -> Unit) -> Unit,
+    rows: @Composable ColumnScope.(selected: Int) -> Unit,
+) {
+    val last = (count - 1).coerceAtLeast(0)
+    val selected = focus.intValue.coerceIn(0, last)
+    LaunchedEffect(focus, last) { focus.intValue = focus.intValue.coerceIn(0, last) }
+    panel({ press ->
+        !editing && handleGamingActionSheet(
+            press, focus.intValue.coerceIn(0, last), count,
+            { focus.intValue = it }, onChoose, onBack, onDismiss, move,
+        )
+    }) {
+        subtitle?.let { Text(it, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall) }
+        rows(selected)
+    }
+}
+
 /** The action list for a sheet with no editable fields. The host supplies its modal window. */
 @Composable
 fun GamingActionSheet(
@@ -38,26 +69,27 @@ fun GamingActionSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var cursor by remember(title) { mutableIntStateOf(0) }
-    val selected = cursor.coerceIn(0, actions.lastIndex.coerceAtLeast(0))
+    val focus = remember(title) { mutableIntStateOf(0) }
     fun choose(index: Int) {
         actions.getOrNull(index)?.second?.invoke()
     }
-    GamingMenuPanel(
-        modifier = modifier,
-        focusLabel = title,
-        title = title,
-        onPad = { press ->
-            handleGamingActionSheet(press, selected, actions.size, { cursor = it }, ::choose, onDismiss, onDismiss)
+    GamingActionSheetBody(
+        focus = focus,
+        count = actions.size,
+        onChoose = ::choose,
+        onBack = onDismiss,
+        onDismiss = onDismiss,
+        panel = { onPad, content ->
+            GamingMenuPanel(modifier, title, title, onPad, content)
         },
-    ) {
+    ) { selected ->
         actions.forEachIndexed { index, (label, _) ->
             GamingLeftMenuRow(
                 label = label,
                 isCurrent = false,
                 selected = index == selected,
                 onClick = { choose(index) },
-                onHover = { cursor = index },
+                onHover = { focus.intValue = index },
             )
         }
     }

@@ -115,11 +115,6 @@ internal fun ActionSheetBody(
 ) {
     var focusIndex by focus
     val choices = rows.filter { it is ActionRow || it is ActionTextRow }
-    val lastChoice = choices.lastIndex.coerceAtLeast(0)
-    val selectedIndex = focusIndex.coerceIn(0, lastChoice)
-    LaunchedEffect(focus, lastChoice) {
-        focusIndex = focusIndex.coerceIn(0, lastChoice)
-    }
     // Rows may be rebuilt while the user is typing. Keep editing the same slot
     // and field, but stop if that slot is replaced by a different choice.
     var typing by remember { mutableStateOf<Pair<Int, String>?>(null) }
@@ -129,37 +124,37 @@ internal fun ActionSheetBody(
     LaunchedEffect(typing, editingIndex) {
         if (editingIndex == null) typing = null
     }
-    val canChoose = when (val selected = choices.getOrNull(selectedIndex)) {
+    val canChoose = when (val selected = choices.getOrNull(focusIndex.coerceIn(0, choices.lastIndex.coerceAtLeast(0)))) {
         is ActionRow -> selected.onSelect != null
         is ActionTextRow -> true
         else -> false
     }
-    MenuPanel(
-        modifier = modifier,
-        focusLabel = focusLabel,
-        title = title,
-        hints = if (canChoose && editingIndex == null) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT,
-        onPad = { press ->
-            if (editingIndex != null) return@MenuPanel false
-            handleGamingActionSheet(
-                press = press,
-                selected = focusIndex.coerceIn(0, lastChoice),
-                count = choices.size,
-                onMove = { focusIndex = it },
-                onChoose = { index ->
-                    when (val chosen = choices.getOrNull(index)) {
-                        is ActionRow -> chosen.onSelect?.invoke()
-                        is ActionTextRow -> typing = index to chosen.title
-                        else -> Unit
-                    }
-                },
-                onBack = onBack,
-                onDismiss = onDismiss,
-                move = ::menuMove,
+    GamingActionSheetBody(
+        focus = focus,
+        count = choices.size,
+        onChoose = { index ->
+            when (val chosen = choices.getOrNull(index)) {
+                is ActionRow -> chosen.onSelect?.invoke()
+                is ActionTextRow -> typing = index to chosen.title
+                else -> Unit
+            }
+        },
+        onBack = onBack,
+        onDismiss = onDismiss,
+        subtitle = subtitle,
+        editing = editingIndex != null,
+        move = ::menuMove,
+        panel = { onPad, content ->
+            MenuPanel(
+                modifier = modifier,
+                focusLabel = focusLabel,
+                title = title,
+                hints = if (canChoose && editingIndex == null) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT,
+                onPad = onPad,
+                content = content,
             )
         },
-    ) {
-        subtitle?.let { Text(it, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall) }
+    ) { selectedIndex ->
         var rowIndex = 0
         rows.forEach { item ->
             when (item) {
