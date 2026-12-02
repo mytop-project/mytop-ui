@@ -21,8 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.key
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import dev.droidtop.ui.shared.R as SharedR
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.consoles.ConsoleSystemsRepository
 import dev.droidtop.library.scraper.importGamelistXml
@@ -450,34 +457,34 @@ internal fun GamelistOptionsMenu(
                 color = MenuTokens.OnSurface,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             )
-            if (pickingLetter) {
-                letters.forEachIndexed { index, letter ->
-                    MenuRow(
-                        title = letter.toString(),
-                        selected = index == selected,
-                        onClick = {
-                            focusIndex = index
-                            jumpToLetter(index)
-                        },
-                    )
-                }
-            } else {
-                actions.forEachIndexed { index, label ->
-                    val option = listOptions.firstOrNull { it.label == label }
-                    MenuRow(
-                        title = if (label == ORPHANS_DELETE) "$label: ${PressWords.again}" else label,
-                        // Show, then say (mytop-project/tracker#738): an on/off option is a switch, a choice its value.
-                        value = option?.value,
-                        switchOn = option?.on,
-                        selected = index == selected,
-                        danger = label == ORPHANS_DELETE,
-                        onClick = {
-                            if (focusIndex != index) orphansArmed = false
-                            focusIndex = index
-                            activate(index)
-                        },
-                    )
-                }
+            val labels = if (pickingLetter) letters.map(Char::toString) else actions
+            labels.forEachIndexed { index, label ->
+                val option = if (pickingLetter) null else listOptions.firstOrNull { it.label == label }
+                val switchModifier = option?.on?.let { on ->
+                    val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
+                    Modifier.semantics {
+                        stateDescription = spoken
+                        role = Role.Switch
+                        toggleableState = ToggleableState(on)
+                    }
+                } ?: Modifier
+                val action = ActionRow(
+                    title = if (label == ORPHANS_DELETE) "$label: ${PressWords.again}" else label,
+                    danger = label == ORPHANS_DELETE,
+                    switchOn = option?.on,
+                    onSelect = {
+                        if (focusIndex != index) orphansArmed = false
+                        focusIndex = index
+                        if (pickingLetter) jumpToLetter(index) else activate(index)
+                    },
+                )
+                GamingSheetActionRow(
+                    action = action,
+                    selected = index == selected,
+                    activate = action.onSelect,
+                    value = option?.value,
+                    modifier = switchModifier,
+                )
             }
             // A result is read, not selected: every line of it, wrapped,
             // never cut. The sentence that says how to fix a refusal is at

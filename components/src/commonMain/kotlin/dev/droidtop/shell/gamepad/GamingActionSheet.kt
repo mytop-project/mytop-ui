@@ -4,6 +4,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -193,21 +194,25 @@ fun GamingSheetActionRow(
     action: ActionRow,
     selected: Boolean,
     activate: (() -> Unit)?,
-    select: () -> Unit,
+    select: (() -> Unit)? = null,
+    value: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val selectHovered by rememberUpdatedState(select)
-    LaunchedEffect(interaction) {
-        interaction.interactions.collect { if (it is HoverInteraction.Enter) selectHovered() }
+    if (select != null) {
+        LaunchedEffect(interaction) {
+            interaction.interactions.collect { if (it is HoverInteraction.Enter) selectHovered?.invoke() }
+        }
     }
     val window = LocalShellWindow.current
-    val click = activate?.let { Modifier.padRow(silent = true, interactionSource = interaction, onClick = it) } ?: Modifier
+    val click = activate?.let { Modifier.padRow(silent = select != null, interactionSource = interaction, onClick = it) } ?: Modifier
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Md),
-        modifier = Modifier
+        modifier = modifier
             .gamingMenuRowFrame(selected = selected)
-            .hoverable(interaction)
+            .then(if (select != null) Modifier.hoverable(interaction) else Modifier)
             .then(click)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
     ) {
@@ -217,6 +222,18 @@ fun GamingSheetActionRow(
             val progress = action.progress
             val look = action.look
             if (progress != null && look != null) GamingJobProgress(progress, look)
+        }
+        value?.let {
+            GamingRowValue(
+                value = it,
+                ink = if (selected) MenuTokens.OnSurface else MenuTokens.Value,
+                maxLines = MenuTokens.ValueMaxLines,
+                path = false,
+                modifier = Modifier.widthIn(
+                    min = MenuTokens.ValueColumnMinWidth,
+                    max = MenuTokens.ValueColumnMaxWidth,
+                ),
+            )
         }
         action.switchOn?.let { ShellSwitch(it) }
     }
