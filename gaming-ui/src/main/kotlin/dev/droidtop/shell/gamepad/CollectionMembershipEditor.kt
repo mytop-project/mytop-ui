@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.unit.dp
 import dev.droidtop.library.Library
 import dev.droidtop.library.LibraryEntry
@@ -89,19 +88,18 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
                 // The hint bar's own room (MenuTokens.HintBarRoom).
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = MenuTokens.HintBarRoom),
             ) {
-                items(collections) { collection ->
-                    val isMember = collection.id in membership
-                    CollectionToggleRow(collection.name, isMember) {
-                        scope.launch {
-                            val newState = library.toggleCollectionMembership(collection.id, entry) ?: return@launch
-                            membership = if (newState) membership + collection.id else membership - collection.id
-                            CollectionsRefresh.bump()
-                        }
+                gamingCollectionMembershipRows(
+                    collections.map { GamingCollectionMembership(it.id, it.name, it.id in membership) },
+                ) { collection ->
+                    scope.launch {
+                        val newState = library.toggleCollectionMembership(collection.id, entry) ?: return@launch
+                        membership = if (newState) membership + collection.id else membership - collection.id
+                        CollectionsRefresh.bump()
                     }
                 }
                 // A store's collection is rewritten at the store's next sync; a copy is the person's own.
                 items(collections.filter { StoreCollections.isImported(it.id) }) { imported ->
-                    CollectionToggleRow("Copy ${imported.name} as my collection", null) {
+                    CollectionActionRow("Copy ${imported.name} as my collection") {
                         scope.launch {
                             library.copyCollection(imported.id) ?: return@launch
                             reloadToken++
@@ -146,7 +144,7 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
                             }
                         }
                     } else {
-                        CollectionToggleRow("+ New collection", null) { creatingNew = true }
+                        CollectionActionRow("+ New collection") { creatingNew = true }
                     }
                 }
             }
@@ -156,19 +154,12 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
     }
 }
 
-/** [isMember] null renders a plain action row (no on/off state) -- used for "+ New collection." */
 @Composable
-private fun CollectionToggleRow(label: String, isMember: Boolean?, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pressableRow(onClick = onClick)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, color = MenuTokens.OnSurface, style = MaterialTheme.typography.bodyLarge)
-        if (isMember != null) {
-            Text(if (isMember) "In collection" else "Not in collection", color = if (isMember) MenuTokens.Affirmative else MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodyLarge)
-        }
-    }
+private fun CollectionActionRow(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        modifier = Modifier.fillMaxWidth().pressableRow(onClick = onClick).padding(12.dp),
+        color = MenuTokens.OnSurface,
+        style = MaterialTheme.typography.bodyLarge,
+    )
 }
