@@ -117,20 +117,16 @@ fun GamingScreensaver(
     // screensaver appeared and could not be dismissed).
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { requestFocusWhenAttached(focus, "Screensaver") }
+    val dismiss by rememberUpdatedState(onDismiss)
     val dismissModifier = Modifier
         .focusRequester(focus)
-        .focusable()
         .onKeyEvent { event ->
-            if (event.type == KeyEventType.KeyDown) {
-                onDismiss()
-                true
-            } else {
-                // Swallow the matching key-up too, or it reaches
-                // whatever the screensaver was covering.
-                true
-            }
+            // Stay mounted through the whole key press so its release cannot activate the library.
+            if (event.type == KeyEventType.KeyUp) dismiss()
+            true
         }
-        .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+        .focusable()
+        .pointerInput(Unit) { detectTapGestures { dismiss() } }
     // Dim: the whole screensaver drawn darker over black (a dark room, and less burn-in on an OLED panel).
     val shade = if (look.dim) DIM_ALPHA else 1f
 

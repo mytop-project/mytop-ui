@@ -1106,16 +1106,13 @@ internal fun GamepadShellBody(
                 }
             }
             .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
+                if (event.type == KeyEventType.KeyDown) idleTimer.noteInput()
+                if (!screensaverOn) return@onKeyEvent false
+                if (event.type == KeyEventType.KeyUp) {
+                    screensaverOn = false
                     idleTimer.noteInput()
-                    if (screensaverOn) {
-                        // The press that wakes the shell belongs to the
-                        // screensaver, not to whatever it was over.
-                        screensaverOn = false
-                        return@onKeyEvent true
-                    }
                 }
-                false
+                true
             },
     ) {
         // Live setup progress (mytop-project/tracker#140): the launch path's
