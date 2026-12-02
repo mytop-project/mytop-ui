@@ -26,11 +26,11 @@ class OverlayKeysTest {
 
     @Test
     fun `the library never sees the opening A release or the first D-pad press`() {
-        assertTrue("A down reaches the library, which opens the menu", library(a, down = true))
+        assertTrue(library(a, down = true), "A down reaches the library, which opens the menu")
         keys.push(menu)
         // Window focus is still on the activity: the release and the D-pad arrive there.
-        assertFalse("A up must not reach the library", library(a, down = false))
-        assertFalse("D-pad down must not reach the library", library(dpadDown, down = true))
+        assertFalse(library(a, down = false), "A up must not reach the library")
+        assertFalse(library(dpadDown, down = true), "D-pad down must not reach the library")
         assertFalse(library(dpadDown, down = true, repeat = 1))
         assertFalse(library(dpadDown, down = false))
     }
@@ -39,11 +39,11 @@ class OverlayKeysTest {
     fun `once the menu window has focus the D-pad reaches it and the opening A release does not`() {
         assertTrue(library(a, down = true))
         keys.push(menu)
-        assertFalse("the release of a press the library took is not the menu's", menuLayer(a, down = false))
+        assertFalse(menuLayer(a, down = false), "the release of a press the library took is not the menu's")
         assertTrue(menuLayer(dpadDown, down = true))
         assertTrue(menuLayer(dpadDown, down = true, repeat = 1))
         assertTrue(menuLayer(dpadDown, down = false))
-        assertTrue("a fresh A belongs to the menu", menuLayer(a, down = true))
+        assertTrue(menuLayer(a, down = true), "a fresh A belongs to the menu")
         assertTrue(menuLayer(a, down = false))
     }
 
@@ -52,8 +52,8 @@ class OverlayKeysTest {
         keys.push(menu)
         assertTrue(menuLayer(b, down = true))
         keys.pop(menu)
-        assertFalse("B up must not back out of the library too", library(b, down = false))
-        assertTrue("the next fresh press is the library's again", library(b, down = true))
+        assertFalse(library(b, down = false), "B up must not back out of the library too")
+        assertTrue(library(b, down = true), "the next fresh press is the library's again")
         assertTrue(library(b, down = false))
     }
 
@@ -69,10 +69,10 @@ class OverlayKeysTest {
     fun `a window under two overlays is covered by both and a pop uncovers one layer`() {
         keys.push(menu)
         keys.push(sheet)
-        assertFalse("the menu is covered by the sheet", menuLayer(dpadDown, down = true))
-        assertTrue("the sheet is on top", keys.route(keys.layerOf(sheet), dpadDown, true, 0))
+        assertFalse(menuLayer(dpadDown, down = true), "the menu is covered by the sheet")
+        assertTrue(keys.route(keys.layerOf(sheet), dpadDown, true, 0), "the sheet is on top")
         keys.pop(sheet)
-        assertTrue("the menu is on top again", menuLayer(a, down = true))
+        assertTrue(menuLayer(a, down = true), "the menu is on top again")
     }
 
     @Test

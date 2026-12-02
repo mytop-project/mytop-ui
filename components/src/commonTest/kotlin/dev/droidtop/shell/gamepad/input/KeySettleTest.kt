@@ -43,11 +43,11 @@ class KeySettleTest {
         assertTrue(settle.dispatch(Key(start, down = true)))
         assertTrue(settle.dispatch(Key(start, down = false)))
         assertTrue(settle.dispatch(Key(dpadDown, down = true)))
-        assertEquals("only the Start press went in at once", listOf(Key(start, down = true)), reached)
+        assertEquals(listOf(Key(start, down = true)), reached, "only the Start press went in at once")
         // The menu composes and joins the stack before the held keys are let go.
         stack.push(menu)
         frame()
-        assertEquals("the release and the Down were swallowed by the stack", listOf(Key(start, down = true)), reached)
+        assertEquals(listOf(Key(start, down = true)), reached, "the release and the Down were swallowed by the stack")
         assertFalse(stack.route(0, dpadDown, down = false, repeatCount = 0))
     }
 
@@ -69,7 +69,7 @@ class KeySettleTest {
         val unhandled = KeySettle<Key>(deliver = { false }, opens = { it.down }, nextFrame = { frames += it })
         assertFalse(unhandled.dispatch(Key(start, down = true)))
         assertFalse(unhandled.dispatch(Key(dpadDown, down = true)))
-        assertTrue("no frame was needed", frames.isEmpty())
+        assertTrue(frames.isEmpty(), "no frame was needed")
     }
 
     @Test
@@ -87,7 +87,7 @@ class KeySettleTest {
     }
 
     @Test
-    fun `cleared, the held keys are forgotten`() {
+    fun `cleared - the held keys are forgotten`() {
         settle.dispatch(Key(start, down = true))
         settle.dispatch(Key(dpadDown, down = true))
         settle.clear()
