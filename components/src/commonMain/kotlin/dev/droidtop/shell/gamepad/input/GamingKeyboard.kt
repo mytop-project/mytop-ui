@@ -21,7 +21,9 @@ object GamingKeyboard {
     private val byKey = shortcuts.associateBy(Shortcut::key)
     private val byAction = shortcuts.associateBy(Shortcut::action)
 
-    fun actionFor(key: Key): GamepadAction? = byKey[key]?.action
+    fun shortcutAction(key: Key): GamepadAction? = byKey[key]?.action
+
+    fun actionFor(key: Key): GamepadAction? = shortcutAction(key)
         ?: if (PadKeyMap.isTextKey(key)) null else PadKeyMap.actionFor(key)
 
     fun labelFor(action: GamepadAction): String =

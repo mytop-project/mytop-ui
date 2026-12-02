@@ -45,7 +45,8 @@ object GamepadKeyMap {
      */
     fun actionFor(keyCode: Int, shift: Boolean = false): GamepadAction? {
         dev.droidtop.shell.gamepad.SharedComponentPlatform.install()
-        return PadKeyMap.actionFor(Key(keyCode), shift)
+        val key = Key(keyCode)
+        return GamingKeyboard.shortcutAction(key) ?: PadKeyMap.actionFor(key, shift)
     }
 
     /** [actionFor] for a Compose [Key]. */

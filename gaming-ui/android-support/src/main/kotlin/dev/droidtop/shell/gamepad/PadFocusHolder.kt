@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.droidtop.shell.gamepad.input.GamepadKeyMap
@@ -31,6 +34,7 @@ fun AndroidGamingMode(content: @Composable () -> Unit) {
                 geometry = currentShellWindow(),
                 focusRecoverySignal = rememberAndroidFocusRecoverySignal(),
                 hintLabels = GamepadKeyMap::labelFor,
+                keyAction = { GamepadKeyMap.actionFor(it.key.nativeKeyCode, it.isShiftPressed) },
             )
         },
         content = content,
