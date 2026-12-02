@@ -1,6 +1,5 @@
 package dev.droidtop.shell.gamepad.theme
 
-import dev.droidtop.shell.gamepad.pressableRow
 import dev.droidtop.shell.gamepad.padRow
 import dev.droidtop.shell.gamepad.R
 import androidx.compose.ui.res.stringResource
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -335,39 +332,26 @@ private fun ThemeBrowserRow(
     modifier: Modifier,
     onDownload: () -> Unit,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .pressableRow(onClick = onDownload, shape = RoundedCornerShape(12.dp), rest = MenuTokens.Card)
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (screenshotUrl != null) {
+    val byline = listOfNotNull(
+        entry.author.takeIf { it.isNotBlank() }?.let { "by $it" },
+        entry.source?.let { "from $it" },
+    ).joinToString(", ")
+    GamingThemeRow(
+        name = entry.name,
+        status = status ?: if (installed) "Installed — select to check for updates" else "Not installed — select to download",
+        modifier = modifier,
+        byline = byline,
+        warning = if (entry.deprecated) stringResource(R.string.theme_deprecated) else null,
+        image = if (screenshotUrl == null) null else { imageModifier ->
             AsyncImage(
                 model = screenshotUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.width(140.dp).height(90.dp).clip(RoundedCornerShape(8.dp)),
+                modifier = imageModifier,
             )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(entry.name, color = MenuTokens.OnSurface, style = MaterialTheme.typography.titleMedium)
-                if (entry.deprecated) {
-                    Text(stringResource(R.string.theme_deprecated), color = MenuTokens.NoticeDanger, style = MaterialTheme.typography.labelSmall)
-                }
-            }
-            val byline = listOfNotNull(entry.author.takeIf { it.isNotBlank() }?.let { "by $it" }, entry.source?.let { "from $it" }).joinToString(", ")
-            if (byline.isNotBlank()) {
-                Text(byline, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall)
-            }
-            Text(
-                status ?: if (installed) "Installed — select to check for updates" else "Not installed — select to download",
-                color = MenuTokens.Accent,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-    }
+        },
+        onChoose = onDownload,
+    )
 }
 
 /** How old the theme list may get before opening this screen fetches it again. */
