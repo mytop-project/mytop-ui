@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad
 
+import dev.droidtop.shell.gamepad.pc.GamingHomeStripCursor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

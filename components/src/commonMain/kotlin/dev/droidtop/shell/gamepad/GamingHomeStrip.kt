@@ -41,6 +41,14 @@ data class GamingHomeStripCard(
     val look: JobLook? = null,
 )
 
+enum class HomeTabKind(val empty: String, private val title: String) {
+    WHATS_NEW("You're up to date", "What's new"),
+    FRIENDS("No friends online", "Friends"),
+    DOWNLOADS("Nothing downloading", "Downloads");
+
+    fun label(count: Int): String = if (count > 0 && this != WHATS_NEW) "$title · $count" else title
+}
+
 data class GamingHomeStripTab(val label: String, val cards: List<GamingHomeStripCard>, val empty: String)
 
 /** Selection shared by touch and controller navigation in the Home activity strip. */

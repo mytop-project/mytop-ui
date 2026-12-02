@@ -83,19 +83,9 @@ internal sealed interface HomeCard {
     }
 }
 
-/** A tab of Home's strip. */
-internal enum class HomeTabKind(val label: String) { WHATS_NEW("What's new"), FRIENDS("Friends"), DOWNLOADS("Downloads") }
-
 internal data class HomeTab(val kind: HomeTabKind, val cards: List<HomeCard>, val count: Int = 0) {
-    /** "Friends · 2", "Downloads · 1": the count says how many, What's new needs none. */
-    val label: String get() = if (count > 0 && kind != HomeTabKind.WHATS_NEW) "${kind.label} · $count" else kind.label
-
-    /** What the tab says with no cards. */
-    val empty: String get() = when (kind) {
-        HomeTabKind.WHATS_NEW -> "You're up to date"
-        HomeTabKind.FRIENDS -> "No friends online"
-        HomeTabKind.DOWNLOADS -> "Nothing downloading"
-    }
+    val label: String get() = kind.label(count)
+    val empty: String get() = kind.empty
 }
 
 /** One thing that needs the person (the Needs attention page): what, the outcome, and the one verb that fixes it. */
