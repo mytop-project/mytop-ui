@@ -36,6 +36,10 @@ import dev.droidtop.shell.gamepad.padRow
 const val HOME_NEWS_CAP = 12
 const val HOME_NEWS_MORE_ID = "more"
 
+/** Dated news appears first, newest to oldest. Equal dates retain their feed order. */
+fun <Card> orderHomeNews(cards: List<Pair<Long?, Card>>): List<Card> =
+    cards.sortedByDescending { it.first }.map { it.second }
+
 /** Reserves the last visible news card for a link to the remaining updates. */
 fun <Card> capHomeNews(ordered: List<Card>, more: (Int) -> Card): List<Card> {
     if (ordered.size <= HOME_NEWS_CAP) return ordered

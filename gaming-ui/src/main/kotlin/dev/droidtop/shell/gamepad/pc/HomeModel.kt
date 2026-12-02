@@ -124,7 +124,7 @@ internal object HomeModel {
     fun whatsNew(updates: List<HomeCard.GameUpdate>, added: List<HomeCard.Added>, pluginUpdates: Int, attention: Int): List<HomeCard> {
         val news: List<Pair<Long, HomeCard>> =
             updates.map { (it.entry.lastPlayedEpochMs ?: it.entry.addedEpochMs()) to it } + added.map { it.newestAt to it }
-        val ordered = news.sortedByDescending { it.first }.map { it.second } +
+        val ordered = orderHomeNews(news) +
             listOfNotNull(HomeCard.PluginUpdates(pluginUpdates).takeIf { pluginUpdates > 0 })
         val shown = capHomeNews(ordered) { HomeCard.More(it) }
         return shown + listOfNotNull(HomeCard.Attention(attention).takeIf { attention > 0 })
