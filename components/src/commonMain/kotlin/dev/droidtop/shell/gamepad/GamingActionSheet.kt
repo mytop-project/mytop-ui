@@ -163,6 +163,7 @@ fun GamingActionSheet(
     actions: List<ActionRow>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    summary: @Composable ColumnScope.() -> Unit = {},
 ) {
     val focus = remember(title) { mutableIntStateOf(0) }
     GamingActionSheetItems(
@@ -171,7 +172,10 @@ fun GamingActionSheet(
         onBack = onDismiss,
         onDismiss = onDismiss,
         panel = { _, onPad, content ->
-            GamingMenuPanel(modifier, title, title, onPad, content)
+            GamingMenuPanel(modifier, title, title, onPad) {
+                summary()
+                content()
+            }
         },
         textRow = { _, _, _ -> },
         editor = { _, _ -> },
