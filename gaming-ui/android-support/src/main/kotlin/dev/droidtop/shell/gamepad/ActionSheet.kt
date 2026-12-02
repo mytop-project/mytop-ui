@@ -141,19 +141,22 @@ internal fun ActionSheetBody(
         hints = if (canChoose && editingIndex == null) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT,
         onPad = { press ->
             if (editingIndex != null) return@MenuPanel false
-            when (press.action) {
-                GamepadAction.UP, GamepadAction.DOWN -> focusIndex = menuMove(focusIndex.coerceIn(0, lastChoice), choices.size, press)
-                GamepadAction.A -> when (val chosen = choices.getOrNull(focusIndex.coerceIn(0, lastChoice))) {
-                    is ActionRow -> chosen.onSelect?.invoke()
-                    is ActionTextRow -> typing = focusIndex.coerceIn(0, lastChoice) to chosen.title
-                    else -> Unit
-                }
-                // The release of the same press cannot step out a second time; it belongs to this press (SPEC 6e).
-                GamepadAction.B -> onBack()
-                GamepadAction.SELECT, GamepadAction.L2 -> onDismiss()
-                else -> Unit
-            }
-            true
+            handleGamingActionSheet(
+                press = press,
+                selected = focusIndex.coerceIn(0, lastChoice),
+                count = choices.size,
+                onMove = { focusIndex = it },
+                onChoose = { index ->
+                    when (val chosen = choices.getOrNull(index)) {
+                        is ActionRow -> chosen.onSelect?.invoke()
+                        is ActionTextRow -> typing = index to chosen.title
+                        else -> Unit
+                    }
+                },
+                onBack = onBack,
+                onDismiss = onDismiss,
+                move = ::menuMove,
+            )
         },
     ) {
         subtitle?.let { Text(it, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall) }
