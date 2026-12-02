@@ -19,6 +19,16 @@ import dev.droidtop.shell.gamepad.input.PadPress
 fun gamingTitleInitial(title: String): Char =
     title.firstOrNull()?.uppercaseChar()?.takeIf(Char::isLetter) ?: '#'
 
+/** The first visible game in each letter group, ordered for the jump menu. */
+fun <Game> gamingLibraryLetterTargets(games: List<Game>, title: (Game) -> String): List<Pair<Char, Int>> {
+    val firstByLetter = mutableMapOf<Char, Int>()
+    games.forEachIndexed { index, game ->
+        val initial = gamingTitleInitial(title(game))
+        if (initial !in firstByLetter) firstByLetter[initial] = index
+    }
+    return firstByLetter.entries.sortedBy { it.key }.map { it.key to it.value }
+}
+
 data class GamingSortChoice(val title: String, val order: String)
 
 /** The cursor, labels and selection behavior shared by both library sort dialogs. */

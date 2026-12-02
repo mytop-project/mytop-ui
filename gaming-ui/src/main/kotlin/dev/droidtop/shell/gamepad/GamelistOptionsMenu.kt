@@ -120,11 +120,8 @@ internal fun GamelistOptionsMenu(
     // The letter list replaces the action list in place: a menu that
     // pushes a second dialog on a handheld is a menu you get lost in.
     var pickingLetter by remember { mutableStateOf(false) }
-    val letters = remember(games) {
-        games.map { entry ->
-            gamingTitleInitial(entry.title)
-        }.distinct().sorted()
-    }
+    val letterTargets = remember(games) { gamingLibraryLetterTargets(games) { it.title } }
+    val letters = letterTargets.map { it.first }
 
     // Orphaned media is one row with a two-step confirm: the first A
     // finds and reports, the second deletes (recomputed, never the report
@@ -214,14 +211,9 @@ internal fun GamelistOptionsMenu(
     }
 
     fun jumpToLetter(index: Int) {
-        val letter = letters.getOrNull(index) ?: return
-        val target = games.indexOfFirst { entry ->
-            gamingTitleInitial(entry.title) == letter
-        }
-        if (target >= 0) {
-            onJumpTo(target)
-            onDismiss()
-        }
+        val target = letterTargets.getOrNull(index)?.second ?: return
+        onJumpTo(target)
+        onDismiss()
     }
 
     // The scrape is a job (docs/SPEC.md 12a "Jobs"): this only starts it, or finds it already
