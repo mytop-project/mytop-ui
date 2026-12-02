@@ -40,13 +40,13 @@ class GamingLibraryJumpMenu {
     }
 
     internal fun reconcileLetters(labels: List<String>) {
-        if (!pickingLetter || visibleLetters == labels && labels.isNotEmpty()) return
+        if (!pickingLetter || (visibleLetters == labels && labels.isNotEmpty())) return
         if (labels.isEmpty()) {
             closeLetters()
             return
         }
         val previous = visibleLetters.getOrNull(focus.intValue)
-        val retained = labels.indexOf(previous).takeIf { it >= 0 }
+        val retained = previous?.let(labels::indexOf)?.takeIf { it >= 0 }
         focus.intValue = retained ?: focus.intValue.coerceIn(labels.indices)
         visibleLetters = labels
     }
