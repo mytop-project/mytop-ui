@@ -338,44 +338,42 @@ internal fun GamePageFrame(
         }
         CompositionLocalProvider(LocalValueColumnWidth provides valueColumnWidth) {
             GamingPageList(state = listState, modifier = Modifier.weight(1f)) {
-                gamingPageHeader(
-                    hero = { PageHero(entry, statuses) },
-                    actionsModifier = Modifier.padding(horizontal = window.edgePadding),
-                ) {
-                    GamingPageActionBand(
-                        verb = play.verb,
-                        detailText = play.detail,
-                        pressable = play.pressable,
-                        progress = play.progress,
-                        look = play.look,
-                        favourite = entry.favorite,
-                        buttons = buttons,
-                        selectedButton = if (zone == PageZone.ACTIONS) selectedButton else null,
-                        strip = strip,
-                        portrait = window.portrait,
-                        onPlayPlaced = onPlayPlaced,
-                        editModifier = Modifier.anchorFor(editAnchor),
-                        optionsModifier = Modifier.anchorFor(optionsAnchor),
-                        runWithModifier = Modifier.anchorFor(runWithAnchor),
-                        onPress = { which ->
-                            zone = PageZone.ACTIONS
-                            actionCursor = which
-                            pressButton(which)
-                        },
-                    )
-                }
-                gamingPageTabs(
+                gamingPageChrome(
                     pageState = listState,
                     tabState = pageTabs.scrollState,
                     tabs = tabs,
                     tab = tab,
                     cursorOnTabs = zone == PageZone.TABS,
                     shoulderGlyphs = shoulderGlyphs,
-                    onSelect = { index ->
+                    onSelectTab = { index ->
                         zone = PageZone.TABS
                         selectTab(index)
                     },
-                    modifier = Modifier.padding(horizontal = window.edgePadding),
+                    controlsModifier = Modifier.padding(horizontal = window.edgePadding),
+                    hero = { PageHero(entry, statuses) },
+                    actions = {
+                        GamingPageActionBand(
+                            verb = play.verb,
+                            detailText = play.detail,
+                            pressable = play.pressable,
+                            progress = play.progress,
+                            look = play.look,
+                            favourite = entry.favorite,
+                            buttons = buttons,
+                            selectedButton = if (zone == PageZone.ACTIONS) selectedButton else null,
+                            strip = strip,
+                            portrait = window.portrait,
+                            onPlayPlaced = onPlayPlaced,
+                            editModifier = Modifier.anchorFor(editAnchor),
+                            optionsModifier = Modifier.anchorFor(optionsAnchor),
+                            runWithModifier = Modifier.anchorFor(runWithAnchor),
+                            onPress = { which ->
+                                zone = PageZone.ACTIONS
+                                actionCursor = which
+                                pressButton(which)
+                            },
+                        )
+                    },
                 )
                 if (current.isEmpty()) {
                     item(key = "empty:$tab") {

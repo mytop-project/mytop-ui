@@ -40,6 +40,31 @@ fun LazyListScope.gamingPageHeader(
     item(key = GAMING_PAGE_ACTIONS_KEY) { Column(actionsModifier) { actions() } }
 }
 
+/** The shared order of the artwork, controls, optional host status and sticky tabs. */
+fun LazyListScope.gamingPageChrome(
+    pageState: LazyListState,
+    tabState: LazyListState,
+    tabs: List<PageTab>,
+    tab: Int,
+    cursorOnTabs: Boolean,
+    shoulderGlyphs: Boolean,
+    onSelectTab: (Int) -> Unit,
+    hero: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+    controlsModifier: Modifier = Modifier,
+    previousLabel: String = "L1",
+    nextLabel: String = "R1",
+    useComposeFocus: Boolean = false,
+    afterActions: LazyListScope.() -> Unit = {},
+) {
+    gamingPageHeader(hero, controlsModifier, actions)
+    afterActions()
+    gamingPageTabs(
+        pageState, tabState, tabs, tab, cursorOnTabs, shoulderGlyphs, onSelectTab,
+        controlsModifier, previousLabel, nextLabel, useComposeFocus,
+    )
+}
+
 /** Details-page shortcuts available regardless of which page control has focus. */
 fun handleGamingPageShortcut(
     action: GamepadAction,
