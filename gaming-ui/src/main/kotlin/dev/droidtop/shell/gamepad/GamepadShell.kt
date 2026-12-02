@@ -486,6 +486,7 @@ internal fun GamepadShellBody(
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) ControllerLayouts.recheck(context)
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) launchFeedback.dismiss()
             // Background music plays only while the shell is in front (mytop-project/tracker#725).
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) BackgroundMusic.shellShown(context, true)
             if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) BackgroundMusic.shellShown(context, false)
@@ -580,6 +581,7 @@ internal fun GamepadShellBody(
             },
             onCancel = {
                 displayChoice = null
+                launchFeedback.dismiss()
                 dev.droidtop.runtime.AudioHandOff.mark("screen question cancelled")
             },
         )
@@ -650,7 +652,7 @@ internal fun GamepadShellBody(
     // included -- once something has decided this game IS ready, it
     // launches exactly the same way a console ROM does.
     val dispatchLaunch: (LibraryEntry, String?) -> Unit = dispatch@{ entry, via ->
-        if (dispatchingLaunch || launchFeedback.current != null) return@dispatch
+        if (dispatchingLaunch || displayChoice != null || launchFeedback.current != null) return@dispatch
         dispatchingLaunch = true
         val attempt = launchFeedback.show(
             AndroidLaunchFeedback(
@@ -677,17 +679,17 @@ internal fun GamepadShellBody(
             } finally {
                 dispatchingLaunch = false
             }
-            outcome.onFailure {
-                    if (it is kotlinx.coroutines.CancellationException) throw it
-                    if (attempt != launchFeedback.attempt) return@launch
-                    android.util.Log.e("droidtop.GamepadShell", "Launching ${entry.title} failed", it)
-                    launchFeedback.dismiss()
-                    launchProblems.missingEmulator = it as? dev.droidtop.library.consoles.NoEmulatorInstalled
-                    launchProblems.unknownProgram = it as? dev.droidtop.library.ProgramNotIdentified
-                    launchProblems.missingCore = it as? dev.droidtop.library.consoles.RetroArchCores.Missing
-                    launchProblems.error = LaunchFailureMessage.userMessage(entry.title, it)
-                    return@launch
-                }
+            outcome.exceptionOrNull()?.let { failure ->
+                launchFeedback.dismiss(attempt)
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                if (attempt != launchFeedback.attempt) return@launch
+                android.util.Log.e("droidtop.GamepadShell", "Launching ${entry.title} failed", failure)
+                launchProblems.missingEmulator = failure as? dev.droidtop.library.consoles.NoEmulatorInstalled
+                launchProblems.unknownProgram = failure as? dev.droidtop.library.ProgramNotIdentified
+                launchProblems.missingCore = failure as? dev.droidtop.library.consoles.RetroArchCores.Missing
+                launchProblems.error = LaunchFailureMessage.userMessage(entry.title, failure)
+                return@launch
+            }
             // Held briefly after the launch call returns: the call
             // returns as soon as the intent is dispatched, while the
             // emulator's own window takes a moment more to cover us.
@@ -695,8 +697,11 @@ internal fun GamepadShellBody(
             // frame, which is exactly the stutter this screen exists to
             // remove. onStop clears it too, for the case where the game
             // arrives sooner.
-            kotlinx.coroutines.delay(2500)
-            launchFeedback.dismiss(attempt)
+            try {
+                delay(2500)
+            } finally {
+                launchFeedback.dismiss(attempt)
+            }
         }
     }
     // What A actually decides (docs/SPEC.md 7i, redecided 2026-09-26): a
