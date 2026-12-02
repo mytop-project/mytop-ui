@@ -1,10 +1,7 @@
 package dev.droidtop.shell.gamepad
 
 import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 
 /**
  * The Gaming shell's launch-failure dialog (mytop-project/tracker#171): a
@@ -30,17 +27,23 @@ internal fun LaunchFailureDialog(
     /** One muted line under [message], such as where the log is. */
     detail: String? = null,
 ) {
-    val window = LocalShellWindow.current
-    GamingLaunchFailure(message, actions.map { it.label to it.run }, onDismiss, detail, move = ::menuMove) { handlePad, content ->
-        ShellDialog(onDismissRequest = onDismiss) {
-            GatePadInThisDialog()
+    GamingLaunchFailure(
+        message, actions.map { it.label to it.run }, onDismiss, detail, move = ::menuMove,
+        dialog = { dismiss, content ->
+            ShellDialog(onDismissRequest = dismiss) {
+                GatePadInThisDialog()
+                content()
+            }
+        },
+        panel = { modifier, handlePad, content ->
             MenuPanel(
-                modifier = Modifier.width(window.panelWidth(400.dp)),
+                modifier = modifier,
                 focusLabel = "Launch failure",
                 onPad = handlePad,
-            ) { content() }
-        }
-    }
+                content = content,
+            )
+        },
+    )
 }
 
 /** One fix a [LaunchFailureDialog] offers: its row's label and what choosing it does. */

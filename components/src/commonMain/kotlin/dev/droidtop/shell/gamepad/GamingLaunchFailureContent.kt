@@ -1,11 +1,15 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
 
@@ -33,7 +37,11 @@ fun GamingLaunchFailure(
     onDismiss: () -> Unit,
     detail: String? = null,
     move: (Int, Int, PadPress) -> Int = ::gamingMenuMove,
-    host: @Composable (onPad: (PadPress) -> Boolean, content: @Composable () -> Unit) -> Unit,
+    dialog: @Composable (dismiss: () -> Unit, content: @Composable () -> Unit) -> Unit,
+    panel: @Composable (Modifier, (PadPress) -> Boolean, @Composable ColumnScope.() -> Unit) -> Unit =
+        { modifier, onPad, content ->
+            GamingMenuPanel(modifier = modifier, focusLabel = "Launch failure", onPad = onPad, content = content)
+        },
 ) {
     val labels = actions.map { it.first }
     val groups = remember(labels) { listOf(labels.map { DialogChoice(it) }, listOf(DialogChoice("OK"))) }
@@ -42,18 +50,21 @@ fun GamingLaunchFailure(
         if (index == actions.size) onDismiss() else actions.getOrNull(index)?.second?.invoke()
     }
 
-    host({ press ->
-        when (press.action) {
-            GamepadAction.UP, GamepadAction.DOWN -> selected = move(selected, actions.size + 1, press)
-            GamepadAction.A -> choose(selected)
-            GamepadAction.B, GamepadAction.BACK -> onDismiss()
-            else -> Unit
-        }
-        true
-    }) {
-        GamingLaunchFailureContent(message, detail, groups, selected) { index ->
-            selected = index
-            choose(index)
+    val modifier = Modifier.width(LocalShellWindow.current.panelWidth(400.dp))
+    dialog(onDismiss) {
+        panel(modifier, { press ->
+            when (press.action) {
+                GamepadAction.UP, GamepadAction.DOWN -> selected = move(selected, actions.size + 1, press)
+                GamepadAction.A -> choose(selected)
+                GamepadAction.B, GamepadAction.BACK -> onDismiss()
+                else -> Unit
+            }
+            true
+        }) {
+            GamingLaunchFailureContent(message, detail, groups, selected) { index ->
+                selected = index
+                choose(index)
+            }
         }
     }
 }
