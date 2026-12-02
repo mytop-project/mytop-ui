@@ -1,7 +1,7 @@
 package dev.droidtop.shell.gamepad
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /** When the focus holder places the focus, and how often it tries (mytop-project/tracker#820). */
 class PadFocusRulesTest {

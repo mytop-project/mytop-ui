@@ -1,10 +1,10 @@
 package dev.droidtop.shell.gamepad
 
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlinx.coroutines.test.runTest
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /**
  * The search field takes focus on open (console, 0.2.0-dev.2127): a request that Compose refuses without throwing,
@@ -12,7 +12,7 @@ import org.junit.Test
  */
 class FocusRetryTest {
     @Test
-    fun `a refused request is asked again each frame until focus is taken`() = runBlocking {
+    fun `a refused request is asked again each frame until focus is taken`() = runTest {
         val answers = ArrayDeque(listOf(false, false, true))
         var frames = 0
         val taken = retryEachFrame(attempts = 60, attempt = { answers.removeFirst() }, nextFrame = { frames++ })
@@ -21,7 +21,7 @@ class FocusRetryTest {
     }
 
     @Test
-    fun `it gives up after its attempts without waiting a frame past the last`() = runBlocking {
+    fun `it gives up after its attempts without waiting a frame past the last`() = runTest {
         var tries = 0
         var frames = 0
         val taken = retryEachFrame(attempts = 5, attempt = { tries++; false }, nextFrame = { frames++ })
@@ -31,7 +31,7 @@ class FocusRetryTest {
     }
 
     @Test
-    fun `focus taken at once waits no frame`() = runBlocking {
+    fun `focus taken at once waits no frame`() = runTest {
         var frames = 0
         assertTrue(retryEachFrame(attempts = 60, attempt = { true }, nextFrame = { frames++ }))
         assertEquals(0, frames)

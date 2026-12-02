@@ -1,9 +1,9 @@
 package dev.droidtop.shell.gamepad
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.Test
 
 /**
  * Who L1/R1 belong to (docs/SPEC.md 7j, "Gaming controls"): the page's tab

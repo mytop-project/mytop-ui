@@ -1,9 +1,9 @@
 package dev.droidtop.shell.gamepad
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /** A narrow pane's compact ladder (docs/SPEC.md 7k, "Narrow panes read the compact ladder"; mytop-project/tracker#739). */
 class NarrowPaneTest {

@@ -1,7 +1,7 @@
 package dev.droidtop.shell.gamepad
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /**
  * One help row per screen (docs/SPEC.md 7j). One function answers who
