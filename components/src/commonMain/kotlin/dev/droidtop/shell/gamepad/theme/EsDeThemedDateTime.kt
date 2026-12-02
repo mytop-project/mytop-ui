@@ -29,6 +29,7 @@ fun EsDeThemedDateTime(
     viewHeight: Dp,
     epochSeconds: Long,
     fontFamily: FontFamily?,
+    releaseYear: Int? = null,
     formatDate: (epochSeconds: Long, format: String) -> String,
 ) {
     val metadata = element.strOrNull("metadata")
@@ -52,7 +53,10 @@ fun EsDeThemedDateTime(
             value = Clock.System.now().epochSeconds
         }
     }
-    val formatted = remember(epochSeconds, nowSeconds, displayRelative, defaultValue, format) {
+    val formatted = remember(epochSeconds, releaseYear, metadata, nowSeconds, displayRelative, defaultValue, format) {
+        if (metadata == "releasedate" && epochSeconds == 0L && releaseYear != null && releaseYear in 1..9999) {
+            return@remember releaseYear.toString()
+        }
         when (val display = esDeDateTimeDisplay(epochSeconds, nowSeconds, displayRelative, defaultValue)) {
             is EsDeDateTimeDisplay.Literal -> display.text
             is EsDeDateTimeDisplay.Formatted -> runCatching {
