@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.query
 
+import dev.droidtop.lib.ui.format.GamingSearch
 import dev.droidtop.lib.ui.format.gamingLibrarySort
 import android.content.Context
 import dev.droidtop.library.AppCategoryRules
@@ -524,12 +525,13 @@ fun queryCountLine(shown: Int, total: Int, filtering: Boolean, scope: LibraryQue
  */
 fun matchesSearchText(entry: LibraryEntry, text: String): Boolean {
     if (text.isBlank()) return true
+    val search = GamingSearch(text, dev.droidtop.library.StoreIdentity::fold)
     return listOfNotNull(
         entry.title,
         dev.droidtop.library.GameNaming.displayName(entry.title),
         entry.genre?.takeIf { it.isNotBlank() },
         entry.developer?.takeIf { it.isNotBlank() },
-    ).any { dev.droidtop.library.StoreIdentity.matchesSearch(it, text) }
+    ).any(search::matches)
 }
 
 /**

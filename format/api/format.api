@@ -1,3 +1,12 @@
+public final class dev/droidtop/lib/ui/format/GamingLibraryQueryKt {
+	public static final fun gamingLibrarySort (Ljava/util/Comparator;Ljava/util/Comparator;Lkotlin/jvm/functions/Function1;)Ljava/util/Comparator;
+}
+
+public final class dev/droidtop/lib/ui/format/GamingSearch {
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun matches (Ljava/lang/String;)Z
+}
+
 public final class dev/droidtop/lib/ui/format/ValueFormat {
 	public static final field INSTANCE Ldev/droidtop/lib/ui/format/ValueFormat;
 	public final fun ago (JJ)Ljava/lang/String;
