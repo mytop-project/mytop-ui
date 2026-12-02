@@ -19,14 +19,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -370,7 +364,7 @@ object GamingTheme {
         while (maxOf(bounds.outWidth, bounds.outHeight) / sample >= TEXTURE_MIN_EDGE) {
             try {
                 val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
-                return ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+                return gamingTextureBrush(bitmap.asImageBitmap())
             } catch (e: OutOfMemoryError) {
                 android.util.Log.w(LOG_TAG, "theme texture $path at 1/$sample: out of memory, trying smaller")
                 sample *= 2
@@ -509,16 +503,7 @@ private fun Context.findLifecycleOwner(): LifecycleOwner? {
  * with its `color`, and drawn at a reduced strength so it stays a
  * texture: the contrast the mapping guarantees is against the flat ground.
  */
-fun Modifier.groundBackground(): Modifier = drawBehind {
+fun Modifier.groundBackground(): Modifier = gamingGround {
     val palette = GamingTheme.palette
-    drawRect(palette.ground)
-    palette.textureBrush?.let { brush ->
-        drawRect(
-            brush = brush,
-            alpha = TEXTURE_STRENGTH,
-            colorFilter = ColorFilter.tint(palette.ground, BlendMode.Modulate),
-        )
-    }
+    palette.ground to palette.textureBrush
 }
-
-private const val TEXTURE_STRENGTH = 0.6f
