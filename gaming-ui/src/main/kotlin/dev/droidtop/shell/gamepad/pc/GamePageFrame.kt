@@ -255,37 +255,12 @@ internal fun GamePageFrame(
                 )
                 if (handledShortcut) return@onPad true
                 when (press.action) {
-                    GamepadAction.UP -> when (zone) {
-                        PageZone.ACTIONS -> Unit
-                        // A zone is crossed by a fresh press only: a held
-                        // direction stops at the edge instead of running
-                        // through the whole page.
-                        PageZone.TABS -> if (!press.repeat) {
+                    GamepadAction.UP, GamepadAction.DOWN -> {
+                        val next = stepGamePageCursor(zone, row, current.size, press.action, press.repeat)
+                        if (next != GamePageCursor(zone, row)) {
                             EsDeNavigationSounds.play(UiSound.MOVE)
-                            zone = PageZone.ACTIONS
-                        }
-                        PageZone.CONTENT -> if (row > 0) {
-                            EsDeNavigationSounds.play(UiSound.MOVE)
-                            row -= 1
-                        } else if (!press.repeat) {
-                            EsDeNavigationSounds.play(UiSound.MOVE)
-                            zone = PageZone.TABS
-                        }
-                    }
-                    GamepadAction.DOWN -> when (zone) {
-                        PageZone.ACTIONS -> if (!press.repeat) {
-                            EsDeNavigationSounds.play(UiSound.MOVE)
-                            zone = PageZone.TABS
-                        }
-                        PageZone.TABS -> if (!press.repeat && current.isNotEmpty()) {
-                            EsDeNavigationSounds.play(UiSound.MOVE)
-                            zone = PageZone.CONTENT
-                            row = 0
-                        }
-                        PageZone.CONTENT -> {
-                            val next = menuStep(row, current.size, +1)
-                            if (next != row) EsDeNavigationSounds.play(UiSound.MOVE)
-                            row = next
+                            zone = next.zone
+                            row = next.row
                         }
                     }
                     GamepadAction.LEFT, GamepadAction.RIGHT -> {
@@ -477,7 +452,6 @@ internal fun GamePageFrame(
 }
 
 /** Where the page's one cursor is: the action band's buttons, the tab strip, or the tab's rows. */
-internal enum class PageZone { ACTIONS, TABS, CONTENT }
 
 /** The page's one list: the hero, the action band, the sticky tab strip, then the tab's rows. */
 internal const val PAGE_ITEM_HERO = 0
