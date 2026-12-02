@@ -69,9 +69,16 @@ class GamingPageTabsState internal constructor(val scrollState: LazyListState) {
 
     val selected: PageTab get() = PageTab.entries[index]
 
-    fun select(requested: Int): Boolean {
+    fun select(requested: Int, pageState: LazyListState? = null): Boolean {
         val next = pageTabIndex(requested)
         if (next == index) return false
+        // When focus is managed by Compose, reset a scrolled tab body before the old row keys disappear.
+        if (pageState != null) {
+            val header = pageState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == DETAIL_TABS_KEY }
+            if (header != null && pageState.firstVisibleItemIndex > header.index) {
+                pageState.requestScrollToItem(header.index)
+            }
+        }
         index = next
         return true
     }
@@ -129,6 +136,8 @@ fun GamingPageTabStrip(
 }
 
 
+private const val DETAIL_TABS_KEY = "game-detail-tabs"
+
 /** Places the game's tab strip between the action band and scrolling tab content. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun LazyListScope.gamingPageTabs(
@@ -144,9 +153,8 @@ fun LazyListScope.gamingPageTabs(
     nextLabel: String = "R1",
     useComposeFocus: Boolean = false,
 ) {
-    val headerKey = "game-detail-tabs"
-    stickyHeader(key = headerKey) {
-        GamingPageTabHeader(pageState, headerKey, modifier) {
+    stickyHeader(key = DETAIL_TABS_KEY) {
+        GamingPageTabHeader(pageState, DETAIL_TABS_KEY, modifier) {
             GamingPageTabStrip(
                 tabs, tab, cursorOnTabs, tabState, shoulderGlyphs, onSelect,
                 previousLabel, nextLabel, useComposeFocus,
