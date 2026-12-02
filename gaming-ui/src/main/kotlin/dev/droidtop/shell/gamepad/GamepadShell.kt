@@ -449,7 +449,6 @@ internal fun GamepadShellBody(
     // Quick Menu (hold SELECT) -- see QuickMenu.kt for the paradigm.
     // Which of the shell's own overlays is open ([ShellOverlays]).
     val overlays = remember { ShellOverlays() }
-    LaunchedEffect(overlays.menus.quickOpen) { if (!overlays.menus.quickOpen) overlays.menus.quickStart = null }
     // A quick menu left open when this shell lost the foreground (the
     // Switch-mode dialog's own "Android"/"Desktop" rows, or Home) must not
     // still be showing when a fresh, real deep-link brings this same

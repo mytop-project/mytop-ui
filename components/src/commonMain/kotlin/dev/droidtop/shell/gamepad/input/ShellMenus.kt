@@ -18,15 +18,21 @@ class ShellMenuState {
     var leftOpen: Boolean
         get() = open == Menu.LEFT
         set(value) {
-            if (value) open = Menu.LEFT
-            else if (leftOpen) open = null
+            if (value) {
+                if (quickOpen) quickStart = null
+                open = Menu.LEFT
+            } else if (leftOpen) open = null
         }
 
     var quickOpen: Boolean
         get() = open == Menu.QUICK
         set(value) {
-            if (value) open = Menu.QUICK
-            else if (quickOpen) open = null
+            if (value) {
+                open = Menu.QUICK
+            } else if (quickOpen) {
+                open = null
+                quickStart = null
+            }
         }
 }
 
