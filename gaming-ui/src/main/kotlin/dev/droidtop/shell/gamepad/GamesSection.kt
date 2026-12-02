@@ -143,6 +143,7 @@ import dev.droidtop.shell.gamepad.theme.EsDeSystemListView
 import dev.droidtop.shell.gamepad.theme.EsDeThemedView
 import dev.droidtop.shell.gamepad.theme.EsDeSystemElementLayer
 import dev.droidtop.shell.gamepad.theme.EsDeSystemSlot
+import dev.droidtop.shell.gamepad.theme.EsDeSystemViewPasses
 import dev.droidtop.shell.gamepad.theme.EsDeViewLayer
 import dev.droidtop.library.theme.EsDeSystemSlide
 import dev.droidtop.library.theme.strOrNull
@@ -870,54 +871,45 @@ internal fun GamesSection(
                                 )
                             }
                             if (slidingSystems) {
-                                EsDeSystemElementLayer(
-                                    layer = EsDeViewLayer.BELOW_PRIMARY,
-                                    camOffset = camOffset,
-                                    systemCount = orderedGroups.size,
-                                    slideHorizontal = slideHorizontal,
-                                    backgroundDimmed = gamelistOptionsOpen,
-                                    transition = esDeTransition,
-                                    slot = systemSlot,
-                                )
-                                EsDeThemedView(
-                                    view = systemView,
-                                    items = items,
-                                    firstItemFocus = firstFocus,
-                                    modifier = Modifier.fillMaxSize(),
-                                    onFocusedIndexChanged = onSystemFocused,
-                                    initialFocusIndex = restoredSystemIndex,
-                                    focusedSystemEntries = focusedSystemEntries,
-                                    systemContext = systemContext,
-                                    backgroundDimmed = gamelistOptionsOpen,
-                                    transition = esDeTransition,
-                                    layer = EsDeViewLayer.PRIMARY,
-                                    onCamOffsetChanged = { camOffset.floatValue = it },
-                                )
-                                EsDeSystemElementLayer(
-                                    layer = EsDeViewLayer.ABOVE_PRIMARY,
-                                    camOffset = camOffset,
-                                    systemCount = orderedGroups.size,
-                                    slideHorizontal = slideHorizontal,
-                                    backgroundDimmed = gamelistOptionsOpen,
-                                    transition = esDeTransition,
-                                    slot = systemSlot,
-                                )
-                                // Drawn last and never moved, which is where
-                                // ES-DE draws them from: the focused system's
-                                // own clock, status bar and help bar are handed
-                                // to the Window (SystemView.cpp:255).
-                                EsDeThemedView(
-                                    view = systemView,
-                                    items = emptyList(),
-                                    firstItemFocus = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    focusedSystemEntries = focusedSystemEntries,
-                                    hints = systemListHints,
-                                    systemContext = systemContext,
-                                    backgroundDimmed = gamelistOptionsOpen,
-                                    transition = esDeTransition,
-                                    layer = EsDeViewLayer.WINDOW,
-                                )
+                                EsDeSystemViewPasses { pass ->
+                                    when (pass) {
+                                        EsDeViewLayer.PRIMARY -> EsDeThemedView(
+                                            view = systemView,
+                                            items = items,
+                                            firstItemFocus = firstFocus,
+                                            modifier = Modifier.fillMaxSize(),
+                                            onFocusedIndexChanged = onSystemFocused,
+                                            initialFocusIndex = restoredSystemIndex,
+                                            focusedSystemEntries = focusedSystemEntries,
+                                            systemContext = systemContext,
+                                            backgroundDimmed = gamelistOptionsOpen,
+                                            transition = esDeTransition,
+                                            layer = EsDeViewLayer.PRIMARY,
+                                            onCamOffsetChanged = { camOffset.floatValue = it },
+                                        )
+                                        EsDeViewLayer.WINDOW -> EsDeThemedView(
+                                            view = systemView,
+                                            items = emptyList(),
+                                            firstItemFocus = null,
+                                            modifier = Modifier.fillMaxSize(),
+                                            focusedSystemEntries = focusedSystemEntries,
+                                            hints = systemListHints,
+                                            systemContext = systemContext,
+                                            backgroundDimmed = gamelistOptionsOpen,
+                                            transition = esDeTransition,
+                                            layer = EsDeViewLayer.WINDOW,
+                                        )
+                                        else -> EsDeSystemElementLayer(
+                                            layer = pass,
+                                            camOffset = camOffset,
+                                            systemCount = orderedGroups.size,
+                                            slideHorizontal = slideHorizontal,
+                                            backgroundDimmed = gamelistOptionsOpen,
+                                            transition = esDeTransition,
+                                            slot = systemSlot,
+                                        )
+                                    }
+                                }
                             } else {
                                 EsDeThemedView(
                                     view = systemView,

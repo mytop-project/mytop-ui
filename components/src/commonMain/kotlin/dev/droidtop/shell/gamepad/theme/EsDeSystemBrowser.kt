@@ -25,6 +25,19 @@ import dev.droidtop.library.theme.boolOrNull
 import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 
+/** The system browser's layer order. Window-owned elements are always drawn last. */
+@Composable
+fun EsDeSystemViewPasses(
+    underPrimary: @Composable () -> Unit = {},
+    draw: @Composable (EsDeViewLayer) -> Unit,
+) {
+    draw(EsDeViewLayer.BELOW_PRIMARY)
+    underPrimary()
+    draw(EsDeViewLayer.PRIMARY)
+    draw(EsDeViewLayer.ABOVE_PRIMARY)
+    draw(EsDeViewLayer.WINDOW)
+}
+
 /** Draws the ES-DE system browser. Hosts provide data and decoded artwork for each layer. */
 @Composable
 fun <Layer> EsDeSystemBrowser(
@@ -78,28 +91,35 @@ fun <Layer> EsDeSystemBrowser(
                 drawSystem(fade.elementIndex.coerceIn(items.indices), false) { 0f }
             }
         }
-        drawPass(EsDeViewLayer.BELOW_PRIMARY)
-        if (animation == EsDeTransitionAnimation.FADE) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.opacity.value }.background(Color.Black))
+        EsDeSystemViewPasses(underPrimary = {
+            if (animation == EsDeTransitionAnimation.FADE) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.opacity.value }.background(Color.Black))
+            }
+        }) { pass ->
+            when (pass) {
+                EsDeViewLayer.PRIMARY -> {
+                EsDePrimaryList(
+                    element = primary,
+                    items = items,
+                    firstItemFocus = focus,
+                    modifier = Modifier.esDePrimaryBounds(primary, width, height),
+                    screenWidth = width,
+                    screenHeight = height,
+                    initialFocusIndex = selected,
+                    fontFamily = fontFamily,
+                    onFocusedIndexChanged = { index ->
+                        if (primary.type != "carousel") camera.floatValue = index.toFloat()
+                        onFocus(index)
+                    },
+                    onCamOffsetChanged = { camera.floatValue = it },
+                    image = image,
+                )
+                }
+                EsDeViewLayer.WINDOW ->
+                    drawWindow(layers(fade.elementIndex.coerceIn(items.indices), pass), width, height)
+                else -> drawPass(pass)
+            }
         }
-        EsDePrimaryList(
-            element = primary,
-            items = items,
-            firstItemFocus = focus,
-            modifier = Modifier.esDePrimaryBounds(primary, width, height),
-            screenWidth = width,
-            screenHeight = height,
-            initialFocusIndex = selected,
-            fontFamily = fontFamily,
-            onFocusedIndexChanged = { index ->
-                if (primary.type != "carousel") camera.floatValue = index.toFloat()
-                onFocus(index)
-            },
-            onCamOffsetChanged = { camera.floatValue = it },
-            image = image,
-        )
-        drawPass(EsDeViewLayer.ABOVE_PRIMARY)
-        drawWindow(layers(fade.elementIndex.coerceIn(items.indices), EsDeViewLayer.WINDOW), width, height)
         LaunchedEffect(focus) { requestFocusWhenAttached(focus, "Themed system list") }
     }
 }
