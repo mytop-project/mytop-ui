@@ -424,10 +424,13 @@ internal fun GamepadShellBody(
             nav.openSection(GamingSection.GAMES)
         }
     }
-    LaunchedEffect(screensaverMode, launching) {
-        if (screensaverMode == dev.droidtop.library.settings.ScreensaverMode.OFF || launching != null) return@LaunchedEffect
-        idleTimer.collectIdle(screensaverMode.idleSeconds) { screensaverOn = true }
-    }
+    GamingIdleScreensaver(
+        timer = idleTimer,
+        mode = screensaverMode,
+        allowed = launching == null,
+        onIdle = { screensaverOn = true },
+        onUnavailable = { screensaverOn = false },
+    )
     // Never-crash boundary: a launch failure (bad emulator preset, missing
     // app, malformed template) must NEVER kill the shell -- confirmed
     // live: the first real on-device game launch threw from a preset's

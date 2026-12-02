@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.droidtop.library.settings.ScreensaverContent
 import dev.droidtop.library.settings.ScreensaverLook
+import dev.droidtop.library.settings.ScreensaverMode
 import dev.droidtop.ui.shared.Motion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +53,23 @@ class GamingIdleTimer {
             delay(idleSeconds * 1000L)
             onIdle()
         }
+    }
+}
+
+/** The host supplies eligibility. The common effect handles mode changes and idle collection. */
+@Composable
+fun GamingIdleScreensaver(
+    timer: GamingIdleTimer,
+    mode: ScreensaverMode,
+    allowed: Boolean,
+    onIdle: () -> Unit,
+    onUnavailable: () -> Unit,
+) {
+    val show by rememberUpdatedState(onIdle)
+    val hide by rememberUpdatedState(onUnavailable)
+    LaunchedEffect(timer, mode, allowed) {
+        if (!allowed || mode == ScreensaverMode.OFF) hide()
+        else timer.collectIdle(mode.idleSeconds) { show() }
     }
 }
 
