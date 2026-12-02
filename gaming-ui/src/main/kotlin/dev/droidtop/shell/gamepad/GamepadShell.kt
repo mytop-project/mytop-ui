@@ -408,6 +408,7 @@ internal fun GamepadShellBody(
     // hang rather than as work).
     var launching by remember { mutableStateOf<LibraryEntry?>(null) }
     var launchAttempt by remember { mutableIntStateOf(0) }
+    var dispatchingLaunch by remember { mutableStateOf(false) }
     // Idle tracking for the screensaver: every key press the shell sees
     // bumps this, and the timer below restarts from it. A launch counts
     // as activity too (the shell is not idle, it is behind a game).
@@ -659,7 +660,8 @@ internal fun GamepadShellBody(
     // included -- once something has decided this game IS ready, it
     // launches exactly the same way a console ROM does.
     val dispatchLaunch: (LibraryEntry) -> Unit = dispatch@{ entry ->
-        if (launching != null) return@dispatch
+        if (dispatchingLaunch || launching != null) return@dispatch
+        dispatchingLaunch = true
         val attempt = ++launchAttempt
         launching = entry
         // Real ES-DE launch sound -- played unconditionally on any game
@@ -676,8 +678,12 @@ internal fun GamepadShellBody(
             // The audio hand-off happens where the app is actually
             // dispatched (LaunchDisplay.startOn), after the display
             // chooser, not here (tracker#160).
-            runCatching { launcher.launch(entry) }
-                .onFailure {
+            val outcome = try {
+                runCatching { launcher.launch(entry) }
+            } finally {
+                dispatchingLaunch = false
+            }
+            outcome.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     if (attempt != launchAttempt) return@launch
                     android.util.Log.e("droidtop.GamepadShell", "Launching ${entry.title} failed", it)
@@ -708,7 +714,7 @@ internal fun GamepadShellBody(
     // it dispatches straight through, unchanged.
     var preparingLaunch by remember { mutableStateOf(false) }
     val onLaunch: (LibraryEntry) -> Unit = launchEntry@{ entry ->
-        if (preparingLaunch || launching != null) return@launchEntry
+        if (preparingLaunch || dispatchingLaunch || launching != null) return@launchEntry
         if (entry.isPcOrEngineGame) {
             preparingLaunch = true
             scope.launch {
