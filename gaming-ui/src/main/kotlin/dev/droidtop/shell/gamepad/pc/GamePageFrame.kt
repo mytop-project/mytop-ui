@@ -6,8 +6,6 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +20,7 @@ import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.AnchoredMenu
 import dev.droidtop.shell.gamepad.MenuRow
 import dev.droidtop.shell.gamepad.MenuTokens
+import dev.droidtop.shell.gamepad.QuickGlyph
 import dev.droidtop.shell.gamepad.anchorFor
 import dev.droidtop.shell.gamepad.groundBackground
 import dev.droidtop.shell.gamepad.input.DeclareLayerHints
@@ -341,12 +340,16 @@ internal fun pageStatuses(
 private fun PageStatusRow(statuses: List<PageStatus>, modifier: Modifier = Modifier) {
     GamingPageStatusRow(
         statuses.map { status ->
-            GamingPageStatus(status.label, status.tone) { tint, glyphSize ->
-                val mark = status.mark
-                if (mark != null) {
-                    dev.droidtop.ui.shared.StatusGlyph(mark, MenuTokens.Accent, size = glyphSize)
-                } else {
-                    Icon(status.kind.glyph(), contentDescription = null, tint = tint, modifier = Modifier.size(glyphSize))
+            when (status.kind) {
+                PageStatusKind.READY -> gamingPageStatus(status.label, status.tone, QuickGlyph.GAMEPAD)
+                PageStatusKind.UPDATE -> gamingPageStatus(status.label, status.tone, QuickGlyph.UPDATE)
+                else -> GamingPageStatus(status.label, status.tone) { tint, glyphSize ->
+                    val mark = status.mark
+                    if (mark != null) {
+                        dev.droidtop.ui.shared.StatusGlyph(mark, MenuTokens.Accent, size = glyphSize)
+                    } else {
+                        Icon(status.kind.glyph(), contentDescription = null, tint = tint, modifier = Modifier.size(glyphSize))
+                    }
                 }
             }
         },
@@ -356,8 +359,7 @@ private fun PageStatusRow(statuses: List<PageStatus>, modifier: Modifier = Modif
 
 /** Each kind's glyph, from the outlined set the catalog and the state glyphs are drawn in. */
 private fun PageStatusKind.glyph(): androidx.compose.ui.graphics.vector.ImageVector = when (this) {
-    PageStatusKind.READY -> Icons.Outlined.SportsEsports
-    PageStatusKind.UPDATE -> Icons.Outlined.SystemUpdate
+    PageStatusKind.READY, PageStatusKind.UPDATE -> error("Shared page status glyph: $this")
     PageStatusKind.CLOUD_SAVES -> Icons.Outlined.Cloud
     PageStatusKind.SAVES -> Icons.Outlined.Save
     PageStatusKind.ACHIEVEMENTS -> Icons.Outlined.EmojiEvents

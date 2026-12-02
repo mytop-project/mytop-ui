@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.MenuTokens
+import dev.droidtop.shell.gamepad.QuickGlyph
+import dev.droidtop.shell.gamepad.QuickGlyphIcon
 import dev.droidtop.shell.gamepad.Space
 
 enum class PageStatusTone { GOOD, PLAIN, WAITING }
@@ -42,6 +44,11 @@ data class GamingPageStatus(
     val tone: PageStatusTone,
     val glyph: @Composable (Color, Dp) -> Unit,
 )
+
+fun gamingPageStatus(label: String, tone: PageStatusTone, glyph: QuickGlyph): GamingPageStatus =
+    GamingPageStatus(label, tone) { tint, size ->
+        QuickGlyphIcon(glyph, tint, Modifier.size(size))
+    }
 
 @Composable
 fun GamingPageStatusRow(statuses: List<GamingPageStatus>, modifier: Modifier = Modifier) {
