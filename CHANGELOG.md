@@ -3,6 +3,15 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.5.3]
+
+### Added
+- **Migrated from droidtop `ui-shared`** (review/android-baseline d93bfe881), unchanged in package and API: `OverlayKeys` and
+  `LocalOverlayKeys` (who a key belongs to while overlays open and close), `KeySettle` (holds a key behind a press that is still
+  taking effect), `HintFit` (the hint bar's fit order) and `Modifier.ownPadButtons` (`PadOwnership.kt`). All four were already
+  Compose-only or pure. Their tests (`HintFitTest`, `KeySettleTest`, `OverlayKeysTest`) moved to `commonTest` with `kotlin.test`
+  in place of JUnit and plain key codes in place of `android.view.KeyEvent` constants; the assertions are the same.
+
 ## [0.5.2]
 
 ### Fixed
