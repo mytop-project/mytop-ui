@@ -107,7 +107,7 @@ import dev.droidtop.library.theme.esDeVideoFrame
 import dev.droidtop.library.theme.esDeImageArea
 import dev.droidtop.library.theme.esDeImageFittedSize
 import dev.droidtop.library.theme.esDeVideoArea
-import dev.droidtop.library.theme.esDeVideoStaticImageArea
+import dev.droidtop.library.theme.videoPosterArea
 import dev.droidtop.shell.gamepad.padRow
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.GamepadKeyMap
@@ -1762,16 +1762,7 @@ private fun EsDeThemedFallbackImage(element: EsDeThemeElement, viewWidth: Dp, vi
     // surface's `size`/`maxSize`/`cropSize`, and only inherits the video's
     // box when it declares none of its own. See
     // [dev.droidtop.library.theme.esDeVideoStaticImageArea].
-    val staticArea = esDeVideoStaticImageArea(
-        imageSize = element.pairOrNull("imageSize"),
-        imageMaxSize = element.pairOrNull("imageMaxSize"),
-        imageCropSize = element.pairOrNull("imageCropSize"),
-        videoSize = element.pairOrNull("size"),
-        videoMaxSize = element.pairOrNull("maxSize"),
-        videoCropSize = element.pairOrNull("cropSize"),
-        areaWidth = viewWidth.value,
-        areaHeight = viewHeight.value,
-    )
+    val staticArea = element.videoPosterArea(viewWidth.value, viewHeight.value)
     val width = staticArea.width.dp
     val height = staticArea.height.dp
     val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)

@@ -47,15 +47,17 @@ fun esDeStaticImagePaint(
     val width = (fitted?.first ?: area.width).dp
     val height = (fitted?.second ?: area.height).dp
     val (x, y) = positionOf(element, viewWidth, viewHeight, width, height)
-    val cornerRadius = ((element.floatOrNull("cornerRadius") ?: 0f) * viewWidth.value).dp
+    val radiusProperty = if (element.type == "video") "imageCornerRadius" else "cornerRadius"
+    val cornerRadius = ((element.floatOrNull(radiusProperty) ?: 0f) * viewWidth.value).dp
     val modifier = Modifier.absoluteOffset(x, y).size(width, height).esDeRotation(element)
         .let { if (cornerRadius > 0.dp) it.clip(RoundedCornerShape(cornerRadius)) else it }
     val tint = element.valueOrNull<EsDeThemeValue.Color>("color")?.let(::colorOf)
     val brightness = (element.floatOrNull("brightness") ?: 0f).coerceIn(-2f, 2f)
     val saturation = (element.floatOrNull("saturation") ?: 1f).coerceIn(0f, 1f)
+    val cropProperty = if (element.type == "video" && element.pairOrNull("imageCropPos") != null) "imageCropPos" else "cropPos"
     return EsDeStaticImagePaint(
         modifier = modifier,
-        alignment = esDeCropAlignment(element, "cropPos"),
+        alignment = esDeCropAlignment(element, cropProperty),
         contentScale = when (area.fit) {
             EsDeImageFit.STRETCH -> ContentScale.FillBounds
             EsDeImageFit.FIT -> ContentScale.Fit

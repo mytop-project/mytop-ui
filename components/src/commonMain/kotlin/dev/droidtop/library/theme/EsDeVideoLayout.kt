@@ -132,6 +132,19 @@ data class EsDeStaticImageArea(
     val fit: EsDeImageFit,
 )
 
+/** Resolves the poster box independently of the playback surface. */
+fun EsDeThemeElement.videoPosterArea(width: Float, height: Float): EsDeStaticImageArea =
+    esDeVideoStaticImageArea(
+        imageSize = pairOrNull("imageSize"),
+        imageMaxSize = pairOrNull("imageMaxSize"),
+        imageCropSize = pairOrNull("imageCropSize"),
+        videoSize = pairOrNull("size"),
+        videoMaxSize = pairOrNull("maxSize"),
+        videoCropSize = pairOrNull("cropSize"),
+        areaWidth = width,
+        areaHeight = height,
+    )
+
 /**
  * Real `VideoComponent::applyTheme` sizing for the STATIC image
  * (VideoComponent.cpp:144-177), which is a genuinely separate box from the
