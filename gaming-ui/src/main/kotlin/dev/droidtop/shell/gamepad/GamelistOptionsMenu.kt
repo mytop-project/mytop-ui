@@ -110,7 +110,6 @@ internal fun GamelistOptionsMenu(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val jumpMenu = remember { GamingLibraryJumpMenu() }
-    var focusIndex by jumpMenu.focus
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     // Non-null while a real settings catalog screen is hosted over this
@@ -408,12 +407,22 @@ internal fun GamelistOptionsMenu(
     val goBack = { jumpMenu.back(onDismiss) }
     ShellDialog(onDismissRequest = goBack) {
         GatePadInThisDialog()
-        GamingActionSheetBody(
-            focus = jumpMenu.focus,
-            count = if (jumpMenu.pickingLetter) letterActions.size else actions.size,
-            onChoose = { if (jumpMenu.pickingLetter) letterActions.getOrNull(it)?.onSelect?.invoke() else activate(it) },
-            onBack = goBack,
-            onDismiss = goBack,
+        val rows = actions.mapIndexed { index, label ->
+            val option = listOptions.firstOrNull { it.label == label }
+            ActionRow(
+                title = if (label == ORPHANS_DELETE) "$label: ${PressWords.again}" else label,
+                danger = label == ORPHANS_DELETE,
+                switchOn = option?.on,
+                onSelect = {
+                    activate(index)
+                },
+            )
+        }
+        GamingLibraryOptionsBody(
+            menu = jumpMenu,
+            actions = rows,
+            letters = letterActions,
+            onDismiss = onDismiss,
             move = { index, count, press ->
                 orphansArmed = false
                 menuMove(index, count, press)
@@ -429,16 +438,17 @@ internal fun GamelistOptionsMenu(
                     content = content,
                 )
             },
-        ) { selected ->
-            Text(
-                groupLabel,
-                style = MaterialTheme.typography.titleLarge,
-                color = MenuTokens.OnSurface,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            )
-            val labels = if (jumpMenu.pickingLetter) letterActions.map(ActionRow::title) else actions
-            labels.forEachIndexed { index, label ->
-                val option = if (jumpMenu.pickingLetter) null else listOptions.firstOrNull { it.label == label }
+            header = {
+                Text(
+                    groupLabel,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MenuTokens.OnSurface,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                )
+            },
+            onPointerMove = { orphansArmed = false },
+            row = { action, selected, activate, _ ->
+                val option = if (jumpMenu.pickingLetter) null else listOptions.firstOrNull { it.label == action.title }
                 val switchModifier = option?.on?.let { on ->
                     val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
                     Modifier.semantics {
@@ -447,31 +457,16 @@ internal fun GamelistOptionsMenu(
                         toggleableState = ToggleableState(on)
                     }
                 } ?: Modifier
-                val action = ActionRow(
-                    title = if (label == ORPHANS_DELETE) "$label: ${PressWords.again}" else label,
-                    danger = label == ORPHANS_DELETE,
-                    switchOn = option?.on,
-                    onSelect = {
-                        if (focusIndex != index) orphansArmed = false
-                        focusIndex = index
-                        if (jumpMenu.pickingLetter) letterActions[index].onSelect?.invoke() else activate(index)
-                    },
-                )
                 GamingSheetActionRow(
                     action = action,
-                    selected = index == selected,
-                    activate = action.onSelect,
+                    selected = selected,
+                    activate = activate,
                     value = option?.value,
                     modifier = switchModifier,
                 )
-            }
-            // A result is read, not selected: every line of it, wrapped,
-            // never cut. The sentence that says how to fix a refusal is at
-            // its end, and a row that cut it at one line (or four) showed
-            // the problem and hid the fix (rig, dq-shell2-01). The panel
-            // scrolls, so a long result makes the panel longer instead.
-            status?.let { ResultText(it) }
-        }
+            },
+            footer = { status?.let { ResultText(it) } },
+        )
     }
 
     // The same search dialog the PC library opens (LibraryQueryUi), so the
