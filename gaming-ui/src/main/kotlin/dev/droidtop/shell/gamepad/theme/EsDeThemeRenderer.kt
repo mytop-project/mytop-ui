@@ -648,57 +648,13 @@ private fun EsDeThemedImage(element: EsDeThemeElement, viewWidth: Dp, viewHeight
     val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f) *
         esDeScrollFadeInAlpha(element, selected)
 
-    // Real gradient-band rendering (DEcaffe's own leftband/rightband
-    // elements: a thin vertical divider fading from `color` to
-    // `colorEnd`). The plain path-image branch below applies only ONE
-    // static tint, which would draw a flat bar instead of a fade. `path`
-    // is deliberately ignored here: real ES-DE's own
-    // technique tints a plain filler image with the gradient, which for
-    // this renderer is simplest to reproduce as a plain gradient-filled
-    // box at the same real pos/size -- visually equivalent, no image
-    // decode needed.
-    val gradientType = element.strOrNull("gradientType")
-    val startColor = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) }
-    val declaredEndColor = element.valueOrNull<EsDeThemeValue.Color>("colorEnd")?.let { colorOf(it) }
-    // Real ES-DE treats a declared `colorEnd` as a gradient on its own
-    // (ImageComponent.cpp:745-746 sets the end color; `gradientType` at
-    // :747-761 only chooses the AXIS and defaults to horizontal). Gating
-    // this branch on `gradientType` being present meant a theme writing
-    // just `color` + `colorEnd` fell through to the flat-tint path and
-    // lost its fade entirely.
-    if (startColor != null && (gradientType != null || declaredEndColor != null)) {
-        val endColor = declaredEndColor ?: startColor.copy(alpha = 0f)
-        val brush = if (gradientType != "vertical") {
-            Brush.horizontalGradient(listOf(startColor, endColor))
-        } else {
-            Brush.verticalGradient(listOf(startColor, endColor))
-        }
-        // Real ES-DE semantics (ImageComponent setColorShift/-End): the
-        // gradient is a color SHIFT ACROSS THE ELEMENT'S OWN IMAGE — a
-        // per-vertex multiply of the gradient into the texture — not a
-        // replacement for it: DEcaffe's decorative side bands are
-        // background.png tinted by the scheme's bgColor gradient.
-        // Compose equivalent: draw the image,
-        // then modulate the gradient over the drawn content. Elements
-        // with a gradient but NO existing image file keep the flat
-        // gradient box (that is what they really are).
-        val gradientImagePath = element.existingPathOrNull("path")
-        val gradientModifier = Modifier
-            .absoluteOffset(x = offsetX, y = offsetY)
-            .size(width = width, height = height)
-            .graphicsLayer { alpha = opacity }
-        if (gradientImagePath != null) {
-            AsyncImage(
-                model = gradientImagePath,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = gradientModifier.drawWithContent {
-                    drawContent()
-                    drawRect(brush = brush, blendMode = BlendMode.Modulate)
-                },
-            )
-        } else {
-            Box(modifier = gradientModifier.background(brush))
+    val gradient = esDeImageGradient(element)
+    if (gradient != null) {
+        EsDeGradientImage(
+            gradient, offsetX, offsetY, width, height, opacity,
+            path = element.existingPathOrNull("path"),
+        ) { path, modifier ->
+            AsyncImage(model = path, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = modifier)
         }
         return
     }
@@ -3437,20 +3393,6 @@ private fun strftimeToJavaPattern(format: String): String {
     return sb.toString()
 }
 
-private fun positionOf(
-    element: EsDeThemeElement,
-    viewWidth: Dp,
-    viewHeight: Dp,
-    width: Dp = 0.dp,
-    height: Dp = 0.dp,
-): kotlin.Pair<Dp, Dp> {
-    val pos = element.valueOrNull<EsDeThemeValue.Pair>("pos") ?: EsDeThemeValue.Pair(0f, 0f)
-    val origin = element.valueOrNull<EsDeThemeValue.Pair>("origin") ?: EsDeThemeValue.Pair(0f, 0f)
-    val x = viewWidth * pos.x - width * origin.x
-    val y = viewHeight * pos.y - height * origin.y
-    return x to y
-}
-
 /**
  * Real, distinct ES-DE properties (confirmed against ImageComponent.cpp's
  * own setResize/setMaxSize): "size" stretches to an exact size, "maxSize"
@@ -3494,20 +3436,6 @@ internal fun EsDeThemeView.helpRowSlot(vertical: Boolean, dimmed: Boolean = fals
         posY = pos?.y ?: default.posY,
         originY = origin?.y ?: default.originY,
     )
-}
-
-/**
- * [EsDeThemeValue.Color.argbLikeRgba] is packed RRGGBBAA (same layout as ES-DE's own getHexColor). Compose's Color
- * wants ARGB, so the channels need reordering, not just a straight reinterpret. Internal: EsDeSystemListView shares
- * this exact conversion (one job, one implementation).
- */
-internal fun colorOf(value: EsDeThemeValue.Color): Color {
-    val rgba = value.argbLikeRgba
-    val r = (rgba shr 24) and 0xFF
-    val g = (rgba shr 16) and 0xFF
-    val b = (rgba shr 8) and 0xFF
-    val a = rgba and 0xFF
-    return Color(red = r.toInt(), green = g.toInt(), blue = b.toInt(), alpha = a.toInt())
 }
 
 // `fontPath` (every text-bearing element type declares it: see
