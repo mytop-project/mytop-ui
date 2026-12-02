@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.HintBinding
 
 @Composable
 fun GamingPageList(
@@ -147,3 +148,20 @@ class GamingPageActions(
         return true
     }
 }
+
+/** Footer labels for the actions handled by a game detail page. */
+fun gamePageHints(
+    primaryVerb: String,
+    primaryAvailable: () -> Boolean,
+    confirmLabel: String = "Select",
+    confirmAvailable: () -> Boolean = { true },
+    optionsLabel: String = "Game options",
+    rowOptionsAvailable: () -> Boolean = { false },
+): List<HintBinding> = listOf(
+    HintBinding(GamepadAction.A, confirmLabel, confirmAvailable),
+    HintBinding(GamepadAction.X, primaryVerb, primaryAvailable),
+    HintBinding(GamepadAction.Y, "Favourite"),
+    HintBinding(GamepadAction.L2, optionsLabel),
+    HintBinding(GamepadAction.SELECT, "Copy options", rowOptionsAvailable),
+    HintBinding(GamepadAction.B, "Back"),
+)

@@ -18,3 +18,12 @@ class HintBinding(
     val label: String,
     val bound: () -> Boolean = { true },
 )
+
+/**
+ * The bindings whose conditions hold right now, as the plain
+ * action-and-label pairs [TouchHintBar] draws. One shared answer to
+ * "what may this row promise", so per-screen rows stop hand-writing
+ * their own filter/build blocks.
+ */
+fun activeHintPairs(bindings: List<HintBinding>): List<Pair<GamepadAction, String>> =
+    bindings.filter { it.bound() }.map { it.action to it.label }

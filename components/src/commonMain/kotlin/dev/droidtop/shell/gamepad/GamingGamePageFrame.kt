@@ -145,19 +145,19 @@ fun <Mark> GamingGamePageFrame(
     // glyphs at the tab strip's ends.
     val verb = primaryAction.verb
     val hints = remember(zone, selectedButton, row, tab, verb, primaryAction.pressable, primaryShortcutAvailable, current, optionsHint) {
-        listOf(
-            HintBinding(GamepadAction.A, if (zone == PageZone.ACTIONS) pageActionLabel(selectedButton, verb) else "Select") {
+        gamePageHints(
+            confirmLabel = if (zone == PageZone.ACTIONS) pageActionLabel(selectedButton, verb) else "Select",
+            confirmAvailable = {
                 when (zone) {
                     PageZone.ACTIONS -> selectedButton != PageButton.PRIMARY || primaryAction.pressable
                     PageZone.TABS -> current.isNotEmpty()
                     PageZone.CONTENT -> current.getOrNull(row)?.let { it.onActivate != null || it.typed != null } == true
                 }
             },
-            HintBinding(GamepadAction.X, verb) { (primaryAction.pressable || primaryShortcutAvailable) && xNamesPlay(zone, selectedButton) },
-            HintBinding(GamepadAction.Y, "Favourite"),
-            HintBinding(GamepadAction.L2, optionsHint),
-            HintBinding(GamepadAction.SELECT, "Copy options") { zone == PageZone.CONTENT && current.getOrNull(row)?.onOptions != null },
-            HintBinding(GamepadAction.B, "Back"),
+            primaryVerb = verb,
+            primaryAvailable = { (primaryAction.pressable || primaryShortcutAvailable) && xNamesPlay(zone, selectedButton) },
+            optionsLabel = optionsHint,
+            rowOptionsAvailable = { zone == PageZone.CONTENT && current.getOrNull(row)?.onOptions != null },
         )
     }
     declareHints(hints)

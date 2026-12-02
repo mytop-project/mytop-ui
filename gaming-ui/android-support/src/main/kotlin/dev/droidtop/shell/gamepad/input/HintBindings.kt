@@ -18,15 +18,6 @@ import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.TouchHintBar
 
 /**
- * The bindings whose conditions hold right now, as the plain
- * action-and-label pairs [TouchHintBar] draws. One shared answer to
- * "what may this row promise", so per-screen rows stop hand-writing
- * their own filter/build blocks.
- */
-fun activeHintPairs(bindings: List<HintBinding>): List<Pair<GamepadAction, String>> =
-    bindings.filter { it.bound() }.map { it.action to it.label }
-
-/**
  * [activeHintPairs] as composition state: the filter runs inside
  * [derivedStateOf], so a row that stays composed while a bound action's
  * condition flips (a notification arriving, a cursor moving off the
