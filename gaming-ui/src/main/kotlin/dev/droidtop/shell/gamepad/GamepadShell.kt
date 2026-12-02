@@ -129,6 +129,7 @@ import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
 import dev.droidtop.shell.gamepad.input.ShellMenuHints
+import dev.droidtop.shell.gamepad.input.ShellMenuState
 import dev.droidtop.shell.gamepad.input.ShellMenus
 import dev.droidtop.shell.gamepad.input.declaresHints
 import dev.droidtop.shell.gamepad.input.menuStep
@@ -448,7 +449,7 @@ internal fun GamepadShellBody(
     // Quick Menu (hold SELECT) -- see QuickMenu.kt for the paradigm.
     // Which of the shell's own overlays is open ([ShellOverlays]).
     val overlays = remember { ShellOverlays() }
-    LaunchedEffect(overlays.quickMenuOpen) { if (!overlays.quickMenuOpen) overlays.quickMenuStart = null }
+    LaunchedEffect(overlays.menus.quickOpen) { if (!overlays.menus.quickOpen) overlays.menus.quickStart = null }
     // A quick menu left open when this shell lost the foreground (the
     // Switch-mode dialog's own "Android"/"Desktop" rows, or Home) must not
     // still be showing when a fresh, real deep-link brings this same
@@ -464,8 +465,8 @@ internal fun GamepadShellBody(
     LaunchedEffect(deepLinkToken) {
         val gameRunning = dev.droidtop.library.LaunchDisplay.running.value != null
         overlays.runningGameOpen = openQuickMenu && gameRunning
-        overlays.quickMenuOpen = openQuickMenu && !gameRunning
-        overlays.leftMenuOpen = false
+        overlays.menus.quickOpen = openQuickMenu && !gameRunning
+        overlays.menus.leftOpen = false
         // HOME is the way home, as on any Android home screen (mytop-project/tracker#936: pressed twice in Settings,
         // droidtop stayed on Settings). With no game to return to and no section asked for, the shell goes to the
         // section it opens on (GamingPrefs.defaultSection, Home unless the person chose another).
@@ -481,7 +482,7 @@ internal fun GamepadShellBody(
     // dialog opening or closing, resume, and window-focus regain; the glyphs and the key map both
     // read ControllerLayouts.layout, so they change together and nothing else recomposes.
     LaunchedEffect(Unit) { ControllerLayouts.attach(context) }
-    LaunchedEffect(nav.place.key, overlays.quickMenuOpen, overlays.leftMenuOpen, focusedHints.layerOpen) {
+    LaunchedEffect(nav.place.key, overlays.menus.quickOpen, overlays.menus.leftOpen, focusedHints.layerOpen) {
         ControllerLayouts.recheck(context)
     }
     val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
@@ -530,12 +531,10 @@ internal fun GamepadShellBody(
     val shellMenus = remember {
         ShellMenus(
             openLeft = {
-                overlays.quickMenuOpen = false
-                overlays.leftMenuOpen = true
+                overlays.menus.leftOpen = true
             },
             openQuick = {
-                overlays.leftMenuOpen = false
-                overlays.quickMenuOpen = true
+                overlays.menus.quickOpen = true
             },
         )
     }
@@ -763,7 +762,7 @@ internal fun GamepadShellBody(
     // 7j) and the Quick Menu's plugin panels read it. A game that ended unseen ends the
     // session in SessionMonitor, which this follows, so a menu never
     // offers a dead launch.
-    val sideMenuOpen = overlays.quickMenuOpen || overlays.leftMenuOpen || overlays.runningGameOpen
+    val sideMenuOpen = overlays.menus.quickOpen || overlays.menus.leftOpen || overlays.runningGameOpen
     val runningSession by dev.droidtop.library.LaunchDisplay.running.collectAsState()
     val runningEntry = remember(sideMenuOpen, runningSession, gameEntries, appEntries) {
         if (!sideMenuOpen) {
@@ -775,30 +774,29 @@ internal fun GamepadShellBody(
         }
     }
 
-    if (overlays.quickMenuOpen) {
+    if (overlays.menus.quickOpen) {
         QuickMenu(
             runningEntry = runningEntry,
-            startSection = overlays.quickMenuStart,
+            startSection = overlays.menus.quickStart,
             onOpenLeftMenu = {
-                overlays.quickMenuOpen = false
-                overlays.leftMenuOpen = true
+                overlays.menus.leftOpen = true
             },
             openPlace = { screenId ->
                 placeForScreen(screenId, uiMode)?.let { place ->
-                    overlays.quickMenuOpen = false
+                    overlays.menus.quickOpen = false
                     nav.openSection(place)
                 } != null
             },
             placeAvailable = { screenId -> placeForScreen(screenId, uiMode) != null },
             onDismiss = {
                 Log.i("droidtop.ReturnToGame", "Quick Menu closed")
-                overlays.quickMenuOpen = false
+                overlays.menus.quickOpen = false
             },
             // Power and mode's Search tile, the left menu's Search row until mytop-project/tracker#621 M4. Kiosk and Kid
             // keep the library and leave out what manages the device, downloads and settings with it.
             onSearch = if (menuSectionsFor(uiMode).any { it.managesDevice }) {
                 {
-                    overlays.quickMenuOpen = false
+                    overlays.menus.quickOpen = false
                     overlays.globalSearchOpen = true
                 }
             } else {
@@ -806,25 +804,24 @@ internal fun GamepadShellBody(
             },
         )
     }
-    if (overlays.leftMenuOpen) {
+    if (overlays.menus.leftOpen) {
         LeftMenu(
             entries = leftMenuEntries(menuSectionsFor(uiMode)),
             current = section,
             runningTitle = runningEntry?.let { dev.droidtop.library.GameNaming.displayName(it.title) },
             // The Quick Menu Game section's Resume: the one launch path, reused.
             onResume = {
-                overlays.leftMenuOpen = false
+                overlays.menus.leftOpen = false
                 runningEntry?.let(onLaunch)
             },
             onSelect = { entry ->
-                overlays.leftMenuOpen = false
+                overlays.menus.leftOpen = false
                 selectSection(entry.section)
             },
             onOpenQuickMenu = {
-                overlays.leftMenuOpen = false
-                overlays.quickMenuOpen = true
+                overlays.menus.quickOpen = true
             },
-            onDismiss = { overlays.leftMenuOpen = false },
+            onDismiss = { overlays.menus.leftOpen = false },
         )
     }
     if (overlays.globalSearchOpen) {
@@ -1101,7 +1098,7 @@ internal fun GamepadShellBody(
                     // release is this owner's and goes nowhere, and a fresh
                     // press inside the menu closes it there.
                     GamepadAction.R2 -> {
-                        if (!overlays.quickMenuOpen) overlays.quickMenuOpen = true
+                        if (!overlays.menus.quickOpen) overlays.menus.quickOpen = true
                         true
                     }
                     // Start, the left menu's button: navigation, where the
@@ -1110,7 +1107,7 @@ internal fun GamepadShellBody(
                     // once a launched game is in front the shell is not
                     // the foreground and receives no input.
                     GamepadAction.START -> {
-                        if (!overlays.leftMenuOpen) overlays.leftMenuOpen = true
+                        if (!overlays.menus.leftOpen) overlays.menus.leftOpen = true
                         true
                     }
                     // L1/R1 step the page's own nearest strip only. A page
@@ -1347,12 +1344,12 @@ internal fun GamepadShellBody(
                 val homeBand = section == GamingSection.HOME && nav.place is ShellPlace.Section
                 if (!screensaverOn && !homeBand && !(section == GamingSection.GAMES && retroView in GamingTheme.palette.ownStatusViews)) {
                     FloatingStatusCluster(
-                        onClick = { overlays.quickMenuOpen = true },
+                        onClick = { overlays.menus.quickOpen = true },
                         // The activity spot opens where the jobs are: the Quick Menu's Downloads tab
                         // (mytop-project/tracker#742).
                         onActivity = {
-                            overlays.quickMenuStart = QuickSection.DOWNLOADS
-                            overlays.quickMenuOpen = true
+                            overlays.menus.quickStart = QuickSection.DOWNLOADS
+                            overlays.menus.quickOpen = true
                         },
                         modifier = statusModifier,
                     )
@@ -1550,7 +1547,7 @@ internal fun GamepadShellBody(
                                 onCanGoBackChanged = { canGoBack = it },
                                 onRequestRescan = { rescanTrigger++ },
                                 onOpenSection = { target -> selectSection(target) },
-                                onOpenQuickMenu = { overlays.quickMenuOpen = true },
+                                onOpenQuickMenu = { overlays.menus.quickOpen = true },
                             ) }
                             GamingSection.APPS -> {
                                 canGoBack = false
@@ -2157,18 +2154,16 @@ internal class LaunchProblems {
 
 /**
  * The shell's own overlays and which is open (mytop-project/tracker#763: held together): the Quick Menu (hold Select) and
- * the section it opens on when something asked for one ([quickMenuStart], Downloads for the status cluster's activity spot,
+ * the section it opens on when something asked for one ([ShellMenuState.quickStart], Downloads for the status cluster's activity spot,
  * cleared on close); the left menu (Start, docs/SPEC.md 7j); the one search over the library, apps, sources and settings; and one
  * system's search, by its id and name, from the running console game's sheet; and that sheet itself, on coming back
  * to the game ([runningGameOpen]).
  */
 @androidx.compose.runtime.Stable
 internal class ShellOverlays {
-    var quickMenuOpen by mutableStateOf(false)
-    var quickMenuStart by mutableStateOf<QuickSection?>(null)
+    val menus = ShellMenuState()
     // The running game's sheet, opened on coming back to the game (mytop-project/tracker#740).
     var runningGameOpen by mutableStateOf(false)
-    var leftMenuOpen by mutableStateOf(false)
     var globalSearchOpen by mutableStateOf(false)
     var systemSearch by mutableStateOf<Pair<String, String>?>(null)
 }
