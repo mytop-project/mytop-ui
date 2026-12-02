@@ -1,12 +1,23 @@
 package dev.droidtop.shell.gamepad
 
 import dev.droidtop.shell.gamepad.pc.GamingHomeStripCursor
+import dev.droidtop.shell.gamepad.pc.HomeTabKind
+import dev.droidtop.shell.gamepad.pc.homeActivityTabs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GamingHomeStripCursorTest {
+    @Test
+    fun downloadsStayVisibleAfterTheLastJobFinishesWhileSelected() {
+        val updatesOnly = listOf(HomeTabKind.WHATS_NEW)
+        val withDownloads = updatesOnly + HomeTabKind.DOWNLOADS
+        assertEquals(updatesOnly, homeActivityTabs(friendsAvailable = false, hasDownloads = false))
+        assertEquals(withDownloads, homeActivityTabs(friendsAvailable = false, hasDownloads = true))
+        assertEquals(withDownloads, homeActivityTabs(false, false, keep = HomeTabKind.DOWNLOADS))
+    }
+
     @Test
     fun shoulderStepsKeepTheCardAtTheEndsAndResetItOnTabChange() {
         val cursor = GamingHomeStripCursor()

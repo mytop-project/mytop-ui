@@ -49,6 +49,16 @@ enum class HomeTabKind(val empty: String, private val title: String) {
     fun label(count: Int): String = if (count > 0 && this != WHATS_NEW) "$title · $count" else title
 }
 
+fun homeActivityTabs(
+    friendsAvailable: Boolean,
+    hasDownloads: Boolean,
+    keep: HomeTabKind? = null,
+): List<HomeTabKind> = buildList {
+    add(HomeTabKind.WHATS_NEW)
+    if (friendsAvailable || keep == HomeTabKind.FRIENDS) add(HomeTabKind.FRIENDS)
+    if (hasDownloads || keep == HomeTabKind.DOWNLOADS) add(HomeTabKind.DOWNLOADS)
+}
+
 data class GamingHomeStripTab(val label: String, val cards: List<GamingHomeStripCard>, val empty: String)
 
 /** Selection shared by touch and controller navigation in the Home activity strip. */

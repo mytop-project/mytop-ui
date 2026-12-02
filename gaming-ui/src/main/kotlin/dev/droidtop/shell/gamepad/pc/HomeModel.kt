@@ -164,10 +164,12 @@ internal object HomeModel {
      * strip never moves under the cursor ([keep]).
      */
     fun tabs(whatsNew: List<HomeCard>, friendsOn: Boolean, friends: List<HomeCard.Friend>, downloads: List<HomeCard.Download>, keep: HomeTabKind? = null): List<HomeTab> =
-        buildList {
-            add(HomeTab(HomeTabKind.WHATS_NEW, whatsNew))
-            if (friendsOn || keep == HomeTabKind.FRIENDS) add(HomeTab(HomeTabKind.FRIENDS, friends, friends.size))
-            if (downloads.isNotEmpty() || keep == HomeTabKind.DOWNLOADS) add(HomeTab(HomeTabKind.DOWNLOADS, downloads, downloads.size))
+        homeActivityTabs(friendsOn, downloads.isNotEmpty(), keep).map { kind ->
+            when (kind) {
+                HomeTabKind.WHATS_NEW -> HomeTab(kind, whatsNew)
+                HomeTabKind.FRIENDS -> HomeTab(kind, friends, friends.size)
+                HomeTabKind.DOWNLOADS -> HomeTab(kind, downloads, downloads.size)
+            }
         }
 
     /** Friends as cards: in game first, then unread, then online, as the friends list orders them. */
