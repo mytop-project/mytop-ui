@@ -8,14 +8,20 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.Space
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.onPad
+import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 
 private val folderKinds = listOf("game", "mod", "patch", "translation")
 private val defaultLanguages = mapOf("" to "Unspecified", "mtl" to "Machine translated")
@@ -83,8 +89,8 @@ fun GamingPageFolderActions(
     status: @Composable () -> Unit = {},
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
-        TextButton(enabled = enabled, onClick = onOpen) { Text("Open folder") }
-        TextButton(enabled = enabled, onClick = onRescan) { Text("Rescan folder") }
+        ShellChip("Open folder", enabled = enabled, onClick = onOpen)
+        ShellChip("Rescan folder", enabled = enabled, onClick = onRescan)
     }
     status()
 }
@@ -99,18 +105,41 @@ private fun FolderSetting(
     menuContent: @Composable () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val firstChoiceFocus = remember { FocusRequester() }
+    val firstEnabledIndex = if (enabled) choices.indexOfFirst { it.first != selected } else -1
+    LaunchedEffect(expanded, firstEnabledIndex) {
+        if (expanded && firstEnabledIndex >= 0) {
+            requestFocusWhenAttached(firstChoiceFocus, label)
+        }
+    }
     Box {
-        TextButton(enabled = enabled, onClick = { expanded = true }) { Text(label) }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ShellChip(label, enabled = enabled, onClick = { expanded = true })
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.onPad { press ->
+                if (press.action != GamepadAction.B && press.action != GamepadAction.BACK) return@onPad false
+                expanded = false
+                true
+            },
+        ) {
             if (expanded) menuContent()
-            choices.forEach { (id, name) ->
+            choices.forEachIndexed { index, (id, name) ->
+                val available = enabled && id != selected
+                val select = {
+                    expanded = false
+                    onChoose(id)
+                }
+                val focusModifier = if (index == firstEnabledIndex) Modifier.focusRequester(firstChoiceFocus) else Modifier
                 DropdownMenuItem(
                     text = { Text(name) },
-                    enabled = enabled && id != selected,
-                    onClick = {
-                        expanded = false
-                        onChoose(id)
+                    enabled = available,
+                    modifier = focusModifier.onPad { press ->
+                        if (!available || press.action != GamepadAction.A) return@onPad false
+                        select()
+                        true
                     },
+                    onClick = select,
                 )
             }
         }
