@@ -118,6 +118,8 @@ fun <Mark> GamingGamePageFrame(
     }
     val pageActions = GamingPageActions(
         onPrimary = onPrimary,
+        primaryAvailable = primaryAction.pressable,
+        primaryShortcutAvailable = primaryAction.pressable || primaryShortcutAvailable,
         onFavourite = onToggleFavorite,
         onOptions = { optionsOpen = true },
         onRunWith = { runWithOpen = true },
@@ -153,7 +155,9 @@ fun <Mark> GamingGamePageFrame(
                 }
             },
             primaryVerb = verb,
-            primaryAvailable = { (primaryAction.pressable || primaryShortcutAvailable) && xNamesPlay(zone, selectedButton) },
+            primaryAvailable = {
+                if (primaryAction.pressable) xNamesPlay(zone, selectedButton) else primaryShortcutAvailable
+            },
             optionsLabel = optionsHint,
             rowOptionsAvailable = { zone == PageZone.CONTENT && current.getOrNull(row)?.onOptions != null },
         )

@@ -134,10 +134,12 @@ class GamingPageActions(
     private val onOptions: () -> Unit,
     private val onRunWith: () -> Unit,
     private val onEditMetadata: () -> Unit = {},
+    private val primaryAvailable: Boolean = true,
+    private val primaryShortcutAvailable: Boolean = primaryAvailable,
 ) {
     fun press(button: PageButton) {
         when (button) {
-            PageButton.PRIMARY -> onPrimary()
+            PageButton.PRIMARY -> if (primaryAvailable) onPrimary()
             PageButton.RUN_WITH -> onRunWith()
             PageButton.EDIT_METADATA -> onEditMetadata()
             PageButton.OPTIONS -> onOptions()
@@ -155,7 +157,7 @@ class GamingPageActions(
         when (action) {
             GamepadAction.L -> onStepTab(-1)
             GamepadAction.R -> onStepTab(1)
-            GamepadAction.X -> press(PageButton.PRIMARY)
+            GamepadAction.X -> if (primaryShortcutAvailable) onPrimary()
             GamepadAction.Y -> press(PageButton.FAVOURITE)
             GamepadAction.L2 -> onOptionsShortcut()
             GamepadAction.SELECT -> (onSelectedRowOptions ?: onOptionsShortcut)()

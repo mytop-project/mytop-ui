@@ -46,4 +46,21 @@ class GamePageActionsTest {
         assertTrue(page.shortcut(GamepadAction.L2, {}, menu, row))
         assertEquals(listOf("button options", "row options", "game options"), actions)
     }
+    @Test
+    fun disabledPrimaryConsumesTheShortcutWithoutLaunchingUnlessTheHostAllowsIt() {
+        val actions = mutableListOf<String>()
+        for (shortcutAvailable in listOf(false, true)) {
+            val page = GamingPageActions(
+                onPrimary = { actions += "choose runner" },
+                onFavourite = {},
+                onOptions = {},
+                onRunWith = {},
+                primaryAvailable = false,
+                primaryShortcutAvailable = shortcutAvailable,
+            )
+            page.press(PageButton.PRIMARY)
+            assertTrue(page.shortcut(GamepadAction.X, {}))
+            assertEquals(if (shortcutAvailable) listOf("choose runner") else emptyList(), actions)
+        }
+    }
 }
