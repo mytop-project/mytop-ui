@@ -78,7 +78,7 @@ enum class UiSound(val themeName: String?, val move: Boolean = false) {
     TOAST(null),
     ;
 
-    /** The bundled set's file stem for this role, under `assets/ui-sounds/` (`move.ogg`, `panel_open.wav`). */
+    /** The bundled set's file stem for this role, under `assets/ui-sounds/` (`move.wav`, `panel_open.wav`). */
     val packFile: String get() = name.lowercase()
 }
 
