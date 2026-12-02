@@ -7,6 +7,17 @@ import kotlin.test.assertTrue
 
 class GamingLeftMenuCursorTest {
     @Test
+    fun insertingARunningRowKeepsTheSelectedDestination() {
+        var leadingRows = 0
+        val cursor = GamingLeftMenuCursor(3) { leadingRows }
+
+        leadingRows = 1
+        assertEquals(4, cursor.index)
+        leadingRows = 0
+        assertEquals(3, cursor.index)
+    }
+
+    @Test
     fun rowPressSelectsBeforeItDispatchesConfirm() {
         val cursor = GamingLeftMenuCursor(0)
         val events = mutableListOf<Pair<Int, GamepadAction>>()

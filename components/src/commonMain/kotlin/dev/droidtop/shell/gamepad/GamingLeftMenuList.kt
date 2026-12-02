@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,8 +23,11 @@ import androidx.compose.ui.focus.focusRequester
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.menuStep
 
-class GamingLeftMenuCursor(start: Int) {
-    var index by mutableIntStateOf(start)
+class GamingLeftMenuCursor(start: Int, private val leadingRows: () -> Int = { 0 }) {
+    private var destinationIndex by mutableIntStateOf(start - leadingRows())
+    var index: Int
+        get() = (destinationIndex + leadingRows()).coerceAtLeast(0)
+        set(value) { destinationIndex = value - leadingRows() }
     var repeating by mutableStateOf(false)
         private set
 
@@ -56,6 +61,18 @@ class GamingLeftMenuCursor(start: Int) {
         }
         return true
     }
+}
+
+/** Keeps the selected destination stable when the running-game row comes or goes. */
+@Composable
+fun rememberGamingLeftMenuCursor(initialDestination: Int, leadingRows: Int): GamingLeftMenuCursor {
+    val currentLeadingRows = rememberUpdatedState(leadingRows)
+    val cursor = remember(initialDestination) {
+        GamingLeftMenuCursor(initialDestination + leadingRows) { currentLeadingRows.value }
+    }
+    // If the selected running-game row vanished, commit the fallback to the first destination.
+    if (leadingRows == 0) SideEffect { cursor.index = cursor.index }
+    return cursor
 }
 
 /** Main-menu actions in the order shown in the footer. */
