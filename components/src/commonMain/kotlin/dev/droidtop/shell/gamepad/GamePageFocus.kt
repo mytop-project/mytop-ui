@@ -15,6 +15,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalWindowInfo
 import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 
 /** Focus bindings for game detail hosts that use Compose focus for their controls. */
@@ -67,17 +68,22 @@ fun rememberGamingPageFocus(
 ): GamingPageFocus {
     val focus = remember(pageId) { GamingPageFocus() }
     val pending = focus.pendingRestore
-    LaunchedEffect(focus) { requestFocusWhenAttached(focus.back, "Game page Back") }
-    LaunchedEffect(focus, preferPrimary, focus.backWasFocused, focus.backFocused) {
-        if (preferPrimary && focus.backWasFocused && !focus.initialFocusResolved) {
-            focus.initialFocusResolved = true
-            if (focus.backFocused && restoreAllowed && pending == null) {
-                requestFocusWhenAttached(focus.primary, "Game page primary action")
-            }
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val canRestore = windowFocused && restoreAllowed
+    LaunchedEffect(focus, windowFocused) {
+        if (windowFocused && !focus.backWasFocused) {
+            requestFocusWhenAttached(focus.back, "Game page Back")
         }
     }
-    LaunchedEffect(focus, pending, pageReady, primaryAvailable, runWithAvailable, restoreAllowed) {
-        if (pending == null || !restoreAllowed) return@LaunchedEffect
+    LaunchedEffect(focus, preferPrimary, focus.backWasFocused, focus.backFocused, canRestore, pending) {
+        if (preferPrimary && focus.backWasFocused && !focus.initialFocusResolved && canRestore && pending == null) {
+            // Respect a deliberate move away from Back while the game is loading.
+            focus.initialFocusResolved = !focus.backFocused ||
+                requestFocusWhenAttached(focus.primary, "Game page primary action")
+        }
+    }
+    LaunchedEffect(focus, pending, pageReady, primaryAvailable, runWithAvailable, canRestore) {
+        if (pending == null || !canRestore) return@LaunchedEffect
         withFrameNanos {}
         if (!pageReady) {
             list.scrollToItem(0)
