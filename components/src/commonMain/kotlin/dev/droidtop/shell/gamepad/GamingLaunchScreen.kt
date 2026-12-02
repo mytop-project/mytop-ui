@@ -37,6 +37,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.droidtop.ui.shared.Motion
 
+data class GamingLaunchPresentation(
+    val id: String,
+    val title: String,
+    val via: String?,
+    val origin: Rect?,
+)
+
 /**
  * The screen shown while a game is starting (real ES-DE has one too --
  * GuiLaunchScreen). Without it, launching freezes the shell mid-frame
@@ -55,14 +62,12 @@ import dev.droidtop.ui.shared.Motion
  */
 @Composable
 fun GamingLaunchScreen(
-    id: String,
-    title: String,
-    via: String?,
-    origin: Rect?,
+    presentation: GamingLaunchPresentation,
     screenOrigin: (LayoutCoordinates) -> Offset,
     background: Modifier = Modifier.background(MenuTokens.Ground),
     artwork: @Composable (Modifier, ContentScale) -> Unit,
 ) {
+    val (id, title, via, origin) = presentation
     val from = remember(id) { origin?.takeIf { Motion.enabled } }
     var covered by remember(id) { mutableStateOf(from == null) }
     val reveal = remember(id) { Animatable(if (from == null) 1f else 0f) }

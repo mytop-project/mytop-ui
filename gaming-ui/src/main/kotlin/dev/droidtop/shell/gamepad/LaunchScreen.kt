@@ -12,10 +12,7 @@ internal fun LaunchScreen(entry: LibraryEntry, via: String? = null) {
     val view = LocalView.current
     val origin = remember(entry.id) { FloodOrigin.takeLaunch() }
     GamingLaunchScreen(
-        id = entry.id,
-        title = entry.title,
-        via = via,
-        origin = origin,
+        presentation = GamingLaunchPresentation(entry.id, entry.title, via, origin),
         screenOrigin = { screenRect(it, view).topLeft },
         background = Modifier.groundBackground(),
         artwork = { modifier, scale ->
