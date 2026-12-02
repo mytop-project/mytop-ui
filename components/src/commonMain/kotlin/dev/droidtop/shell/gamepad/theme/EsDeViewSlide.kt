@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import dev.droidtop.library.theme.EsDeTransitionAnimation
 import dev.droidtop.library.theme.EsDeViewTransition
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Moves a retained frame and one live view together without mounting the old view again. */
 class EsDeViewSlide {
@@ -72,10 +74,11 @@ class EsDeSingleViewTransition {
     suspend fun swap(
         animation: EsDeTransitionAnimation,
         transition: EsDeViewTransition,
-        capture: suspend () -> ImageBitmap?,
+        captureLayer: GraphicsLayer,
         changeView: () -> Unit,
         onFadedSwap: () -> Unit = {},
         onSlideComplete: () -> Unit = {},
+        onCaptureError: (Exception) -> Unit = {},
     ) {
         if (running) return
         when (animation) {
@@ -85,10 +88,27 @@ class EsDeSingleViewTransition {
                 if (fade.opacity == 1f) onFadedSwap()
             }
             EsDeTransitionAnimation.SLIDE -> {
-                if (slide.swap(transition == EsDeViewTransition.SYSTEM_TO_GAMELIST, capture, changeView)) {
+                val completed = slide.swap(
+                    towardsGamelist = transition == EsDeViewTransition.SYSTEM_TO_GAMELIST,
+                    capture = { captureFrame(captureLayer, onCaptureError) },
+                    changeView = changeView,
+                )
+                if (completed) {
                     onSlideComplete()
                 }
             }
         }
+    }
+}
+
+private suspend fun captureFrame(layer: GraphicsLayer, onError: (Exception) -> Unit): ImageBitmap? {
+    if (layer.size.width <= 0 || layer.size.height <= 0) return null
+    return try {
+        withTimeoutOrNull(500) { layer.toImageBitmap() }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        onError(error)
+        null
     }
 }
