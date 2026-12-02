@@ -43,16 +43,14 @@ val ShellMenuHints: List<HintBinding> = listOf(
 /** The system browser selects a system and can open either shell menu. */
 val SystemBrowserHints: List<HintBinding> = listOf(HintBinding(GamepadAction.A, "Select")) + ShellMenuHints
 
-/** Themed game-list shortcuts. The host names the action it provides for Select and A. */
+/** Themed game-list shortcuts shared by both Gaming Mode hosts. */
 fun themedGameListHints(
     gameUnderCursor: () -> Boolean,
-    confirmLabel: String = "Launch",
-    listOptionsLabel: String = "List options",
     backAvailable: () -> Boolean = { true },
 ): List<HintBinding> = listOf(
-    HintBinding(GamepadAction.A, confirmLabel, gameUnderCursor),
+    HintBinding(GamepadAction.A, "Open", gameUnderCursor),
     HintBinding(GamepadAction.Y, "Info", gameUnderCursor),
     HintBinding(GamepadAction.X, "Favorite", gameUnderCursor),
-    HintBinding(GamepadAction.SELECT, listOptionsLabel),
+    HintBinding(GamepadAction.SELECT, "List options"),
     HintBinding(GamepadAction.B, "Back", backAvailable),
 ) + ShellMenuHints

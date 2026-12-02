@@ -427,9 +427,7 @@ internal fun GamesSection(
     // widget-driven render path) -- boxart as the item's "logo" image,
     // no item count (a real game has none, unlike a system group).
     // onSelect matches the system-list screen's own real convention (A
-    // activates the focused item) -- launching directly on select, since
-    // a themed gamelist view has no separate "drill in further" step the
-    // way the system list's onSelect (open this system) does.
+    // activates the focused item). The game opens its detail page, where Play is.
     // Keyed on the group too: whether a game shows its own system as a
     // suffix depends on whether the list being shown IS a collection.
     val inCollectionGamelist = selectedGroup is GameGroup.Collection
