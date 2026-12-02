@@ -29,18 +29,6 @@ fun rememberHintList(bindings: List<HintBinding>): List<Pair<GamepadAction, Stri
     remember(bindings) { derivedStateOf { activeHintPairs(bindings) } }.value
 
 /**
- * The two menus every Gaming screen has, as the pills its footer begins with
- * (docs/SPEC.md 7j, "Gaming controls", mytop-project/tracker#273): Start is the
- * left menu (navigation), R2 the Quick Menu (quick management). One list for
- * every row that names them: the shell's footer, a layer that keeps them
- * reachable, the end of a theme's own help row on Retro Games (mytop-project/tracker#510).
- */
-val ShellMenuHints: List<HintBinding> = listOf(
-    HintBinding(GamepadAction.START, "Menu"),
-    HintBinding(GamepadAction.R2, "Quick Menu"),
-)
-
-/**
  * A hint row built from [HintBinding]s: [TouchHintBar] over exactly the
  * actions that are bound on this screen right now, with the same
  * background/modifier shape every other row uses. The shell's own footer

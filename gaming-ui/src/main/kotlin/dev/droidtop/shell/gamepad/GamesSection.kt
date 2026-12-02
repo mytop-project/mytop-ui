@@ -129,6 +129,7 @@ import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
 import dev.droidtop.shell.gamepad.input.ShellMenuHints
+import dev.droidtop.shell.gamepad.input.SystemBrowserHints
 import dev.droidtop.shell.gamepad.input.ShellMenus
 import dev.droidtop.shell.gamepad.input.declaresHints
 import dev.droidtop.shell.gamepad.input.menuStep
@@ -148,7 +149,6 @@ import dev.droidtop.shell.gamepad.theme.slidesBetweenEsDeSystems
 import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemCamera
 import dev.droidtop.shell.gamepad.theme.onEsDeSystemFocused
 import dev.droidtop.shell.gamepad.theme.EsDeViewLayer
-import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.library.theme.EsDeViewTransition
 import dev.droidtop.shell.gamepad.theme.EsDeAnimatedViews
 import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemFade
@@ -801,7 +801,7 @@ internal fun GamesSection(
                         // never switch sections (docs/SPEC.md 7j, "Gaming controls"),
                         // and nothing here is a tab strip they could step.
                         // Start and R2 end the theme's row, as real ES-DE's own row ends on START MENU (#510).
-                        val systemListHints = listOf(GamepadAction.A to "Select") + rememberHintList(ShellMenuHints)
+                        val systemListHints = rememberHintList(SystemBrowserHints)
                         val systemView = theme?.views?.get("system")
                         // Same rule as the gamelist's own claim above: a
                         // themed canvas lays the help row out itself,

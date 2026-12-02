@@ -27,3 +27,18 @@ class HintBinding(
  */
 fun activeHintPairs(bindings: List<HintBinding>): List<Pair<GamepadAction, String>> =
     bindings.filter { it.bound() }.map { it.action to it.label }
+
+/**
+ * The two menus every Gaming screen has, as the pills its footer begins with
+ * (docs/SPEC.md 7j, "Gaming controls", mytop-project/tracker#273): Start is the
+ * left menu (navigation), R2 the Quick Menu (quick management). One list for
+ * every row that names them: the shell's footer, a layer that keeps them
+ * reachable, the end of a theme's own help row on Retro Games (mytop-project/tracker#510).
+ */
+val ShellMenuHints: List<HintBinding> = listOf(
+    HintBinding(GamepadAction.START, "Menu"),
+    HintBinding(GamepadAction.R2, "Quick Menu"),
+)
+
+/** The system browser selects a system and can open either shell menu. */
+val SystemBrowserHints: List<HintBinding> = listOf(HintBinding(GamepadAction.A, "Select")) + ShellMenuHints
