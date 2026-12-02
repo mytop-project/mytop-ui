@@ -6,6 +6,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -20,6 +22,8 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import dev.droidtop.lib.ui.tokens.ThemePalette
 
+private val LocalGamingGround = staticCompositionLocalOf<Pair<Color, Brush?>?> { null }
+
 /** Applies the Gaming Mode palette and type scale to a full window. */
 @Composable
 fun GamingModeTheme(
@@ -31,9 +35,9 @@ fun GamingModeTheme(
     val componentPalette = remember(palette) { PaletteColors(palette) }
     val scheme = remember(componentPalette) { componentPalette.gamingColorScheme() }
     SideEffect { ComponentTheme.palette = componentPalette }
-    GamingModeTheme(colorScheme = scheme, typography = typography) {
+    GamingModeTheme(colorScheme = scheme, typography = typography, texture = texture) {
         Surface(
-            modifier = Modifier.fillMaxSize().gamingGround { scheme.background to texture },
+            modifier = Modifier.fillMaxSize().gamingThemeGround(),
             color = Color.Transparent,
             contentColor = scheme.onBackground,
             content = content,
@@ -46,9 +50,19 @@ fun GamingModeTheme(
 fun GamingModeTheme(
     colorScheme: ColorScheme,
     typography: Typography = DroidtopTypography,
+    ground: Color = colorScheme.background,
+    texture: Brush? = null,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(colorScheme = colorScheme, typography = typography, content = content)
+    CompositionLocalProvider(LocalGamingGround provides (ground to texture)) {
+        MaterialTheme(colorScheme = colorScheme, typography = typography, content = content)
+    }
+}
+
+@Composable
+fun Modifier.gamingThemeGround(): Modifier {
+    val appearance = LocalGamingGround.current ?: (MenuTokens.Ground to null)
+    return gamingGround { appearance }
 }
 
 /** Tints repeated theme art to the palette's ground color. */

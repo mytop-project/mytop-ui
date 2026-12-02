@@ -49,7 +49,7 @@ data class GamingLaunchPresentation(
 fun GamingLaunchFeedback(
     presentation: GamingLaunchPresentation,
     screenOrigin: (LayoutCoordinates) -> Offset,
-    background: Modifier = Modifier.background(MenuTokens.Ground),
+    background: Modifier = Modifier.gamingThemeGround(),
     artwork: @Composable (Modifier, ContentScale) -> Unit,
 ) {
     GamingLaunchOverlay {
@@ -77,7 +77,7 @@ fun GamingLaunchFeedback(
 private fun GamingLaunchScreen(
     presentation: GamingLaunchPresentation,
     screenOrigin: (LayoutCoordinates) -> Offset,
-    background: Modifier = Modifier.background(MenuTokens.Ground),
+    background: Modifier,
     artwork: @Composable (Modifier, ContentScale) -> Unit,
 ) {
     val (id, title, via, origin) = presentation

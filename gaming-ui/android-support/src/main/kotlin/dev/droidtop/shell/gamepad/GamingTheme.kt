@@ -449,7 +449,12 @@ fun GamingTheme(outsideGaming: Boolean = false, content: @Composable () -> Unit)
     }
     val palette = GamingTheme.palette
     CompositionLocalProvider(LocalNoticePalette provides palette.notice) {
-        GamingModeTheme(colorScheme = palette.colorScheme, typography = palette.typography) {
+        GamingModeTheme(
+            colorScheme = palette.colorScheme,
+            typography = palette.typography,
+            ground = palette.ground,
+            texture = palette.textureBrush,
+        ) {
             // No full-screen input method over droidtop's own fields (mytop-project/tracker#485 comment 6224857113).
             ProvideShellCanvas { dev.droidtop.ui.shared.NoFullscreenTextInput(content) }
         }
