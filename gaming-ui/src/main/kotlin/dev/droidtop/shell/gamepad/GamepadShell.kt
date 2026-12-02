@@ -1102,16 +1102,8 @@ internal fun GamepadShellBody(
                     GamepadAction.R2, GamepadAction.START -> shellMenus.handle(press.action)
                     // L1/R1 step the page's own nearest strip only. A page
                     // without one leaves these presses unhandled.
-                    GamepadAction.L, GamepadAction.R -> {
-                        val step = if (press.action == GamepadAction.L) -1 else 1
-                        when (shoulderRoute(stripOwned = shoulderStrips.current != null, detailOpen = detailEntry != null)) {
-                            ShoulderRoute.STRIP -> {
-                                shoulderStrips.current?.step?.invoke(step)
-                                true
-                            }
-                            ShoulderRoute.NONE -> false
-                        }
-                    }
+                    GamepadAction.L, GamepadAction.R ->
+                        shoulderStrips.handle(press.action, detailOpen = detailEntry != null)
                     else -> false
                 }
             }

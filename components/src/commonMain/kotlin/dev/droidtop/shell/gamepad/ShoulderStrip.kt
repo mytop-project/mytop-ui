@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import dev.droidtop.shell.gamepad.input.GamepadAction
 
 /**
  * Who L1/R1 belong to on the page in front (docs/SPEC.md 7j, "Gaming
@@ -23,6 +24,18 @@ class ShoulderStrip(val step: (Int) -> Unit)
 class ShoulderStripRegistry {
     var current: ShoulderStrip? by mutableStateOf(null)
         private set
+
+    fun handle(action: GamepadAction, detailOpen: Boolean): Boolean {
+        val step = when (action) {
+            GamepadAction.L -> -1
+            GamepadAction.R -> 1
+            else -> return false
+        }
+        val strip = current ?: return false
+        if (shoulderRoute(stripOwned = true, detailOpen = detailOpen) != ShoulderRoute.STRIP) return false
+        strip.step(step)
+        return true
+    }
 
     fun claim(strip: ShoulderStrip) {
         current = strip

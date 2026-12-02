@@ -1,5 +1,8 @@
 package dev.droidtop.shell.gamepad
 
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -25,6 +28,19 @@ class ShoulderRouteTest {
     fun `a game's detail takes the shoulders from both`() {
         assertEquals(ShoulderRoute.NONE, shoulderRoute(stripOwned = false, detailOpen = true))
         assertEquals(ShoulderRoute.NONE, shoulderRoute(stripOwned = true, detailOpen = true))
+    }
+
+    @Test
+    fun `shell forwards shoulders only to the current strip outside details`() {
+        val steps = mutableListOf<Int>()
+        val registry = ShoulderStripRegistry()
+        assertFalse(registry.handle(GamepadAction.L, detailOpen = false))
+        registry.claim(ShoulderStrip { steps.add(it) })
+        assertFalse(registry.handle(GamepadAction.R, detailOpen = true))
+        assertFalse(registry.handle(GamepadAction.A, detailOpen = false))
+        assertTrue(registry.handle(GamepadAction.L, detailOpen = false))
+        assertTrue(registry.handle(GamepadAction.R, detailOpen = false))
+        assertEquals(listOf(-1, 1), steps)
     }
 
     @Test
