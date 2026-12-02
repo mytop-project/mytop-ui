@@ -1,7 +1,10 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -9,15 +12,18 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -26,33 +32,60 @@ import dev.droidtop.shell.gamepad.input.onPad
 
 data class GamingCollectionMembership(val id: String, val name: String, val containsGame: Boolean)
 
+/** The Gaming Mode membership editor, with host-supplied reads, writes, and additional actions. */
 @Composable
-fun GamingCollectionMembershipDialog(
+fun GamingCollectionMembershipEditor(
+    title: String,
+    gameTitle: String,
     rows: List<GamingCollectionMembership>,
-    loading: Boolean,
-    saving: Boolean,
-    onClose: () -> Unit,
-    onRetry: (() -> Unit)?,
     onToggle: (GamingCollectionMembership) -> Unit,
-    status: @Composable () -> Unit,
+    onClose: () -> Unit,
+    background: Modifier = Modifier.gamingThemeGround(),
+    enabled: Boolean = true,
+    canClose: Boolean = true,
+    status: @Composable () -> Unit = {},
+    additionalRows: LazyListScope.() -> Unit = {},
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!saving) onClose() },
-        title = { Text("Collections for this game") },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(Space.Sm)) {
-                item(key = "status") {
-                    status()
-                    if (!loading && onRetry == null && rows.isEmpty()) Text("No collections yet.")
+    val back = remember { FocusRequester() }
+    LaunchedEffect(back, canClose) {
+        if (canClose) requestFocusWhenAttached(back, "Collections Back")
+    }
+    Column(
+        Modifier.fillMaxSize().then(background)
+            .padding(horizontal = LocalShellWindow.current.edgePadding, vertical = 32.dp)
+            .onPad { press ->
+                when (press.action) {
+                    GamepadAction.B, GamepadAction.BACK -> {
+                        if (canClose) onClose()
+                        true
+                    }
+                    else -> false
                 }
-                gamingCollectionMembershipRows(rows, enabled = !saving && !loading && onRetry == null, onToggle = onToggle)
-            }
-        },
-        confirmButton = { ShellChip("Close", enabled = !saving, onClick = onClose) },
-        dismissButton = {
-            if (onRetry != null) ShellChip("Retry", enabled = !saving && !loading, onClick = onRetry)
-        },
-    )
+            },
+    ) {
+        Text(title, color = MenuTokens.OnSurface, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            gameTitle,
+            color = MenuTokens.OnSurfaceMuted,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(bottom = MenuTokens.HintBarRoom),
+        ) {
+            item(key = "status") { status() }
+            gamingCollectionMembershipRows(rows, enabled, onToggle)
+            additionalRows()
+        }
+        ShellChip(
+            "Back",
+            modifier = Modifier.padding(top = 16.dp).focusRequester(back),
+            enabled = canClose,
+            onClick = onClose,
+        )
+    }
 }
 
 /** The same membership controls work in the shell editor and in a dialog. */
