@@ -1,10 +1,9 @@
 package dev.droidtop.shell.gamepad.pc
 
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import dev.droidtop.shell.gamepad.ShellChip
 
 @Composable
 fun GamingPageLaunchStatus(
@@ -25,13 +24,13 @@ fun GamingPageLaunchStatus(
         Text("Could not check whether the game is running.")
         runningError()
     }
-    if (onRetry != null) TextButton(enabled = canRetry, onClick = onRetry) { Text("Retry game controls") }
+    if (onRetry != null) ShellChip("Retry game controls", enabled = canRetry, onClick = onRetry)
     selectedFolder?.let { Text("Selected game folder: $it", style = MaterialTheme.typography.bodySmall) }
     preferredVersion?.let {
         Text("Using a different folder than preferred version $it.", style = MaterialTheme.typography.bodySmall)
     }
     if (onSetUpRunner != null) {
-        TextButton(enabled = canSetUpRunner, onClick = onSetUpRunner) { Text("Set up Windows games…") }
+        ShellChip("Set up Windows games…", enabled = canSetUpRunner, onClick = onSetUpRunner)
     }
 }
 
@@ -45,9 +44,11 @@ fun GamingPageRunningStatus(
     result: @Composable () -> Unit,
 ) {
     when (runningQuittable) {
-        true -> Button(enabled = canQuit && !runningStatusUnavailable, onClick = onQuit) {
-            Text(if (quitRequested) "Request quit again" else "Quit game")
-        }
+        true -> ShellChip(
+            if (quitRequested) "Request quit again" else "Quit game",
+            enabled = canQuit && !runningStatusUnavailable,
+            onClick = onQuit,
+        )
         false -> if (!runningStatusUnavailable) Text("This game is running. Quit it from the game or its launcher.")
         null -> Unit
     }

@@ -80,7 +80,7 @@ fun ShellChip(
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = if (large) Corners.Crisp else Corners.Pill
-    val press = if (onLongClick != null) Modifier.padRow(onClick = onClick, onLongClick = onLongClick) else Modifier.padRow(onClick = onClick)
+    val press = Modifier.padRow(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
     // A chosen tab is a place on the strip, not a filter in effect: it keeps the quiet look.
     val filled = (on && !tab) || primary
     val isSelected = selected ?: focused
@@ -118,7 +118,7 @@ fun ShellChip(
                     Modifier
                         // Ahead of the focus targets, not after them: see [GameCard].
                         .onPad { press ->
-                            if (press.action == GamepadAction.A) {
+                            if (enabled && press.action == GamepadAction.A) {
                                 onClick()
                                 true
                             } else {
@@ -126,7 +126,7 @@ fun ShellChip(
                             }
                         }
                         .onFocusChanged { focused = it.isFocused }
-                        .focusable()
+                        .focusable(enabled = enabled)
                         .then(press)
                 } else {
                     // The caller's cursor is the selection; a tap is still the press ([padRow]).

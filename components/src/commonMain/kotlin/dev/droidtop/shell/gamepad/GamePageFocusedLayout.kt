@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -145,7 +144,7 @@ fun GamingGamePageUnavailable(
         removed -> Text("This game is no longer in your library.")
         else -> {
             errorMessage()
-            TextButton(onClick = onRetry) { Text("Try again") }
+            ShellChip("Try again", onClick = onRetry)
         }
     }
 }
