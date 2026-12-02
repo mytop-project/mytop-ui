@@ -1,5 +1,8 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import dev.droidtop.lib.ui.tokens.ThemePalette
 import dev.droidtop.lib.ui.tokens.noticeColors
 import dev.droidtop.notices.NoticeColors
+import dev.droidtop.notices.ColorMath
 
 /**
  * A palette as the components draw it: mytop-ui's [ThemePalette] (ARGB ints) as Compose colours, with the notice colours
@@ -44,6 +48,29 @@ class PaletteColors(val colors: ThemePalette, val highContrast: Boolean = false,
 
     /** The notice colours of this palette (mytop-ui `noticeColors`). */
     val notice: NoticeColors by lazy { colors.noticeColors(highContrast) }
+}
+
+/** Material roles follow the active Gaming Mode palette and its notice colors. */
+fun PaletteColors.gamingColorScheme(notices: NoticeColors = notice): ColorScheme {
+    val scheme = if (!colors.declared) {
+        if (colors.isLight) ChromeColors.Light else ChromeColors.Dark
+    } else {
+        val base = if (colors.isLight) lightColorScheme() else darkColorScheme()
+        base.copy(
+            background = ground, onBackground = onSurface,
+            surface = overlaySurface, onSurface = onSurface,
+            surfaceVariant = cardFocused, onSurfaceVariant = onSurfaceMuted,
+            primary = accent, onPrimary = onAccent,
+            tertiary = favourite, onTertiary = Color(ColorMath.pickOn(colors.favourite)),
+            outline = Color(ColorMath.over(colors.cardOutline, colors.ground)),
+        )
+    }
+    return scheme.copy(
+        error = Color(notices.dangerInk),
+        onError = Color(ColorMath.pickOn(notices.dangerInk)),
+        errorContainer = Color(notices.dangerPlate),
+        onErrorContainer = Color(notices.onDanger),
+    )
 }
 
 /**

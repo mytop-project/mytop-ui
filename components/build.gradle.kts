@@ -39,6 +39,7 @@ kotlin {
             api("org.jetbrains.compose.foundation:foundation:$composeVersion")
             api("org.jetbrains.compose.material3:material3:$composeVersion")
             api("dev.droidtop.lib.ui:tokens:$uiLibVersion")
+            implementation("dev.droidtop.lib.ui:format:$uiLibVersion")
             api("dev.droidtop.lib.ui:notices:$uiLibVersion")
         }
         commonTest.dependencies {

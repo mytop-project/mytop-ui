@@ -1,0 +1,63 @@
+package dev.droidtop.shell.gamepad.pc
+
+const val SHELF_LIMIT = 24
+const val SHELF_RECENT_GAMES = "recent-games"
+const val SHELF_MOST_PLAYED = "most-played"
+const val MOST_PLAYED_MIN = 2
+
+/** Home prefers games already played, then falls back to the most recently added games. */
+fun <Entry> rankRecentGames(
+    listed: List<Entry>,
+    active: List<Entry>,
+    now: Long,
+    title: (Entry) -> String,
+    lastPlayed: (Entry) -> Long?,
+    addedAt: (Entry) -> Long?,
+): List<Entry> {
+    val played = active.mapNotNull { entry ->
+        lastPlayed(entry)?.takeIf { it <= now }?.let { entry to it }
+    }
+    val recent = played.ifEmpty {
+        listed.mapNotNull { entry -> addedAt(entry)?.takeIf { it > 0L }?.let { entry to it } }
+    }
+    return recent.sortedWith(compareByDescending<Pair<Entry, Long>> { it.second }
+        .thenBy { title(it.first).lowercase() }).map { it.first }
+}
+
+fun <Entry> rankMostPlayed(
+    games: List<Entry>,
+    title: (Entry) -> String,
+    lastPlayed: (Entry) -> Long?,
+    playCount: (Entry) -> Long,
+): List<Entry> =
+    games.filter { playCount(it) >= MOST_PLAYED_MIN }
+        .sortedWith(compareByDescending<Entry>(playCount)
+            .thenByDescending { lastPlayed(it) ?: 0L }
+            .thenBy { title(it).lowercase() })
+
+/** Finds the same game after a shelf refresh, or clamps the previous position. */
+fun <Shelf, Entry> shelfFocusAfter(
+    shelves: List<Shelf>,
+    preferredShelfId: String?,
+    preferredGameId: String?,
+    fallbackShelf: Int,
+    fallbackItem: Int,
+    shelfId: (Shelf) -> String,
+    entries: (Shelf) -> List<Entry>,
+    gameId: (Entry) -> String,
+): Pair<Int, Int> {
+    if (shelves.isEmpty()) return 0 to 0
+    val preferred = shelves.indexOfFirst { shelfId(it) == preferredShelfId }
+    fun findGame(shelf: Shelf): Int =
+        if (preferredGameId == null) -1 else entries(shelf).indexOfFirst { gameId(it) == preferredGameId }
+
+    val preferredItem = shelves.getOrNull(preferred)?.let(::findGame) ?: -1
+    if (preferredItem >= 0) return preferred to preferredItem
+    shelves.forEachIndexed { index, shelf ->
+        val item = findGame(shelf)
+        if (item >= 0) return index to item
+    }
+
+    val shelf = if (preferred >= 0) preferred else fallbackShelf.coerceIn(shelves.indices)
+    return shelf to fallbackItem.coerceIn(0, entries(shelves[shelf]).lastIndex.coerceAtLeast(0))
+}

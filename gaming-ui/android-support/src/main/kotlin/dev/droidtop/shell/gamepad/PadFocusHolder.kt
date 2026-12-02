@@ -1,0 +1,33 @@
+package dev.droidtop.shell.gamepad
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.droidtop.shell.gamepad.input.GamepadKeyMap
+
+@Composable
+private fun rememberAndroidFocusRecoverySignal(): Int {
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
+    return resumes
+}
+
+@Composable
+fun PadFocusHolder(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    GamingPadFocusHolder(modifier, rememberAndroidFocusRecoverySignal(), content)
+}
+
+@Composable
+fun AndroidGamingShellRoot(content: @Composable () -> Unit) {
+    GamingShellRoot(
+        currentShellWindow(),
+        rememberAndroidFocusRecoverySignal(),
+        hintLabels = GamepadKeyMap::labelFor,
+        content = content,
+    )
+}

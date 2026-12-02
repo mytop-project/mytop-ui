@@ -94,12 +94,17 @@ class PadEdges(private val cadence: PadCadence) {
      * Compose's common key event has no repeat count or down time, so a DOWN of a key already down is a repeat, and the
      * down time is when the first one arrived ([PadKeyHooks.repeatCount] gives Android's own count where there is one).
      */
-    fun dispatch(event: KeyEvent, preview: Boolean, handle: (PadPress) -> Boolean): Boolean {
+    fun dispatch(
+        event: KeyEvent,
+        preview: Boolean,
+        mapAction: (KeyEvent) -> GamepadAction? = ::defaultPadAction,
+        handle: (PadPress) -> Boolean,
+    ): Boolean {
         val key = event.key
         if (key == Key.Back) return false
         if (PadKeyHooks.isFallback(event)) return false
         if (preview && PadKeyMap.isTextKey(key)) return false
-        val action = PadKeyMap.actionFor(key, event.isShiftPressed) ?: return false
+        val action = mapAction(event) ?: return false
         // Android's Key packs nativeKeyCode into the high 32 bits; toInt() made every one of them zero.
         val id = key.keyCode
         return when (event.type) {
@@ -132,6 +137,9 @@ private val clock = TimeSource.Monotonic.markNow()
 
 private fun nowMs(): Long = clock.elapsedNow().inWholeMilliseconds
 
+private fun defaultPadAction(event: KeyEvent): GamepadAction? =
+    PadKeyMap.actionFor(event.key, event.isShiftPressed)
+
 /**
  * How a screen takes the pad: [handler] gets every [PadPress] that reaches this node and answers whether it used it
  * (docs/SPEC.md 6e). The edges, the repeats and who owns a release are [PadEdges]'s, not the screen's. [preview] for the
@@ -140,14 +148,16 @@ private fun nowMs(): Long = clock.elapsedNow().inWholeMilliseconds
 fun Modifier.onPad(
     cadence: PadCadence = PadCadence.CHROME,
     preview: Boolean = false,
+    mapAction: (KeyEvent) -> GamepadAction? = ::defaultPadAction,
     handler: (PadPress) -> Boolean,
 ): Modifier = composed {
     val edges = remember(cadence) { PadEdges(cadence) }
     val current by rememberUpdatedState(handler)
+    val currentMap by rememberUpdatedState(mapAction)
     if (preview) {
-        onPreviewKeyEvent { event -> edges.dispatch(event, preview = true) { current(it) } }
+        onPreviewKeyEvent { event -> edges.dispatch(event, preview = true, mapAction = currentMap) { current(it) } }
     } else {
-        onKeyEvent { event -> edges.dispatch(event, preview = false) { current(it) } }
+        onKeyEvent { event -> edges.dispatch(event, preview = false, mapAction = currentMap) { current(it) } }
     }
 }
 
