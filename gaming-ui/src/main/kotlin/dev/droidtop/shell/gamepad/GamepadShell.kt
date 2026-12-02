@@ -405,8 +405,7 @@ internal fun GamepadShellBody(
     // ES-DE has one; without it the shell simply freezes mid-frame for
     // the several seconds a cold emulator start takes, which reads as a
     // hang rather than as work).
-    var launching by remember { mutableStateOf<AndroidLaunchFeedback?>(null) }
-    var launchAttempt by remember { mutableIntStateOf(0) }
+    val launchFeedback = remember { GamingLaunchFeedbackState<AndroidLaunchFeedback>() }
     var dispatchingLaunch by remember { mutableStateOf(false) }
     val idleTimer = remember { GamingIdleTimer() }
     var screensaverOn by remember { mutableStateOf(false) }
@@ -426,7 +425,7 @@ internal fun GamepadShellBody(
     GamingIdleScreensaver(
         timer = idleTimer,
         mode = screensaverMode,
-        allowed = launching == null,
+        allowed = launchFeedback.current == null,
         onIdle = { screensaverOn = true },
         onUnavailable = { screensaverOn = false },
     )
@@ -540,7 +539,7 @@ internal fun GamepadShellBody(
         // The dispatch itself runs after the audio hand-off, so a failure
         // there arrives here rather than through library.launch.
         val report: (Throwable) -> Unit = {
-            launching = null
+            launchFeedback.dismiss()
             launchProblems.error = LaunchFailureMessage.userMessage(null, it)
         }
         dev.droidtop.library.LaunchDisplay.onLaunchFailed = report
@@ -586,7 +585,7 @@ internal fun GamepadShellBody(
         )
     }
 
-    EnginehostChoiceHost(onCancel = { launching = null })
+    EnginehostChoiceHost(onCancel = { launchFeedback.dismiss() })
 
     // The Windows system-files offer's pending answer
     // (mytop-project/tracker#140): non-null while the offer is on screen, and
@@ -651,12 +650,13 @@ internal fun GamepadShellBody(
     // included -- once something has decided this game IS ready, it
     // launches exactly the same way a console ROM does.
     val dispatchLaunch: (LibraryEntry, String?) -> Unit = dispatch@{ entry, via ->
-        if (dispatchingLaunch || launching != null) return@dispatch
+        if (dispatchingLaunch || launchFeedback.current != null) return@dispatch
         dispatchingLaunch = true
-        val attempt = ++launchAttempt
-        launching = AndroidLaunchFeedback(
-            presentation = GamingLaunchPresentation(entry.id, entry.title, via, FloodOrigin.takeLaunch()),
-            artworkUri = entry.artworkUri,
+        val attempt = launchFeedback.show(
+            AndroidLaunchFeedback(
+                presentation = GamingLaunchPresentation(entry.id, entry.title, via, FloodOrigin.takeLaunch()),
+                artworkUri = entry.artworkUri,
+            ),
         )
         // Real ES-DE launch sound -- played unconditionally on any game
         // launch (ViewController.cpp:1064-1066 plays LAUNCHSOUND whether
@@ -679,9 +679,9 @@ internal fun GamepadShellBody(
             }
             outcome.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
-                    if (attempt != launchAttempt) return@launch
+                    if (attempt != launchFeedback.attempt) return@launch
                     android.util.Log.e("droidtop.GamepadShell", "Launching ${entry.title} failed", it)
-                    launching = null
+                    launchFeedback.dismiss()
                     launchProblems.missingEmulator = it as? dev.droidtop.library.consoles.NoEmulatorInstalled
                     launchProblems.unknownProgram = it as? dev.droidtop.library.ProgramNotIdentified
                     launchProblems.missingCore = it as? dev.droidtop.library.consoles.RetroArchCores.Missing
@@ -696,7 +696,7 @@ internal fun GamepadShellBody(
             // remove. onStop clears it too, for the case where the game
             // arrives sooner.
             kotlinx.coroutines.delay(2500)
-            if (attempt == launchAttempt) launching = null
+            launchFeedback.dismiss(attempt)
         }
     }
     // What A actually decides (docs/SPEC.md 7i, redecided 2026-09-26): a
@@ -708,7 +708,7 @@ internal fun GamepadShellBody(
     // it dispatches straight through, unchanged.
     var preparingLaunch by remember { mutableStateOf(false) }
     val onLaunch: (LibraryEntry) -> Unit = launchEntry@{ entry ->
-        if (preparingLaunch || dispatchingLaunch || launching != null) return@launchEntry
+        if (preparingLaunch || dispatchingLaunch || launchFeedback.current != null) return@launchEntry
         if (entry.isPcOrEngineGame) {
             preparingLaunch = true
             scope.launch {
@@ -1341,8 +1341,8 @@ internal fun GamepadShellBody(
                     modifier = Modifier
                         .fillMaxSize()
                         .gamingLaunchInput(
-                            showing = launching != null,
-                            dismiss = { launching = null },
+                            showing = launchFeedback.current != null,
+                            dismiss = { launchFeedback.dismiss() },
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1547,10 +1547,10 @@ internal fun GamepadShellBody(
                             -> Unit
                         }
                     }
-                    launching?.let { starting ->
+                    launchFeedback.current?.let { starting ->
                         LaunchScreen(starting)
                         // A launch that never produces a window must remain dismissible.
-                        androidx.activity.compose.BackHandler(enabled = true) { launching = null }
+                        androidx.activity.compose.BackHandler(enabled = true) { launchFeedback.dismiss() }
                     }
                 }
             },

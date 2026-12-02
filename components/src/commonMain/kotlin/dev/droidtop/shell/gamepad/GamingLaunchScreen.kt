@@ -44,6 +44,25 @@ data class GamingLaunchPresentation(
     val origin: Rect?,
 )
 
+/** Tracks launch feedback independently of the host's pending launch request. */
+class GamingLaunchFeedbackState<Feedback : Any> {
+    var current by mutableStateOf<Feedback?>(null)
+        private set
+    var attempt = 0
+        private set
+
+    fun show(feedback: Feedback): Int {
+        attempt++
+        current = feedback
+        return attempt
+    }
+
+    /** A late completion must not dismiss feedback for a newer attempt. */
+    fun dismiss(expectedAttempt: Int = attempt) {
+        if (expectedAttempt == attempt) current = null
+    }
+}
+
 /** Covers the current Gaming Mode page with launch feedback and blocks pointer input behind it. */
 @Composable
 fun <Art : Any> GamingLaunchFeedback(
