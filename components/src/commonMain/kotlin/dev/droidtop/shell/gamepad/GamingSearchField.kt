@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
@@ -70,6 +72,31 @@ fun GamingSearchPanel(
             fontWeight = FontWeight.SemiBold,
         )
         content()
+    }
+}
+
+/** The shared search result row with artwork supplied by the host. */
+@Composable
+fun GamingSearchResultRow(
+    action: ActionRow,
+    selected: Boolean,
+    value: String? = null,
+    modifier: Modifier = Modifier,
+    artwork: @Composable () -> Unit = {},
+    leading: (@Composable () -> Unit)? = null,
+    titleAdornment: (@Composable () -> Unit)? = null,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        artwork()
+        GamingSheetActionRow(
+            action = action,
+            selected = selected,
+            activate = action.onSelect,
+            value = value,
+            modifier = modifier.weight(1f),
+            leading = leading,
+            titleAdornment = titleAdornment,
+        )
     }
 }
 

@@ -2,6 +2,14 @@ package dev.droidtop.shell.gamepad.query
 
 import dev.droidtop.library.settings.words
 import dev.droidtop.shell.gamepad.R
+import dev.droidtop.ui.shared.R as SharedR
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import dev.droidtop.shell.gamepad.input.onPad
 import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
 import dev.droidtop.shell.gamepad.input.HideSystemBarsInThisDialog
@@ -23,6 +31,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.text.TextRange
 import dev.droidtop.shell.gamepad.GamingSearchPanel
+import dev.droidtop.shell.gamepad.GamingSearchResultRow
+import dev.droidtop.shell.gamepad.ActionRow
+import dev.droidtop.shell.gamepad.CatalogGlyph
 import dev.droidtop.shell.gamepad.gamingSearchMove
 import dev.droidtop.shell.gamepad.GamingSearchField
 import androidx.compose.material3.MaterialTheme
@@ -1255,34 +1266,43 @@ private fun SourceChipRow(line: SearchLine.Chips, cursorAt: Int?, onPick: (Int) 
 /** One row of the one list: an app with its icon, a library game, a source's result, or a follow-up action. */
 @Composable
 private fun SearchEntryRow(entry: SearchLine.Entry, selected: Boolean, onPick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        entry.icon?.let {
-            Image(
-                bitmap = it.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.padding(end = 8.dp).size(40.dp),
-            )
+    val switchModifier = entry.on?.let { on ->
+        val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
+        Modifier.semantics {
+            stateDescription = spoken
+            role = Role.Switch
+            toggleableState = ToggleableState(on)
         }
-        entry.art?.let { art ->
-            coil3.compose.AsyncImage(
-                model = if (art.startsWith("https://") || art.startsWith("http://")) art else java.io.File(art),
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.padding(end = 8.dp).size(width = 48.dp, height = 64.dp).clip(dev.droidtop.shell.gamepad.Corners.Crisp),
-            )
-        }
-        MenuRow(
-            title = entry.title,
-            subtitle = entry.subtitle,
-            value = entry.value,
-            switchOn = entry.on,
-            iconFile = entry.iconFile,
-            statusMark = entry.mark,
-            selected = selected,
-            modifier = Modifier.weight(1f),
-            onClick = onPick,
-        )
-    }
+    } ?: Modifier
+    GamingSearchResultRow(
+        action = ActionRow(entry.title, entry.subtitle, switchOn = entry.on, onSelect = onPick),
+        value = entry.value,
+        selected = selected,
+        modifier = switchModifier,
+        artwork = {
+            entry.icon?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp).size(40.dp),
+                )
+            }
+            entry.art?.let { art ->
+                coil3.compose.AsyncImage(
+                    model = if (art.startsWith("https://") || art.startsWith("http://")) art else java.io.File(art),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.padding(end = 8.dp).size(width = 48.dp, height = 64.dp).clip(dev.droidtop.shell.gamepad.Corners.Crisp),
+                )
+            }
+        },
+        leading = entry.iconFile?.let { file ->
+            { CatalogGlyph(null, file, MenuTokens.OnSurfaceMuted, Modifier.size(24.dp)) }
+        },
+        titleAdornment = entry.mark?.let { mark ->
+            { dev.droidtop.ui.shared.StatusGlyph(mark, MenuTokens.Accent) }
+        },
+    )
 }
 
 /** One muted line under the rows: a source's outcome when it has no rows to show. */

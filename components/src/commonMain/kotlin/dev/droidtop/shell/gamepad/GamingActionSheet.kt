@@ -197,6 +197,8 @@ fun GamingSheetActionRow(
     select: (() -> Unit)? = null,
     value: String? = null,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    titleAdornment: (@Composable () -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val selectHovered by rememberUpdatedState(select)
@@ -216,8 +218,19 @@ fun GamingSheetActionRow(
             .then(click)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
     ) {
+        leading?.invoke()
         Column(Modifier.weight(1f)) {
-            GamingRowTitle(action.title, danger = action.danger)
+            if (titleAdornment == null) {
+                GamingRowTitle(action.title, danger = action.danger)
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.Sm),
+                ) {
+                    GamingRowTitle(action.title, Modifier.weight(1f, fill = false), danger = action.danger)
+                    titleAdornment()
+                }
+            }
             action.detail?.takeIf(String::isNotBlank)?.let { GamingRowSubtitle(it, Int.MAX_VALUE) }
             val progress = action.progress
             val look = action.look
