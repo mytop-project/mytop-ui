@@ -65,9 +65,11 @@ fun GamingFocusedGamePage(
             primaryAvailable = { primary.pressable },
             confirmAvailable = { false },
         ))
-    } else emptyList()
+    } else listOf(GamepadAction.B to "Back")
     val currentHintAction by rememberUpdatedState<(GamepadAction) -> Unit> { action ->
-        if (hints.any { it.first == action }) shortcut(action)
+        if (hints.any { it.first == action }) {
+            if (action == GamepadAction.B) onBack() else shortcut(action)
+        }
     }
     val pressHint = remember { { action: GamepadAction -> currentHintAction(action) } }
     SideEffect { publishHints(hints, pressHint) }
