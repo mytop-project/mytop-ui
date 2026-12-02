@@ -5,9 +5,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
+import dev.droidtop.shell.gamepad.ShellChip
 
 data class GamingEditableStoreLink(
     val label: String,
@@ -37,19 +37,20 @@ fun LazyListScope.gamingPageStoreLinks(
             GamingDetailFactRow(onOpenPage, onSelect = onOpenPage.onActivate, useComposeFocus = true)
             openStatus()
         }
-        TextButton(enabled = canAdd, onClick = { onAdd("") }) { Text("Link a store page…") }
+        ShellChip("Link a store page…", enabled = canAdd, onClick = { onAdd("") })
         editStatus()
     }
     if (folderLinks.isNotEmpty()) item(key = "thread:folder-toggle") {
-        TextButton(onClick = onToggleFolders) {
-            Text(if (showFolders) "Hide folder store links" else "Show folder store links")
-        }
+        ShellChip(
+            if (showFolders) "Hide folder store links" else "Show folder store links",
+            onClick = onToggleFolders,
+        )
     }
     if (showFolders) items(folderLinks.entries.toList(), key = { "store-folder:${it.key}" }) { (folder, links) ->
         Column {
             Text(folder)
             folderActions(folder)
-            TextButton(enabled = canEdit, onClick = { onAdd(folder) }) { Text("Link a store page to this folder…") }
+            ShellChip("Link a store page to this folder…", enabled = canEdit, onClick = { onAdd(folder) })
             links.forEach { EditableStoreLink(it, canEdit) }
         }
     }
@@ -58,5 +59,5 @@ fun LazyListScope.gamingPageStoreLinks(
 @Composable
 private fun EditableStoreLink(link: GamingEditableStoreLink, enabled: Boolean) {
     GamingDetailFactRow(gamingSourceLinkFact(link.label))
-    TextButton(enabled = enabled, onClick = link.onRemove) { Text("Remove ${link.storeName} link…") }
+    ShellChip("Remove ${link.storeName} link…", enabled = enabled, onClick = link.onRemove)
 }

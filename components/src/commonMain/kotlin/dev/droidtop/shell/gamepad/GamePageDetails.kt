@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
+import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.GamingInPlaceTextField
 import dev.droidtop.shell.gamepad.LocalValueColumnWidth
 import dev.droidtop.shell.gamepad.rememberGamingValueColumnWidth
@@ -31,7 +31,7 @@ fun LazyListScope.gamingFocusedGameDetails(
         item(key = "detail:metadata") { GamingDetailMetadata(metadata) }
     }
     item(key = "detail:rename") {
-        TextButton(enabled = actionsEnabled, onClick = onRename) { Text("Rename game…") }
+        ShellChip("Rename game…", enabled = actionsEnabled, onClick = onRename)
     }
     item(key = "game-notes") {
         GamingGameNotes(notes, editingNotes, savingNotes, actionsEnabled, onEditNotes, onSaveNotes, notesStatus)
@@ -73,9 +73,11 @@ private fun GamingGameNotes(
         } else {
             if (text.isNotBlank()) Text(text)
             status()
-            TextButton(enabled = enabled && !saving, onClick = onEdit) {
-                Text(if (saving) "Saving…" else "Edit notes on this computer")
-            }
+            ShellChip(
+                if (saving) "Saving…" else "Edit notes on this computer",
+                enabled = enabled && !saving,
+                onClick = onEdit,
+            )
         }
     }
 }
