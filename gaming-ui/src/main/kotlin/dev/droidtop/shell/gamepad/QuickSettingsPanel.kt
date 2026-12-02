@@ -86,7 +86,6 @@ import java.util.Date
 @Composable
 internal fun QuickSettingsPanel(
     section: QuickSection,
-    sheetWidthDp: Int,
     openPlace: (screenId: String) -> Boolean,
     onDismiss: () -> Unit,
     onSearch: (() -> Unit)? = null,
@@ -100,6 +99,7 @@ internal fun QuickSettingsPanel(
     var picking by remember { mutableStateOf<ChoiceItem?>(null) }
     var confirmArmedId by remember { mutableStateOf<String?>(null) }
     val statusById = remember { mutableStateMapOf<String, String>() }
+    val sheetWidthDp = LocalShellWindow.current.widthDp
     val columns = remember(sheetWidthDp) { QuickTiles.columnsFor(sheetWidthDp) }
 
     // The live catalog, rebuilt after every change -- a few preference

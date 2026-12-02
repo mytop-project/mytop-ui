@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +38,7 @@ fun GamingQuickMenuContents(
     onBack: (() -> Unit)? = null,
     capturePanelFocus: Boolean = false,
     useHostHintLabels: Boolean = false,
-    content: @Composable ColumnScope.(section: QuickSection, paneWidthDp: Int) -> Unit,
+    content: @Composable ColumnScope.(section: QuickSection) -> Unit,
 ) {
     val selection = remember {
         GamingQuickSectionState(startSection?.takeIf { it in sections } ?: preferredSection)
@@ -103,6 +104,8 @@ fun GamingQuickMenuContents(
         previousLabel = labels?.invoke(GamepadAction.L) ?: "L1",
         nextLabel = labels?.invoke(GamepadAction.R) ?: "R1",
     ) { width ->
-        content(section, width)
+        CompositionLocalProvider(LocalShellWindow provides window.pane(width)) {
+            content(section)
+        }
     }
 }

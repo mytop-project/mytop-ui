@@ -199,21 +199,14 @@ internal fun QuickMenu(
             onStep = { changed ->
                 EsDeNavigationSounds.play(if (changed) UiSound.TAB else UiSound.BUMP)
             },
-        ) { section, paneWidthDp ->
+        ) { section ->
             when (section) {
-                // Catalog pages (Social, Downloads, Plugins and every plugin's page) pad their rows by the
-                // window's content gutter. Under the window's own size that was 2.8 percent of the whole
-                // screen inside a sheet a third as wide, on top of the pane's 16dp: 36dp + 16dp a side at
-                // 1280dp, 54dp + 16dp at 1920dp (owner: "The plugin pages have margins that are ridiculously
-                // large", mytop-project/tracker#649). They now see the pane as their window, so the gutter is the
-                // scale's floor, 16dp, and it is the only one.
                 QuickSection.SOCIAL, QuickSection.DOWNLOADS, QuickSection.PLUGINS, QuickSection.PROFILE -> {
                     // A catalog page names its presses to the shell's footer (declaresHints), which the sheet covers:
                     // Social, Downloads, Plugins and Profile had no hint row at all (UI review, mytop-project/tracker#954
                     // item 10). Here the page declares to the sheet's own, drawn under it like every other section's.
                     val paneHints = remember(section) { dev.droidtop.shell.gamepad.input.FocusedHints() }
                     CompositionLocalProvider(
-                        LocalShellWindow provides window.pane(paneWidthDp),
                         LocalSheetNamesPage provides true,
                         dev.droidtop.shell.gamepad.input.LocalFocusedHints provides paneHints,
                     ) {
@@ -241,7 +234,7 @@ internal fun QuickMenu(
                         QuickSection.APPS -> AppsTab(close)
                         QuickSection.NOTIFICATIONS -> NotificationsTab(close)
                         QuickSection.CONNECTIONS, QuickSection.SYSTEM, QuickSection.AUDIO, QuickSection.DISPLAY ->
-                            QuickSettingsPanel(section, paneWidthDp, openPlace, close, onSearch)
+                            QuickSettingsPanel(section, openPlace, close, onSearch)
                         QuickSection.PERFORMANCE -> PerformanceSection(close)
                         else -> Unit
                     }
