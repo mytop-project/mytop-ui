@@ -43,33 +43,21 @@ fun GamingLibraryFilters(
             FilterRow(label, if (enabled) "On" else "Off", action = toggle)
         } + FilterRow("Clear filters", null, danger = true, action = onClear)
     }
-    val current = navigation.indexFor(rows.size)
-    fun goBack() = navigation.back(onDismiss)
-    dialog(::goBack) {
-        GamingLibraryFilterPanel(
-            navigation = navigation,
-            rowCount = rows.size,
-            onActivate = { rows[it].action() },
-            onBack = ::goBack,
-            onClear = onClear,
-            onClose = onDismiss,
-            panel = { modifier, onPad, content ->
-                GamingMenuPanel(
-                    modifier = modifier,
-                    focusLabel = "Library filters",
-                    title = facet?.title ?: "Filter library",
-                    onPad = onPad,
-                    content = content,
-                )
-            },
-        ) {
-            rows.forEachIndexed { position, row ->
-                GamingLibraryChoiceRow(
-                    row.title, row.value, current == position, chevron = row.chevron, danger = row.danger,
-                ) {
-                    navigation.index = position
-                    row.action()
-                }
+    GamingLibraryFilterDialog(
+        navigation = navigation,
+        rowCount = rows.size,
+        title = facet?.title ?: "Filter library",
+        onActivate = { rows[it].action() },
+        onClear = onClear,
+        onDismiss = onDismiss,
+        dialog = dialog,
+    ) { current ->
+        rows.forEachIndexed { position, row ->
+            GamingLibraryChoiceRow(
+                row.title, row.value, current == position, chevron = row.chevron, danger = row.danger,
+            ) {
+                navigation.index = position
+                row.action()
             }
         }
     }
@@ -83,34 +71,43 @@ private data class FilterRow(
     val action: () -> Unit,
 )
 
-/** One filter panel input path with room for each platform's dialog and hints. */
+/** One filter dialog input path with room for each host's window and hints. */
 @Composable
-fun GamingLibraryFilterPanel(
+fun GamingLibraryFilterDialog(
     navigation: GamingFilterNavigation<*>,
     rowCount: Int,
+    title: String,
     inputEnabled: Boolean = true,
-    onMove: (Int, Boolean) -> Unit = { _, _ -> },
+    onMove: (moved: Boolean, repeat: Boolean) -> Unit = { _, _ -> },
     onActivate: (Int) -> Unit,
-    onBack: () -> Unit,
     onClear: () -> Unit,
-    onClose: () -> Unit,
-    panel: @Composable (Modifier, (PadPress) -> Boolean, @Composable ColumnScope.() -> Unit) -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+    onDismiss: () -> Unit,
+    dialog: @Composable (() -> Unit, @Composable () -> Unit) -> Unit,
+    panel: @Composable (Modifier, String, (PadPress) -> Boolean, @Composable ColumnScope.() -> Unit) -> Unit =
+        { modifier, label, onPad, content ->
+            GamingMenuPanel(modifier, "Library filters", label, onPad, content)
+        },
+    content: @Composable ColumnScope.(selected: Int) -> Unit,
 ) {
-    val current = navigation.indexFor(rowCount)
-    LaunchedEffect(navigation, rowCount) { navigation.reconcile(rowCount) }
-    val modifier = Modifier.width(LocalShellWindow.current.panelWidth(560.dp))
-    panel(modifier, { press ->
-        inputEnabled && handleGamingLibraryFilterPress(
-            press, current, rowCount,
-            onMove = {
-                onMove(it, press.repeat)
-                navigation.index = it
-            },
-            onActivate = onActivate,
-            onBack = onBack,
-            onClear = onClear,
-            onClose = onClose,
-        )
-    }, content)
+    val goBack = { navigation.back(onDismiss) }
+    dialog(goBack) {
+        val current = navigation.indexFor(rowCount)
+        LaunchedEffect(navigation, rowCount) { navigation.reconcile(rowCount) }
+        val modifier = Modifier.width(LocalShellWindow.current.panelWidth(560.dp))
+        panel(modifier, title, { press ->
+            inputEnabled && handleGamingLibraryFilterPress(
+                press, current, rowCount,
+                onMove = {
+                    onMove(it != current, press.repeat)
+                    navigation.index = it
+                },
+                onActivate = onActivate,
+                onBack = goBack,
+                onClear = onClear,
+                onClose = onDismiss,
+            )
+        }) {
+            content(current)
+        }
+    }
 }

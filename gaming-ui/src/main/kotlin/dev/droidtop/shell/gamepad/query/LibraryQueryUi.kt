@@ -85,7 +85,7 @@ import dev.droidtop.pluginhost.PluginWebAccount
 import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.shell.gamepad.MenuPanel
 import dev.droidtop.shell.gamepad.GamingLibrarySortSheet
-import dev.droidtop.shell.gamepad.GamingLibraryFilterPanel
+import dev.droidtop.shell.gamepad.GamingLibraryFilterDialog
 import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
 import dev.droidtop.shell.gamepad.GamingFilterNavigation
 import dev.droidtop.shell.gamepad.GamingSortChoice
@@ -253,66 +253,69 @@ internal fun LibraryFilterSheet(
     val rows = entries.filterIsInstance<FilterEntry.Row>()
     val selectedIndex = navigation.indexFor(rows.size)
 
-    ShellDialog(onDismissRequest = onDismiss) {
-        GatePadInThisDialog()
-        GamingLibraryFilterPanel(
-            navigation = navigation,
-            rowCount = rows.size,
-            inputEnabled = naming == null,
-            onMove = { index, repeat -> moveCue(index != selectedIndex, repeat) },
-            onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
-            onBack = { navigation.back(onDismiss) },
-            onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
-            onClose = onDismiss,
-            panel = { modifier, onPad, content ->
-                MenuPanel(
-                    modifier = modifier,
-                    focusLabel = "Filter",
-                    title = openFacet?.label ?: "Filter",
-                    hints = listOf(
-                        HintBinding(GamepadAction.A, rows.getOrNull(selectedIndex)?.hint ?: "Select"),
-                        HintBinding(GamepadAction.X, "Clear") { !query.isEmpty },
-                        HintBinding(GamepadAction.B, if (openFacet != null) "Back" else "Close"),
-                    ),
-                    onPad = onPad,
-                    content = content,
-                )
-            },
-        ) {
-            counts?.let {
-                Text(
-                    queryCountLine(it.shown, it.total, !query.isEmpty, scope),
-                    color = MenuTokens.OnSurfaceMuted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+    GamingLibraryFilterDialog(
+        navigation = navigation,
+        rowCount = rows.size,
+        title = openFacet?.label ?: "Filter",
+        inputEnabled = naming == null,
+        onMove = ::moveCue,
+        onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
+        onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
+        onDismiss = onDismiss,
+        dialog = { _, content ->
+            ShellDialog(onDismissRequest = onDismiss) {
+                GatePadInThisDialog()
+                content()
             }
-            entries.forEach { entry ->
-                when (entry) {
-                    is FilterEntry.Header -> MenuSectionLabel(entry.text)
-                    // The view's name is typed in the save row itself (no editor, no panel: mytop-project/tracker#954 item 12).
-                    is FilterEntry.Row -> if (entry.names != null && entry.names == naming) {
-                        dev.droidtop.shell.gamepad.InPlaceTextField(
-                            initial = query.text.takeIf { it.isNotBlank() } ?: "",
-                            hint = "Name",
-                            title = entry.title,
-                            onDone = { name ->
-                                val asTab = naming == true
-                                naming = null
-                                if (name.isNotBlank()) if (asTab || onSaveOnly == null) onSaveView(name.trim()) else onSaveOnly(name.trim())
-                            },
-                        )
-                    } else {
-                        GamingLibraryChoiceRow(
-                            title = entry.title,
-                            value = entry.value,
-                            subtitle = entry.subtitle,
-                            chevron = entry.chevron,
-                            danger = entry.danger,
-                            selected = rows.indexOf(entry) == selectedIndex,
-                            onLongClick = entry.onLongClick,
-                            onClick = entry.onClick ?: {},
-                        )
-                    }
+        },
+        panel = { modifier, title, onPad, content ->
+            MenuPanel(
+                modifier = modifier,
+                focusLabel = "Filter",
+                title = title,
+                hints = listOf(
+                    HintBinding(GamepadAction.A, rows.getOrNull(selectedIndex)?.hint ?: "Select"),
+                    HintBinding(GamepadAction.X, "Clear") { !query.isEmpty },
+                    HintBinding(GamepadAction.B, if (openFacet != null) "Back" else "Close"),
+                ),
+                onPad = onPad,
+                content = content,
+            )
+        },
+    ) { selected ->
+        counts?.let {
+            Text(
+                queryCountLine(it.shown, it.total, !query.isEmpty, scope),
+                color = MenuTokens.OnSurfaceMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        entries.forEach { entry ->
+            when (entry) {
+                is FilterEntry.Header -> MenuSectionLabel(entry.text)
+                // The view's name is typed in the save row itself (no editor, no panel: mytop-project/tracker#954 item 12).
+                is FilterEntry.Row -> if (entry.names != null && entry.names == naming) {
+                    dev.droidtop.shell.gamepad.InPlaceTextField(
+                        initial = query.text.takeIf { it.isNotBlank() } ?: "",
+                        hint = "Name",
+                        title = entry.title,
+                        onDone = { name ->
+                            val asTab = naming == true
+                            naming = null
+                            if (name.isNotBlank()) if (asTab || onSaveOnly == null) onSaveView(name.trim()) else onSaveOnly(name.trim())
+                        },
+                    )
+                } else {
+                    GamingLibraryChoiceRow(
+                        title = entry.title,
+                        value = entry.value,
+                        subtitle = entry.subtitle,
+                        chevron = entry.chevron,
+                        danger = entry.danger,
+                        selected = rows.indexOf(entry) == selected,
+                        onLongClick = entry.onLongClick,
+                        onClick = entry.onClick ?: {},
+                    )
                 }
             }
         }
