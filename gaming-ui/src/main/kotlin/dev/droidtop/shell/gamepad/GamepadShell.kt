@@ -407,6 +407,7 @@ internal fun GamepadShellBody(
     // the several seconds a cold emulator start takes, which reads as a
     // hang rather than as work).
     var launching by remember { mutableStateOf<LibraryEntry?>(null) }
+    var launchingVia by remember { mutableStateOf<String?>(null) }
     var launchAttempt by remember { mutableIntStateOf(0) }
     var dispatchingLaunch by remember { mutableStateOf(false) }
     val idleTimer = remember { GamingIdleTimer() }
@@ -648,10 +649,11 @@ internal fun GamepadShellBody(
     // The actual dispatch: unchanged for every entry, PC and engine games
     // included -- once something has decided this game IS ready, it
     // launches exactly the same way a console ROM does.
-    val dispatchLaunch: (LibraryEntry) -> Unit = dispatch@{ entry ->
+    val dispatchLaunch: (LibraryEntry, String?) -> Unit = dispatch@{ entry, via ->
         if (dispatchingLaunch || launching != null) return@dispatch
         dispatchingLaunch = true
         val attempt = ++launchAttempt
+        launchingVia = via
         launching = entry
         // Real ES-DE launch sound -- played unconditionally on any game
         // launch (ViewController.cpp:1064-1066 plays LAUNCHSOUND whether
@@ -710,10 +712,12 @@ internal fun GamepadShellBody(
                 launchProblems.error = null
                 launchProblems.progress = null
                 try {
+                    var resolvedRunner: String? = null
                     dev.droidtop.library.PcRunnerOptions.resolveAndPlay(
                         context = context,
                         entry = entry,
-                        onLaunch = { dispatchLaunch(entry) },
+                        onLaunch = { dispatchLaunch(entry, resolvedRunner) },
+                        onRunnerResolved = { resolvedRunner = it },
                         // Progress, not failure: the setup's own live lines,
                         // which stay until the attempt ends. A successful
                         // Windows setup ends with nothing more to say -- the
@@ -732,7 +736,7 @@ internal fun GamepadShellBody(
                 }
             }
         } else {
-            dispatchLaunch(entry)
+            dispatchLaunch(entry, null)
         }
     }
 
@@ -1555,7 +1559,7 @@ internal fun GamepadShellBody(
                         }
                     }
                     launching?.let { starting ->
-                        LaunchScreen(starting)
+                        LaunchScreen(starting, launchingVia)
                         // A launch that never produces a window must remain dismissible.
                         androidx.activity.compose.BackHandler(enabled = true) { launching = null }
                     }
