@@ -62,16 +62,18 @@ import dev.droidtop.library.theme.layoutEsDeCarousel
 import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.shell.gamepad.padRow
 
-data class EsDeCarouselEntry(
+data class EsDePrimaryEntry(
     val key: String,
     val label: String,
     val logoPath: String?,
     val onSelect: () -> Unit,
     val collectionKind: EsDeCollectionKind = EsDeCollectionKind.NONE,
     val sourceSystemName: String? = null,
+    val favorite: Boolean = false,
+    val isSecondary: Boolean = false,
 )
 
-data class EsDeCarouselImage(
+data class EsDePrimaryImage(
     val path: String,
     val contentScale: ContentScale,
     val alignment: Alignment,
@@ -138,7 +140,7 @@ data class EsDeCarouselImage(
 @Composable
 fun EsDeCarousel(
     element: EsDeThemeElement?,
-    items: List<EsDeCarouselEntry>,
+    items: List<EsDePrimaryEntry>,
     firstItemFocus: FocusRequester?,
     modifier: Modifier,
     onFocusedIndexChanged: (Int) -> Unit = {},
@@ -148,7 +150,7 @@ fun EsDeCarousel(
     initialFocusIndex: Int = 0,
     itemFontFamily: FontFamily? = null,
     spokenList: (Int) -> Modifier = { Modifier },
-    image: @Composable (EsDeCarouselImage) -> Unit,
+    image: @Composable (EsDePrimaryImage) -> Unit,
 ) {
     // Real default text color/background (CarouselComponent's own real
     // constructor defaults, distinct from a generic "text" element's own
@@ -527,7 +529,7 @@ data class EsDeItemLabelScroll(
 
 @Composable
 private fun EsDeCarouselItem(
-    item: EsDeCarouselEntry,
+    item: EsDePrimaryEntry,
     width: Dp,
     height: Dp,
     isFocused: Boolean,
@@ -547,7 +549,7 @@ private fun EsDeCarouselItem(
     imageContentScale: ContentScale,
     imageCropAlignment: androidx.compose.ui.Alignment,
     imageFilterQuality: FilterQuality,
-    image: @Composable (EsDeCarouselImage) -> Unit,
+    image: @Composable (EsDePrimaryImage) -> Unit,
     modifier: Modifier,
     // A tap on this item. Null for the mirrored REFLECTION copy, which is
     // decoration drawn below the item and must not be a second, invisible
@@ -581,7 +583,7 @@ private fun EsDeCarouselItem(
         // A positional gradient replaces the flat shift in the ColorFilter
         // -- applying both would multiply the color in twice.
         val gradient = esDeHasColorGradient(shift, shiftEnd)
-        image(EsDeCarouselImage(
+        image(EsDePrimaryImage(
             path = item.logoPath,
             contentScale = imageContentScale,
             // Real `imageCropPos` (CarouselComponent.h:1525, GridComponent.h:1074):
