@@ -15,6 +15,10 @@ import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
 
+/** The letter groups used by a game list's Jump to letter action. */
+fun gamingTitleInitial(title: String): Char =
+    title.firstOrNull()?.uppercaseChar()?.takeIf(Char::isLetter) ?: '#'
+
 data class GamingSortChoice(val title: String, val order: String)
 
 /** The cursor, labels and selection behavior shared by both library sort dialogs. */

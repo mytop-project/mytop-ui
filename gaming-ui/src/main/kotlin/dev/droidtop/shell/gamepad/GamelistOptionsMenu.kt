@@ -122,7 +122,7 @@ internal fun GamelistOptionsMenu(
     var pickingLetter by remember { mutableStateOf(false) }
     val letters = remember(games) {
         games.map { entry ->
-            entry.title.firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#'
+            gamingTitleInitial(entry.title)
         }.distinct().sorted()
     }
 
@@ -216,7 +216,7 @@ internal fun GamelistOptionsMenu(
     fun jumpToLetter(index: Int) {
         val letter = letters.getOrNull(index) ?: return
         val target = games.indexOfFirst { entry ->
-            (entry.title.firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#') == letter
+            gamingTitleInitial(entry.title) == letter
         }
         if (target >= 0) {
             onJumpTo(target)
