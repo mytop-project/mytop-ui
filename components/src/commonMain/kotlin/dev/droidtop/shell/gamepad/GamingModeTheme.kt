@@ -22,11 +22,16 @@ import dev.droidtop.lib.ui.tokens.ThemePalette
 
 /** Applies the Gaming Mode palette and type scale to a full window. */
 @Composable
-fun GamingModeTheme(palette: ThemePalette, texture: Brush? = null, content: @Composable () -> Unit) {
+fun GamingModeTheme(
+    palette: ThemePalette,
+    texture: Brush? = null,
+    typography: Typography = DroidtopTypography,
+    content: @Composable () -> Unit,
+) {
     val componentPalette = remember(palette) { PaletteColors(palette) }
     val scheme = remember(componentPalette) { componentPalette.gamingColorScheme() }
     SideEffect { ComponentTheme.palette = componentPalette }
-    GamingModeTheme(colorScheme = scheme) {
+    GamingModeTheme(colorScheme = scheme, typography = typography) {
         Surface(
             modifier = Modifier.fillMaxSize().gamingGround { scheme.background to texture },
             color = Color.Transparent,
