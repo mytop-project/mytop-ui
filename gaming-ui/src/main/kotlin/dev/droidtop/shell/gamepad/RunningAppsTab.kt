@@ -248,6 +248,7 @@ fun SharedRunningAppsList(
                 onOpen = { onSwitch(i, app) },
                 modifier = Modifier.bringIntoViewRequester(bringIntoView),
                 selected = selected,
+                onClose = { onClose(i, app) },
                 leading = { AppIcon(app.packageName, modifier = Modifier.padding(start = 12.dp)) },
                 supporting = {
                     if (selected && rowText == TaskPolicy.NOT_CONFIRMED) {
@@ -261,7 +262,6 @@ fun SharedRunningAppsList(
                 if (onProtect != null) {
                     GamingRunningAppAction(if (app.packageName in protectedPackages) "Protected" else "Protect", false) { onProtect(i, app) }
                 }
-                GamingRunningAppAction("Close", false) { onClose(i, app) }
             }
         }
     }

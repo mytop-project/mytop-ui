@@ -35,6 +35,9 @@ fun GamingRunningAppRow(
     leading: @Composable () -> Unit = {},
     subtitle: String? = null,
     supporting: @Composable () -> Unit = {},
+    closeLabel: String = "Close",
+    closeEnabled: Boolean = true,
+    onClose: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -45,8 +48,13 @@ fun GamingRunningAppRow(
             true
         }.onFocusChanged { focused = it.isFocused }.focusable()
     } else Modifier
+    val closeInput = if (selected == null && onClose != null) Modifier.onPad(preview = true) { press ->
+        if (press.action != GamepadAction.X) return@onPad false
+        if (closeEnabled) onClose()
+        true
+    } else Modifier
     Row(
-        modifier = modifier.fillMaxWidth().then(input).clip(MenuTokens.RowShape)
+        modifier = modifier.fillMaxWidth().then(closeInput).then(input).clip(MenuTokens.RowShape)
             .background(if (selected ?: focused) MenuTokens.SurfaceSelected else MenuTokens.Surface)
             .then(if (onOpen != null) Modifier.padRow(onClick = onOpen) else Modifier)
             .heightIn(min = MenuTokens.RowMinHeight),
@@ -61,6 +69,14 @@ fun GamingRunningAppRow(
             supporting()
         }
         actions()
+        if (onClose != null) {
+            GamingRunningAppAction(
+                closeLabel,
+                selected = selected?.let { false },
+                enabled = closeEnabled,
+                onClick = onClose,
+            )
+        }
     }
 }
 
