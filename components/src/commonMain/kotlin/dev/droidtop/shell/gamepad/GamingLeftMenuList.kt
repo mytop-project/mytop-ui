@@ -81,6 +81,49 @@ fun rememberGamingLeftMenuCursor(initialDestination: Int?, leadingRows: Int): Ga
     return cursor
 }
 
+/**
+ * What a row of the left menu is, by its place in the list: the running game's Resume, then the destinations. Search
+ * is not a row (mytop-project/tracker#621 M4): it is not a destination, and Y and the Quick Menu's Search tile open it.
+ */
+internal sealed interface LeftMenuRow {
+    object Resume : LeftMenuRow
+    class Destination(val index: Int) : LeftMenuRow
+}
+
+/** How many rows sit above the destinations: Resume while a game runs. */
+internal fun leftMenuRowsAbove(running: Boolean): Int = if (running) 1 else 0
+
+/** The row at [index] of the whole list (Resume, then the destinations). */
+internal fun leftMenuRowAt(index: Int, running: Boolean): LeftMenuRow =
+    if (running && index == 0) LeftMenuRow.Resume else LeftMenuRow.Destination(index - leftMenuRowsAbove(running))
+
+/** Dispatches a menu action against the same running row and destinations on either platform. */
+fun <Destination> GamingLeftMenuCursor.handleMainMenu(
+    action: GamepadAction,
+    repeat: Boolean,
+    destinations: List<Destination>,
+    running: Boolean,
+    allowResumeShortcut: Boolean,
+    onRunningGame: () -> Unit,
+    onDestination: (Destination) -> Unit,
+    close: () -> Unit,
+    quickMenu: (() -> Unit)?,
+    moveCue: (Boolean, Boolean) -> Unit = { _, _ -> },
+    closeOnActivation: Boolean = false,
+): Boolean = handle(
+    action, repeat, destinations.size + leftMenuRowsAbove(running), allowResumeShortcut,
+    activate = { index ->
+        when (val row = leftMenuRowAt(index, running)) {
+            LeftMenuRow.Resume -> onRunningGame()
+            is LeftMenuRow.Destination -> destinations[row.index].let(onDestination)
+        }
+        if (closeOnActivation) close()
+    },
+    close = close,
+    quickMenu = quickMenu,
+    moveCue = moveCue,
+)
+
 /** Main-menu actions in the order shown in the footer. */
 fun gamingMainMenuHints(hasResume: Boolean, hasQuickMenu: Boolean): List<Pair<GamepadAction, String>> =
     buildList {
@@ -131,7 +174,7 @@ fun <Destination> GamingMainMenuList(
     icon: (@Composable (Destination, Color, Modifier) -> Unit)? = null,
     badge: @Composable (Destination) -> Unit = {},
 ) {
-    val leading = if (runningTitle == null) 0 else 1
+    val leading = leftMenuRowsAbove(runningTitle != null)
     GamingLeftMenuList(
         cursor = cursor,
         rowCount = destinations.size + leading,

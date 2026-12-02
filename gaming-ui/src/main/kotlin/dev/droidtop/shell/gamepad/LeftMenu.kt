@@ -46,22 +46,6 @@ internal fun leftMenuEntries(sections: List<GamingSection>): List<LeftMenuEntry>
 internal fun leftMenuStartIndex(entries: List<LeftMenuEntry>, current: GamingSection, rowsAbove: Int = 0): Int =
     rowsAbove + entries.indexOfFirst { it.isAt(current) }.coerceAtLeast(0)
 
-/**
- * What a row of the left menu is, by its place in the list: the running game's Resume, then the destinations. Search
- * is not a row (mytop-project/tracker#621 M4): it is not a destination, and Y and the Quick Menu's Search tile open it.
- */
-internal sealed interface LeftMenuRow {
-    object Resume : LeftMenuRow
-    class Destination(val index: Int) : LeftMenuRow
-}
-
-/** How many rows sit above the destinations: Resume while a game runs. */
-internal fun leftMenuRowsAbove(running: Boolean): Int = if (running) 1 else 0
-
-/** The row at [index] of the whole list (Resume, then the destinations). */
-internal fun leftMenuRowAt(index: Int, running: Boolean): LeftMenuRow =
-    if (running && index == 0) LeftMenuRow.Resume else LeftMenuRow.Destination(index - leftMenuRowsAbove(running))
-
 /** What a destination row shows beside its name: a dot when something needs the person, a ring while jobs run. */
 internal sealed interface Attention {
     data object Dot : Attention
@@ -127,7 +111,6 @@ internal fun LeftMenu(
     val resumeRows = if (runningTitle != null) 1 else 0
     val running = runningTitle != null
     val rowsAbove = leftMenuRowsAbove(running)
-    val rowCount = rowsAbove + entries.size
     // What is waiting, for the dots: read while the menu is open, never polled.
     val jobs by PluginJobsCenter.entries().collectAsState()
     val attention = leftMenuAttention(
@@ -159,12 +142,6 @@ internal fun LeftMenu(
             initialDestination = current?.let { leftMenuStartIndex(entries, it) },
             leadingRows = rowsAbove,
         )
-        fun activate(index: Int) {
-            when (val row = leftMenuRowAt(index, running)) {
-                LeftMenuRow.Resume -> onResume()
-                is LeftMenuRow.Destination -> entries.getOrNull(row.index)?.let(onSelect)
-            }
-        }
         GamingMainMenuList(
             cursor = cursor,
             destinations = entries,
@@ -175,7 +152,11 @@ internal fun LeftMenu(
             isCurrent = { current != null && it.isAt(current) },
             bindInput = { modifier ->
                 modifier.onPad(preview = true) { p ->
-                    cursor.handle(p.action, p.repeat, rowCount, running, ::activate, close, onOpenQuickMenu, ::moveCue)
+                    cursor.handleMainMenu(
+                        p.action, p.repeat, entries, running, allowResumeShortcut = running,
+                        onRunningGame = onResume, onDestination = onSelect, close = close,
+                        quickMenu = onOpenQuickMenu, moveCue = ::moveCue,
+                    )
                 }
             },
             press = press,
