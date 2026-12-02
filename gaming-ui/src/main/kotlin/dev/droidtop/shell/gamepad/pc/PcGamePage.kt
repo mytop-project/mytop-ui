@@ -1201,8 +1201,8 @@ private fun pageRows(
         )
     }
     if (!entry.hideMetadata) {
-        aboutFacts(entry).forEach { (label, value) -> add(PageFact(label, value, tab = PageTab.DETAILS)) }
-        entry.players?.takeIf { it.isNotBlank() }?.let { add(PageFact("Players", it, tab = PageTab.DETAILS)) }
+        aboutFacts(entry).forEach { (label, value) -> add(gamingDetailMetadataFact(label, value)) }
+        entry.players?.takeIf { it.isNotBlank() }?.let { add(gamingDetailMetadataFact("Players", it)) }
     }
 }
 
