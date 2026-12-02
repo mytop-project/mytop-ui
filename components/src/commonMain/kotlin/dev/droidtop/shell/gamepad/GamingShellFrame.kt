@@ -35,12 +35,17 @@ fun ColumnScope.GamingShellFrame(
     animateScreenChanges: Boolean = true,
     themedHelpRow: (@Composable () -> Unit)? = null,
     menus: ShellMenus? = LocalShellMenus.current,
+    shoulderStrips: ShoulderStripRegistry? = LocalShoulderStrips.current,
     screen: @Composable (String) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
         // Keep shell-level pad actions available before any page has focus.
         Spacer(Modifier.size(0.dp).focusRequester(focusAnchor).focusable())
-        CompositionLocalProvider(LocalHelpRowOwner provides helpOwner, LocalShellMenus provides menus) {
+        CompositionLocalProvider(
+            LocalHelpRowOwner provides helpOwner,
+            LocalShellMenus provides menus,
+            LocalShoulderStrips provides shoulderStrips,
+        ) {
             if (animateScreenChanges) {
                 Crossfade(
                     targetState = screenKey,
