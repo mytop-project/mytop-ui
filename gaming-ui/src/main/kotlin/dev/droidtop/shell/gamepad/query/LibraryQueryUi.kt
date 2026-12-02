@@ -5,7 +5,6 @@ import dev.droidtop.shell.gamepad.R
 import dev.droidtop.shell.gamepad.input.onPad
 import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
 import dev.droidtop.shell.gamepad.input.HideSystemBarsInThisDialog
-import dev.droidtop.shell.gamepad.menuMove
 import dev.droidtop.shell.gamepad.moveCue
 import dev.droidtop.shell.gamepad.input.DeclareLayerHints
 import android.content.Context
@@ -24,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.text.TextRange
 import dev.droidtop.shell.gamepad.GamingSearchPanel
+import dev.droidtop.shell.gamepad.gamingSearchMove
 import dev.droidtop.shell.gamepad.GamingSearchField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -1043,34 +1043,19 @@ internal fun LibrarySearchDialog(
                                 true
                             }
                         }
-                        GamepadAction.DOWN -> if (entries.isEmpty()) {
-                            false
-                        } else {
+                        GamepadAction.DOWN, GamepadAction.UP -> {
+                            val next = gamingSearchMove(at, entries.size, press.action) ?: return@onPad false
+                            moveCue(next != at, press.repeat)
                             if (at < 0) {
                                 keyboard?.hide()
                                 typing = false
-                                moveCue(true, press.repeat)
-                                focusKey = entries.first().key
-                            } else {
-                                focusKey = entries[menuMove(at, entries.size, press)].key
                             }
-                            true
-                        }
-                        GamepadAction.UP -> when {
-                            at < 0 -> false
-                            at == 0 -> {
-                                moveCue(true, press.repeat)
-                                focusKey = null
-                                // The cursor is back in the field, and so is focus: the panel may hold it since Back
-                                // hid the keyboard.
+                            focusKey = entries.getOrNull(next)?.key
+                            if (next < 0) {
                                 runCatching { fieldFocus.requestFocus() }
                                 if (typing) androidKeyboard()
-                                true
                             }
-                            else -> {
-                                focusKey = entries[menuMove(at, entries.size, press)].key
-                                true
-                            }
+                            true
                         }
                         GamepadAction.A -> if (at >= 0) {
                             entries[at].onPick()

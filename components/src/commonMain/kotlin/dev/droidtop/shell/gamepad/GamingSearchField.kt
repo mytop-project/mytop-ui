@@ -28,7 +28,23 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.input.onPad
+
+/** A cursor of -1 is the search field. A null result leaves the directional press to the field. */
+fun gamingSearchMove(current: Int, count: Int, action: GamepadAction): Int? = when (action) {
+    GamepadAction.DOWN -> when {
+        count == 0 -> null
+        current < 0 -> 0
+        else -> menuStep(current, count, 1)
+    }
+    GamepadAction.UP -> when {
+        current < 0 -> null
+        current == 0 -> -1
+        else -> menuStep(current, count, -1)
+    }
+    else -> null
+}
 
 /** Shared search panel. The host supplies its window input and any keyboard insets. */
 @Composable
