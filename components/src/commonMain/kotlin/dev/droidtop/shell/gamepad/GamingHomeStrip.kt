@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,7 +78,7 @@ data class GamingHomeStripTab(val label: String, val cards: List<GamingHomeStrip
 
 /** Selection shared by touch and controller navigation in the Home activity strip. */
 class GamingHomeStripCursor {
-    var tab by mutableIntStateOf(0)
+    var tab by mutableStateOf(HomeTabKind.WHATS_NEW)
         private set
     var card by mutableIntStateOf(0)
     private var visibleCards = emptyList<String>()
@@ -90,8 +91,10 @@ class GamingHomeStripCursor {
         visibleCards = ids
     }
 
-    fun selectTab(index: Int, count: Int, resetOnReselect: Boolean = true): Boolean {
-        val next = menuStep(index, count, 0)
+    fun tabIndex(tabs: List<HomeTabKind>): Int = tabs.indexOf(tab).coerceAtLeast(0)
+
+    fun selectTab(index: Int, tabs: List<HomeTabKind>, resetOnReselect: Boolean = true): Boolean {
+        val next = tabs.getOrNull(menuStep(index, tabs.size, 0)) ?: return false
         val changed = next != tab
         tab = next
         if (changed || resetOnReselect) {
@@ -102,7 +105,8 @@ class GamingHomeStripCursor {
     }
 
     /** A shoulder at either end leaves both the tab and its card selected. */
-    fun stepTab(step: Int, count: Int): Boolean = selectTab(tab + step, count, resetOnReselect = false)
+    fun stepTab(step: Int, tabs: List<HomeTabKind>): Boolean =
+        selectTab(tabIndex(tabs) + step, tabs, resetOnReselect = false)
 
     fun stepCard(step: Int, count: Int): Boolean {
         val next = menuStep(menuStep(card, count, 0), count, step)

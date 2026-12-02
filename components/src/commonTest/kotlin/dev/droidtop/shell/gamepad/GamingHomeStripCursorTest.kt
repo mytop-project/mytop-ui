@@ -9,6 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GamingHomeStripCursorTest {
+    private val tabs = listOf(HomeTabKind.WHATS_NEW, HomeTabKind.DOWNLOADS)
     @Test
     fun downloadsStayVisibleAfterTheLastJobFinishesWhileSelected() {
         val updatesOnly = listOf(HomeTabKind.WHATS_NEW)
@@ -22,17 +23,17 @@ class GamingHomeStripCursorTest {
     fun shoulderStepsKeepTheCardAtTheEndsAndResetItOnTabChange() {
         val cursor = GamingHomeStripCursor()
         cursor.card = 2
-        assertFalse(cursor.stepTab(-1, 2))
-        assertEquals(0, cursor.tab)
+        assertFalse(cursor.stepTab(-1, tabs))
+        assertEquals(HomeTabKind.WHATS_NEW, cursor.tab)
         assertEquals(2, cursor.card)
 
-        assertTrue(cursor.stepTab(1, 2))
-        assertEquals(1, cursor.tab)
+        assertTrue(cursor.stepTab(1, tabs))
+        assertEquals(HomeTabKind.DOWNLOADS, cursor.tab)
         assertEquals(0, cursor.card)
 
         cursor.card = 1
-        assertFalse(cursor.stepTab(1, 2))
-        assertEquals(1, cursor.tab)
+        assertFalse(cursor.stepTab(1, tabs))
+        assertEquals(HomeTabKind.DOWNLOADS, cursor.tab)
         assertEquals(1, cursor.card)
     }
 
@@ -45,8 +46,19 @@ class GamingHomeStripCursorTest {
         assertEquals(2, cursor.card)
         cursor.reconcileCards(listOf("new", "last"))
         assertEquals(1, cursor.card)
-        cursor.stepTab(1, 2)
+        cursor.stepTab(1, tabs)
         cursor.reconcileCards(listOf("last", "different"))
         assertEquals(0, cursor.card)
+    }
+
+    @Test
+    fun insertingFriendsBeforeDownloadsKeepsTheSelectedTab() {
+        val cursor = GamingHomeStripCursor()
+        cursor.selectTab(1, tabs)
+        cursor.card = 2
+
+        val withFriends = homeActivityTabs(friendsAvailable = true, hasDownloads = false, keep = cursor.tab)
+        assertEquals(HomeTabKind.DOWNLOADS, withFriends[cursor.tabIndex(withFriends)])
+        assertEquals(2, cursor.card)
     }
 }

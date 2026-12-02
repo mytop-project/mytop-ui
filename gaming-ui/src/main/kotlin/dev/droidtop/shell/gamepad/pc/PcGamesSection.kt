@@ -500,14 +500,14 @@ internal fun PcGamesSection(
     // the shell already holds. Only while Home is showing.
     val homeAll = remember(games, others) { games.orEmpty() + others }
     val homeSearchAll = remember(games, searchOthers) { games.orEmpty() + searchOthers }
-    val homeStrip = if (state.home) rememberHomeStrip(homeAll, systemNames, keep = null) else HomeStripData()
+    val homeStrip = if (state.home) rememberHomeStrip(homeAll, systemNames, keep = state.homeActivityCursor.tab) else HomeStripData()
     val homeTabs = homeStrip.tabs
-    val homeTabIndex = state.homeActivityCursor.tab
+    val homeTabKinds = remember(homeTabs) { homeTabs.map { it.kind } }
+    val homeTabIndex = state.homeActivityCursor.tabIndex(homeTabKinds)
     val homeTab = homeTabs.getOrNull(homeTabIndex)
     val homeCardIds = remember(homeTab) { homeTab?.cards.orEmpty().map { it.id } }
-    LaunchedEffect(homeTabs.size, homeTabIndex, homeCardIds) {
-        val changed = state.homeActivityCursor.selectTab(homeTabIndex, homeTabs.size, resetOnReselect = false)
-        if (!changed) state.homeActivityCursor.reconcileCards(homeCardIds)
+    LaunchedEffect(homeTab?.kind, homeCardIds) {
+        if (homeTab?.kind == state.homeActivityCursor.tab) state.homeActivityCursor.reconcileCards(homeCardIds)
     }
     // Home's shelves (recent activity across every library) and PC Games'
     // Overview (the PC library's own), from the one shelf builder.
@@ -907,7 +907,7 @@ internal fun PcGamesSection(
     // grid does not pull the cursor up onto the strip.
     OwnShoulders { step ->
         if (state.home) {
-            if (state.homeActivityCursor.stepTab(step, homeTabs.size)) {
+            if (state.homeActivityCursor.stepTab(step, homeTabKinds)) {
                 EsDeNavigationSounds.play(UiSound.TAB)
             } else {
                 EsDeNavigationSounds.play(UiSound.BUMP)
@@ -1277,7 +1277,7 @@ internal fun PcGamesSection(
                             onStrip = onHomeStrip,
                             cardsState = homeCardsState,
                             onTab = { index ->
-                                state.homeActivityCursor.selectTab(index, homeTabs.size)
+                                state.homeActivityCursor.selectTab(index, homeTabKinds)
                             },
                             onTapCard = { index ->
                                 state.destFocused = false
@@ -1894,7 +1894,7 @@ internal class HomeParts(
 private fun HomeStripItem(home: HomeParts, state: PcGamesState) {
     HomeStripRow(
         tabs = home.strip.tabs,
-        active = state.homeActivityCursor.tab.coerceIn(0, (home.strip.tabs.size - 1).coerceAtLeast(0)),
+        active = state.homeActivityCursor.tabIndex(home.strip.tabs.map { it.kind }),
         selected = state.homeActivityCursor.card.takeIf { home.onStrip },
         state = home.cardsState,
         onTab = home.onTab,
