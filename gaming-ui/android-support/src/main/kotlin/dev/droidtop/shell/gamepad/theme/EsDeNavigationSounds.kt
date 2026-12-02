@@ -4,7 +4,6 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.SystemClock
 import dev.droidtop.library.theme.EsDeTheme
-import dev.droidtop.library.theme.EsDeThemeValue
 import dev.droidtop.runtime.AudioHandOff
 import dev.droidtop.shell.gamepad.input.PadModality
 import java.io.File
@@ -15,50 +14,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/**
- * Real ES-DE navigation-sound names, transcribed verbatim from
- * `NavigationSounds::loadThemeNavigationSounds` (Sound.cpp:213-219, the
- * real local clone at /root/es-de-reference): systembrowse /
- * quicksysselect / select / back / scroll / favorite / launch -- exactly
- * seven, in this order (the C++ enum NavigationSoundsID indexes into a
- * vector filled in this exact sequence). A theme declares them as
- * `<sound name="systembrowse"><path>...</path></sound>` under the special
- * `all` view (THEMES.md "Navigation sounds" section -- the `all` view
- * exists ONLY for sounds, everything else uses system/gamelist), which
- * droidtop's parser already expands into both real views, so the same
- * `sound_<name>` element lands in "system" and "gamelist" alike.
- */
-val ES_DE_NAVIGATION_SOUND_NAMES = listOf(
-    "systembrowse", "quicksysselect", "select", "back", "scroll", "favorite", "launch",
-)
-
-/**
- * Pure, JVM-testable extraction of a parsed theme's navigation-sound
- * declarations: sound name -> resolved .wav path. Scans every view (the
- * parser has already expanded the theme's own `all` view into
- * system+gamelist, so either carries the full set; scanning all views is
- * the order-independent way to not care which). Unknown `<sound
- * name="...">` names are ignored -- real ES-DE only ever looks up the
- * seven real names above (Sound.cpp:213-219) and so does droidtop.
- * Deliberately does NOT touch the filesystem -- existence checking
- * happens at load time in [EsDeNavigationSounds.load], keeping this
- * function pure for unit tests.
- */
-fun navigationSoundPaths(theme: EsDeTheme?): Map<String, String> {
-    if (theme == null) return emptyMap()
-    val result = mutableMapOf<String, String>()
-    for (view in theme.views.values) {
-        for (element in view.elements.values) {
-            if (element.type != "sound") continue
-            val name = element.key.removePrefix("sound_")
-            if (name !in ES_DE_NAVIGATION_SOUND_NAMES) continue
-            val path = element.valueOrNull<EsDeThemeValue.Path>("path")?.resolved ?: continue
-            result.putIfAbsent(name, path)
-        }
-    }
-    return result
-}
 
 /**
  * Real themed navigation-sound playback -- droidtop's equivalent of real
