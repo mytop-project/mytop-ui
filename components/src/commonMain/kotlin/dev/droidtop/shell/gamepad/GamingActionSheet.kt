@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
@@ -232,16 +233,26 @@ fun GamingGameActionMenu(
     dialog: @Composable (@Composable () -> Unit) -> Unit,
     summary: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val window = LocalShellWindow.current
-    val sheet: @Composable (Modifier) -> Unit = { modifier ->
+    GamingActionMenuLayout(anchor, popup = popup, dialog = dialog) { modifier ->
         GamingActionSheet(title, actions, onDismiss = onDismiss, modifier = modifier, summary = summary)
     }
+}
+
+@Composable
+fun GamingActionMenuLayout(
+    anchor: AnchorRect?,
+    width: Dp = if (anchor == null) 480.dp else GamingAnchoredMenuSize.width,
+    popup: @Composable (AnchorRect, @Composable () -> Unit) -> Unit,
+    dialog: @Composable (@Composable () -> Unit) -> Unit,
+    sheet: @Composable (Modifier) -> Unit,
+) {
+    val window = LocalShellWindow.current
+    val modifier = Modifier.width(window.panelWidth(width))
     if (anchor != null) {
         popup(anchor) {
-            sheet(Modifier.width(window.panelWidth(GamingAnchoredMenuSize.width))
-                .heightIn(max = GamingAnchoredMenuSize.maxHeight(window.pressTarget, MenuTokens.RowSpacing)))
+            sheet(modifier.heightIn(max = GamingAnchoredMenuSize.maxHeight(window.pressTarget, MenuTokens.RowSpacing)))
         }
     } else {
-        dialog { sheet(Modifier.width(window.panelWidth(480.dp))) }
+        dialog { sheet(modifier) }
     }
 }

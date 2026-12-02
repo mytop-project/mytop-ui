@@ -1,8 +1,6 @@
 package dev.droidtop.shell.gamepad
 
 import android.view.View
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
@@ -74,51 +72,45 @@ fun AnchoredMenu(
     focusLabel: String = title,
     useGamingActionRows: Boolean = false,
 ) {
-    val window = LocalShellWindow.current
     val at = anchor?.takeIf { !LocalInGameOverlay.current }
-    if (at == null) {
-        ShellDialog(onDismissRequest = onBack) {
-            HideSystemBarsInThisDialog()
-            ActionSheetBody(
-                title = title,
-                rows = rows,
-                onDismiss = onDismiss,
-                subtitle = subtitle,
-                onBack = onBack,
-                focus = focus,
-                focusLabel = focusLabel,
-                useGamingActionRows = useGamingActionRows,
-                modifier = Modifier.width(window.panelWidth(width)),
-            )
-        }
-        return
-    }
-    ShellDialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        HideSystemBarsInThisDialog()
-        val view = LocalView.current
-        // About eight rows: the title, eight one-line rows at the press target with the spacing between them, and the
-        // panel's own padding. A longer menu scrolls (MenuPanel).
-        val maxHeight = GamingAnchoredMenuSize.maxHeight(window.pressTarget, MenuTokens.RowSpacing)
-        // Where this dialog's content starts on the screen, so the anchor can be read in its own pixels.
-        var origin by remember { mutableStateOf(IntOffset.Zero) }
-        GamingAnchoredMenuLayout(
-            anchor = AnchorRect(at.left - origin.x, at.top - origin.y, at.right - origin.x, at.bottom - origin.y),
+    GamingActionMenuLayout(
+        anchor = at,
+        width = width,
+        popup = { target, content ->
+            ShellDialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                HideSystemBarsInThisDialog()
+                val view = LocalView.current
+                // The anchor is in screen coordinates. The dialog may have a different origin.
+                var origin by remember { mutableStateOf(IntOffset.Zero) }
+                GamingAnchoredMenuLayout(
+                    anchor = AnchorRect(
+                        target.left - origin.x, target.top - origin.y,
+                        target.right - origin.x, target.bottom - origin.y,
+                    ),
+                    onDismiss = onDismiss,
+                    modifier = Modifier.onGloballyPositioned {
+                        origin = screenBounds(it, view).let { b -> IntOffset(b.left, b.top) }
+                    },
+                ) { content() }
+            }
+        },
+        dialog = { content ->
+            ShellDialog(onDismissRequest = onBack) {
+                HideSystemBarsInThisDialog()
+                content()
+            }
+        },
+    ) { modifier ->
+        ActionSheetBody(
+            title = title,
+            rows = rows,
             onDismiss = onDismiss,
-            modifier = Modifier.onGloballyPositioned {
-                origin = screenBounds(it, view).let { b -> IntOffset(b.left, b.top) }
-            },
-        ) {
-            ActionSheetBody(
-                title = title,
-                rows = rows,
-                onDismiss = onDismiss,
-                subtitle = subtitle,
-                onBack = onBack,
-                focus = focus,
-                focusLabel = focusLabel,
-                useGamingActionRows = useGamingActionRows,
-                modifier = Modifier.width(window.panelWidth(width)).heightIn(max = maxHeight),
-            )
-        }
+            subtitle = subtitle,
+            onBack = onBack,
+            focus = focus,
+            focusLabel = focusLabel,
+            useGamingActionRows = useGamingActionRows,
+            modifier = modifier,
+        )
     }
 }
