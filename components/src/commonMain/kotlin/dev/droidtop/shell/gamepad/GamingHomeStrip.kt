@@ -1,0 +1,115 @@
+package dev.droidtop.shell.gamepad.pc
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.droidtop.library.settings.JobLook
+import dev.droidtop.shell.gamepad.Corners
+import dev.droidtop.shell.gamepad.LocalShellWindow
+import dev.droidtop.shell.gamepad.MenuTokens
+import dev.droidtop.shell.gamepad.ShellProgressBar
+import dev.droidtop.shell.gamepad.Space
+import dev.droidtop.shell.gamepad.TypeRole
+import dev.droidtop.shell.gamepad.ViewStrip
+import dev.droidtop.shell.gamepad.focusRing
+import dev.droidtop.shell.gamepad.padRow
+
+data class GamingHomeStripCard(
+    val id: String,
+    val title: String,
+    val line: String,
+    val progress: Float? = null,
+    val look: JobLook? = null,
+)
+
+data class GamingHomeStripTab(val label: String, val cards: List<GamingHomeStripCard>, val empty: String)
+
+/**
+ * The strip: the tab pills (L1/R1 step them; not a stop) and the active tab's cards. [selected] is the card
+ * under the cursor, null when the cursor is elsewhere.
+ */
+@Composable
+fun GamingHomeStrip(
+    tabs: List<GamingHomeStripTab>,
+    active: Int,
+    selected: Int?,
+    state: LazyListState,
+    onTab: (Int) -> Unit,
+    onTapCard: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val window = LocalShellWindow.current
+    val tab = tabs.getOrNull(active) ?: return
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Space.Sm)) {
+        ViewStrip(
+            labels = tabs.map { it.label },
+            active = active,
+            focused = null,
+            pill = null,
+            onSelect = onTab,
+            onClearPill = {},
+        )
+        if (tab.cards.isEmpty()) {
+            Text(
+                tab.empty,
+                color = MenuTokens.OnSurfaceMuted,
+                style = TypeRole.body,
+                modifier = Modifier
+                    .padding(horizontal = window.edgePadding)
+                    .heightIn(min = HOME_CARD_HEIGHT)
+                    .focusRing(selected != null, Corners.Tile),
+            )
+        } else {
+            LazyRow(
+                state = state,
+                contentPadding = PaddingValues(horizontal = window.edgePadding),
+                horizontalArrangement = Arrangement.spacedBy(Space.Md),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                itemsIndexed(tab.cards, key = { _, card -> card.id }) { index, card ->
+                    HomeCardView(card, selected == index, onClick = { onTapCard(index) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCardView(card: GamingHomeStripCard, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Space.Xs),
+        modifier = Modifier
+            .width(HOME_CARD_WIDTH)
+            .heightIn(min = HOME_CARD_HEIGHT)
+            .focusRing(selected, Corners.Tile)
+            .background(if (selected) MenuTokens.CardFocused else MenuTokens.Card, Corners.Tile)
+            .padRow(onClick = onClick)
+            .padding(Space.Md),
+    ) {
+        val name = rememberCardTitle(card.title)
+        Text(name.text, color = MenuTokens.OnSurface, style = TypeRole.body, maxLines = 2, softWrap = name.softWrap, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.weight(1f, fill = false))
+        Text(card.line, color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        card.progress?.let {
+            ShellProgressBar(it, Modifier.fillMaxWidth(), card.look ?: JobLook.of(it)!!)
+        }
+    }
+}
+
+internal val HOME_CARD_WIDTH: Dp = 220.dp
+internal val HOME_CARD_HEIGHT: Dp = 110.dp

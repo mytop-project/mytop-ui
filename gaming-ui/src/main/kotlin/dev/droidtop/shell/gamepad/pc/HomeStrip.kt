@@ -274,10 +274,6 @@ private fun BandButton(icon: ImageVector, label: String, onClick: () -> Unit, ov
     }
 }
 
-/**
- * The strip: the tab pills (L1/R1 step them; not a stop) and the active tab's cards. [selected] is the card
- * under the cursor, null when the cursor is elsewhere.
- */
 @Composable
 internal fun HomeStripRow(
     tabs: List<HomeTab>,
@@ -287,63 +283,17 @@ internal fun HomeStripRow(
     onTab: (Int) -> Unit,
     onTapCard: (Int) -> Unit,
 ) {
-    val window = LocalShellWindow.current
-    val tab = tabs.getOrNull(active) ?: return
-    Column(verticalArrangement = Arrangement.spacedBy(Space.Sm)) {
-        ViewStrip(
-            labels = tabs.map { it.label },
-            active = active,
-            focused = null,
-            pill = null,
-            onSelect = onTab,
-            onClearPill = {},
-        )
-        if (tab.cards.isEmpty()) {
-            Text(
-                tab.empty,
-                color = MenuTokens.OnSurfaceMuted,
-                style = TypeRole.body,
-                modifier = Modifier
-                    .padding(horizontal = window.edgePadding)
-                    .heightIn(min = HOME_CARD_HEIGHT)
-                    .focusRing(selected != null, Corners.Tile),
-            )
-        } else {
-            LazyRow(
-                state = state,
-                contentPadding = PaddingValues(horizontal = window.edgePadding),
-                horizontalArrangement = Arrangement.spacedBy(Space.Md),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                itemsIndexed(tab.cards, key = { _, card -> card.id }) { index, card ->
-                    HomeCardView(card, selected == index, onClick = { onTapCard(index) })
-                }
-            }
+    val strip = remember(tabs) {
+        tabs.map { tab ->
+            GamingHomeStripTab(tab.label, tab.cards.map { card ->
+                val download = card as? HomeCard.Download
+                GamingHomeStripCard(
+                    card.id, card.title, card.line,
+                    progress = download?.let { if (it.percent >= 0) it.percent / 100f else -1f },
+                    look = download?.look,
+                )
+            }, tab.empty)
         }
     }
+    GamingHomeStrip(strip, active, selected, state, onTab, onTapCard)
 }
-
-@Composable
-private fun HomeCardView(card: HomeCard, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Space.Xs),
-        modifier = Modifier
-            .width(HOME_CARD_WIDTH)
-            .heightIn(min = HOME_CARD_HEIGHT)
-            .focusRing(selected, Corners.Tile)
-            .background(if (selected) MenuTokens.CardFocused else MenuTokens.Card, Corners.Tile)
-            .padRow(onClick = onClick)
-            .padding(Space.Md),
-    ) {
-        val name = rememberCardTitle(card.title)
-        Text(name.text, color = MenuTokens.OnSurface, style = TypeRole.body, maxLines = 2, softWrap = name.softWrap, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.weight(1f, fill = false))
-        Text(card.line, color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        (card as? HomeCard.Download)?.let {
-            dev.droidtop.shell.gamepad.ShellProgressBar(if (it.percent >= 0) it.percent / 100f else -1f, Modifier.fillMaxWidth(), it.look)
-        }
-    }
-}
-
-internal val HOME_CARD_WIDTH: Dp = 220.dp
-internal val HOME_CARD_HEIGHT: Dp = 110.dp
