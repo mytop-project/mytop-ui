@@ -347,19 +347,7 @@ fun EsDeThemedView(
                 zIndexOf(element) <= primaryZIndex
             val elementAlpha = if (fadingAbovePrimary) 1f - systemFadeOpacity else 1f
             val elementDim = if (fadingBelowPrimary) systemFadeOpacity else 0f
-            // Translating the element back by the container's own current
-            // displacement is ES-DE rendering it with the identity matrix
-            // instead of the camera's (GamelistView.cpp:552-556): the
-            // element stays where it is on screen while the view slides
-            // past it.
-            val stationaryHold: Modifier =
-                if (stationary) {
-                    Modifier.fillMaxSize().graphicsLayer {
-                        translationY = -transition!!.displacement * size.height
-                    }
-                } else {
-                    Modifier
-                }
+            val stationaryHold = Modifier.esDeStationaryLayer(motion, transition)
             // The system-to-system slide, SystemView.cpp:1624-1637: this
             // system's whole element set is translated by its distance
             // from the camera and clipped to its own slot, so a neighbour

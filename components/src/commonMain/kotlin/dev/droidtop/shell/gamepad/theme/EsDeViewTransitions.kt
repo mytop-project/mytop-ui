@@ -18,6 +18,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.droidtop.library.theme.EsDeStationaryMode
@@ -152,6 +154,12 @@ data class EsDeTransitionContext(
 )
 
 enum class EsDeLayerMotion { MOVING, STATIONARY, HIDDEN }
+
+/** Cancels the camera displacement for a layer pinned to the window. */
+fun Modifier.esDeStationaryLayer(motion: EsDeLayerMotion, transition: EsDeTransitionContext?): Modifier =
+    if (motion == EsDeLayerMotion.STATIONARY && transition != null) {
+        fillMaxSize().graphicsLayer { translationY = -transition.displacement * size.height }
+    } else this
 
 /** Resolve how one themed layer participates in the current transition. */
 fun EsDeThemeElement.motionIn(transition: EsDeTransitionContext?): EsDeLayerMotion {
