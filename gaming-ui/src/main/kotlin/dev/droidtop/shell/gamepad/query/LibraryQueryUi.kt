@@ -84,6 +84,8 @@ import dev.droidtop.pluginhost.PluginRuntimeNeeds
 import dev.droidtop.pluginhost.PluginWebAccount
 import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.shell.gamepad.MenuPanel
+import dev.droidtop.shell.gamepad.GamingLibrarySortChoices
+import dev.droidtop.shell.gamepad.GamingSortChoice
 import dev.droidtop.shell.gamepad.MenuRow
 import dev.droidtop.shell.gamepad.MenuSectionLabel
 import dev.droidtop.shell.gamepad.MenuTokens
@@ -339,39 +341,27 @@ internal fun LibrarySortSheet(
     onQueryChange: (LibraryQuery) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var focusIndex by remember { mutableIntStateOf(scope.sorts.indexOf(query.sort).coerceAtLeast(0)) }
     ShellDialog(onDismissRequest = onDismiss) {
-        GatePadInThisDialog()
-        MenuPanel(
-            modifier = Modifier.width(dev.droidtop.shell.gamepad.LocalShellWindow.current.panelWidth(560.dp)),
-            focusLabel = "Sort by",
-            title = words(R.string.gamepad_sort_by),
-            hints = listOf(HintBinding(GamepadAction.A, "Sort"), HintBinding(GamepadAction.B, "Close")),
-            onPad = { press ->
-                when (press.action) {
-                    GamepadAction.UP, GamepadAction.DOWN -> focusIndex = menuMove(focusIndex, scope.sorts.size, press)
-                    GamepadAction.A -> {
-                        scope.sorts.getOrNull(focusIndex)?.let { onQueryChange(query.withSort(it)) }
-                        onDismiss()
-                    }
-                    GamepadAction.B, GamepadAction.Y, GamepadAction.SELECT -> onDismiss()
-                    else -> Unit
-                }
-                true
-            },
-        ) {
-            scope.sorts.forEachIndexed { index, key ->
-                val active = key == query.sort
-                MenuRow(
-                    title = scope.sortLabel(key),
-                    value = if (active) "✓ ${key.orderLabel(query.reversed)}" else key.naturalOrder,
-                    selected = index == focusIndex,
-                    onClick = {
-                        onQueryChange(query.withSort(key))
-                        onDismiss()
-                    },
+        GamingLibrarySortChoices(
+            choices = scope.sorts.map { key ->
+                GamingSortChoice(
+                    scope.sortLabel(key),
+                    if (key == query.sort) key.orderLabel(query.reversed) else key.naturalOrder,
                 )
-            }
+            },
+            current = scope.sorts.indexOf(query.sort),
+            onChoose = { onQueryChange(query.withSort(scope.sorts[it])) },
+            onDismiss = onDismiss,
+            onMove = ::moveCue,
+        ) { onPad, content ->
+            MenuPanel(
+                modifier = Modifier.width(dev.droidtop.shell.gamepad.LocalShellWindow.current.panelWidth(560.dp)),
+                focusLabel = "Sort by",
+                title = words(R.string.gamepad_sort_by),
+                hints = listOf(HintBinding(GamepadAction.A, "Sort"), HintBinding(GamepadAction.B, "Close")),
+                onPad = onPad,
+                content = content,
+            )
         }
     }
 }
