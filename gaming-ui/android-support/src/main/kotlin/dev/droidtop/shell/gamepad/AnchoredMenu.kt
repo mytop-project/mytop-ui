@@ -1,8 +1,6 @@
 package dev.droidtop.shell.gamepad
 
 import android.view.View
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -14,16 +12,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import dev.droidtop.shell.gamepad.input.HideSystemBarsInThisDialog
@@ -100,53 +94,28 @@ fun AnchoredMenu(
     ShellDialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         HideSystemBarsInThisDialog()
         val view = LocalView.current
-        val density = LocalDensity.current
-        val marginPx = with(density) { window.edgePadding.roundToPx() }
-        val gapPx = with(density) { GamingAnchoredMenuSize.gap.roundToPx() }
         // About eight rows: the title, eight one-line rows at the press target with the spacing between them, and the
         // panel's own padding. A longer menu scrolls (MenuPanel).
         val maxHeight = GamingAnchoredMenuSize.maxHeight(window.pressTarget, MenuTokens.RowSpacing)
         // Where this dialog's content starts on the screen, so the anchor can be read in its own pixels.
         var origin by remember { mutableStateOf(IntOffset.Zero) }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { origin = screenBounds(it, view).let { b -> IntOffset(b.left, b.top) } },
+        GamingAnchoredMenuLayout(
+            anchor = AnchorRect(at.left - origin.x, at.top - origin.y, at.right - origin.x, at.bottom - origin.y),
+            onDismiss = onDismiss,
+            modifier = Modifier.onGloballyPositioned {
+                origin = screenBounds(it, view).let { b -> IntOffset(b.left, b.top) }
+            },
         ) {
-            // Keep the outside-tap target out of screen-reader navigation.
-            Box(Modifier.fillMaxSize().clearAndSetSemantics {}.padRow(silent = true) { onDismiss() })
-            Layout(
-                modifier = Modifier.fillMaxSize(),
-                content = {
-                    // One child to place, whatever the panel is made of.
-                    Box {
-                        ActionSheetBody(
-                            title = title,
-                            rows = rows,
-                            onDismiss = onDismiss,
-                            subtitle = subtitle,
-                            onBack = onBack,
-                            focus = focus,
-                            focusLabel = focusLabel,
-                            modifier = Modifier.width(window.panelWidth(width)).heightIn(max = maxHeight),
-                        )
-                    }
-                },
-            ) { measurables, constraints ->
-                val panel = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
-                val local = AnchorRect(at.left - origin.x, at.top - origin.y, at.right - origin.x, at.bottom - origin.y)
-                val position = anchoredMenuPosition(
-                    anchor = local,
-                    panelWidth = panel.width,
-                    panelHeight = panel.height,
-                    windowWidth = constraints.maxWidth,
-                    windowHeight = constraints.maxHeight,
-                    margin = marginPx,
-                    gap = gapPx,
-                    rtl = layoutDirection == LayoutDirection.Rtl,
-                )
-                layout(constraints.maxWidth, constraints.maxHeight) { panel.place(position) }
-            }
+            ActionSheetBody(
+                title = title,
+                rows = rows,
+                onDismiss = onDismiss,
+                subtitle = subtitle,
+                onBack = onBack,
+                focus = focus,
+                focusLabel = focusLabel,
+                modifier = Modifier.width(window.panelWidth(width)).heightIn(max = maxHeight),
+            )
         }
     }
 }
