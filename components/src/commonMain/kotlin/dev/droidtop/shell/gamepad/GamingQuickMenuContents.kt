@@ -22,6 +22,52 @@ import androidx.compose.ui.unit.Dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.onPad
 
+data class GamingQuickMenuSections(
+    val sections: List<QuickSection>,
+    val preferred: QuickSection,
+    val unread: Set<QuickSection> = emptySet(),
+)
+
+/** The Quick Menu shell. Hosts supply the visible sections, their content, and the panel window. */
+@Composable
+fun GamingQuickMenu(
+    window: ShellWindow,
+    onDismiss: () -> Unit,
+    openMainMenu: () -> Unit,
+    startSection: QuickSection?,
+    dialog: @Composable (() -> Unit, @Composable () -> Unit) -> Unit,
+    sectionState: @Composable () -> GamingQuickMenuSections,
+    footer: (@Composable (close: () -> Unit) -> Unit)? = null,
+    onPanelOpened: () -> Unit = {},
+    onPanelClosed: () -> Unit = {},
+    onStep: (Boolean) -> Unit = {},
+    onShortcutHandled: () -> Unit = {},
+    capturePanelFocus: Boolean = false,
+    useHostHintLabels: Boolean = false,
+    content: @Composable ColumnScope.(section: QuickSection, close: () -> Unit) -> Unit,
+) {
+    GamingQuickMenuFrame(window, onDismiss, dialog, footer, onPanelOpened, onPanelClosed) { width, close ->
+        val state = sectionState()
+        GamingQuickMenuContents(
+            window = window,
+            panelWidth = width,
+            sections = state.sections,
+            preferredSection = state.preferred,
+            close = close,
+            openMainMenu = openMainMenu,
+            startSection = startSection,
+            unread = state.unread,
+            onStep = onStep,
+            onShortcutHandled = onShortcutHandled,
+            onBack = close.takeIf { capturePanelFocus },
+            capturePanelFocus = capturePanelFocus,
+            useHostHintLabels = useHostHintLabels,
+        ) { section ->
+            content(section, close)
+        }
+    }
+}
+
 /** Owns the Quick Menu rail, section state, and shortcuts while the host panel is open. */
 @Composable
 fun GamingQuickMenuContents(

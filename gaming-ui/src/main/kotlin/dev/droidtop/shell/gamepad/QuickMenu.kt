@@ -143,101 +143,93 @@ internal fun QuickMenu(
     val window = currentShellWindow()
     // The shared side-panel frame (SidePanel.kt): a right-edge panel, or a bottom sheet on a screen held upright.
     // Its close slides the panel out first, so every way out here (B, R2, the hint row, the scrim) goes through it.
-    GamingQuickMenuFrame(
+    GamingQuickMenu(
         window = window,
         onDismiss = onDismiss,
+        openMainMenu = onOpenLeftMenu,
+        startSection = startSection,
         dialog = { close, panel -> AndroidSidePanelDialog(close, panel) },
         onPanelOpened = { EsDeNavigationSounds.play(UiSound.PANEL_OPEN) },
         onPanelClosed = { EsDeNavigationSounds.play(UiSound.PANEL_CLOSE) },
-    ) { sheetWidth, close ->
-        val context = androidx.compose.ui.platform.LocalContext.current
-        // The Plugins section is the one way to plugins (mytop-project/tracker#644): it shows whenever a plugin is installed or
-        // plugins can be managed from here, never only when one has a panel. Read off the main thread.
-        val canManagePlugins = placeAvailable(PLACE_PLUGINS_SCREEN_ID)
-        val hasPlugins by androidx.compose.runtime.produceState(canManagePlugins) {
-            value = canManagePlugins || kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                dev.droidtop.pluginhost.PluginStore.installed(context).isNotEmpty()
+        onStep = { changed -> EsDeNavigationSounds.play(if (changed) UiSound.TAB else UiSound.BUMP) },
+        sectionState = {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            // The Plugins section is the one way to plugins (mytop-project/tracker#644): it shows whenever a plugin is installed or
+            // plugins can be managed from here, never only when one has a panel. Read off the main thread.
+            val canManagePlugins = placeAvailable(PLACE_PLUGINS_SCREEN_ID)
+            val hasPlugins by androidx.compose.runtime.produceState(canManagePlugins) {
+                value = canManagePlugins || kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    dev.droidtop.pluginhost.PluginStore.installed(context).isNotEmpty()
+                }
             }
-        }
-        val granted = remember { NotificationsStore.isGranted(context) }
-        // The sections Kid and Kiosk allow come from ControlAccess, like the companion's tabs.
-        val uiMode by dev.droidtop.library.settings.UiModeRefresh.mode.collectAsState()
-        // The person's order for the rail (Settings > Shell > Quick Menu order), read once off the main thread.
-        LaunchedEffect(Unit) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                dev.droidtop.library.settings.QuickMenuOrder.load(context.applicationContext)
+            val granted = remember { NotificationsStore.isGranted(context) }
+            // The sections Kid and Kiosk allow come from ControlAccess, like the companion's tabs.
+            val uiMode by dev.droidtop.library.settings.UiModeRefresh.mode.collectAsState()
+            // The person's order for the rail (Settings > Shell > Quick Menu order), read once off the main thread.
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    dev.droidtop.library.settings.QuickMenuOrder.load(context.applicationContext)
+                }
             }
-        }
-        val order by dev.droidtop.library.settings.QuickMenuOrder.order.collectAsState()
-        val hasSocial = placeAvailable(PLACE_SOCIAL_SCREEN_ID)
-        val sections = remember(hasPlugins, hasSocial, uiMode, order) {
-            QuickTiles.visibleSections(hasPlugins, hasSocial, uiMode, order)
-        }
-        // What is waiting, for the rail's dots: read while the sheet is open, never polled.
-        val notifications by NotificationsStore.items.collectAsState()
-        val recentUnread by dev.droidtop.library.settings.Notices.unread.collectAsState()
-        val jobs by PluginJobsCenter.entries().collectAsState()
-        val unreadMessages by androidx.compose.runtime.produceState(dev.droidtop.library.social.SocialHub.unread()) {
-            dev.droidtop.library.social.SocialHub.changes().collect { value = dev.droidtop.library.social.SocialHub.unread() }
-        }
-        val dots = buildSet {
-            if (unreadMessages > 0) add(QuickSection.SOCIAL)
-            if (granted && notifications.isNotEmpty()) add(QuickSection.NOTIFICATIONS)
-            if (recentUnread > 0) add(QuickSection.NOTIFICATIONS)
-            if (JobsSummary.runningCount(jobs) > 0) add(QuickSection.DOWNLOADS)
-        }
+            val order by dev.droidtop.library.settings.QuickMenuOrder.order.collectAsState()
+            val hasSocial = placeAvailable(PLACE_SOCIAL_SCREEN_ID)
+            val sections = remember(hasPlugins, hasSocial, uiMode, order) {
+                QuickTiles.visibleSections(hasPlugins, hasSocial, uiMode, order)
+            }
+            // What is waiting, for the rail's dots: read while the sheet is open, never polled.
+            val notifications by NotificationsStore.items.collectAsState()
+            val recentUnread by dev.droidtop.library.settings.Notices.unread.collectAsState()
+            val jobs by PluginJobsCenter.entries().collectAsState()
+            val unreadMessages by androidx.compose.runtime.produceState(dev.droidtop.library.social.SocialHub.unread()) {
+                dev.droidtop.library.social.SocialHub.changes().collect { value = dev.droidtop.library.social.SocialHub.unread() }
+            }
+            val dots = buildSet {
+                if (unreadMessages > 0) add(QuickSection.SOCIAL)
+                if (granted && notifications.isNotEmpty()) add(QuickSection.NOTIFICATIONS)
+                if (recentUnread > 0) add(QuickSection.NOTIFICATIONS)
+                if (JobsSummary.runningCount(jobs) > 0) add(QuickSection.DOWNLOADS)
+            }
 
-        GamingQuickMenuContents(
-            window = window,
-            panelWidth = sheetWidth,
-            sections = sections,
-            preferredSection = QuickTiles.initialSection,
-            close = close,
-            openMainMenu = onOpenLeftMenu,
-            startSection = startSection,
-            unread = dots,
-            onStep = { changed ->
-                EsDeNavigationSounds.play(if (changed) UiSound.TAB else UiSound.BUMP)
-            },
-        ) { section ->
-            when (section) {
-                QuickSection.SOCIAL, QuickSection.DOWNLOADS, QuickSection.PLUGINS, QuickSection.PROFILE -> {
-                    // A catalog page names its presses to the shell's footer (declaresHints), which the sheet covers:
-                    // Social, Downloads, Plugins and Profile had no hint row at all (UI review, mytop-project/tracker#954
-                    // item 10). Here the page declares to the sheet's own, drawn under it like every other section's.
-                    val paneHints = remember(section) { dev.droidtop.shell.gamepad.input.FocusedHints() }
-                    CompositionLocalProvider(
-                        LocalSheetNamesPage provides true,
-                        dev.droidtop.shell.gamepad.input.LocalFocusedHints provides paneHints,
-                    ) {
-                        Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.weight(1f)) {
-                                when (section) {
-                                    QuickSection.SOCIAL -> PlaceCatalogView(PLACE_SOCIAL_SCREEN_ID, onBack = close)
-                                    QuickSection.DOWNLOADS -> DownloadsSection(close)
-                                    // The person's own name and picture (mytop-project/tracker#586), a page of the sheet.
-                                    QuickSection.PROFILE -> CatalogNavigator(
-                                        root = remember { dev.droidtop.library.profile.ProfileStore.screen() },
-                                        onExit = close,
-                                    )
-                                    else -> PluginsTab(runningEntry, placeAvailable, close)
-                                }
+            GamingQuickMenuSections(sections, QuickTiles.initialSection, dots)
+        },
+    ) { section, close ->
+        when (section) {
+            QuickSection.SOCIAL, QuickSection.DOWNLOADS, QuickSection.PLUGINS, QuickSection.PROFILE -> {
+                // A catalog page names its presses to the shell's footer (declaresHints), which the sheet covers:
+                // Social, Downloads, Plugins and Profile had no hint row at all (UI review, mytop-project/tracker#954
+                // item 10). Here the page declares to the sheet's own, drawn under it like every other section's.
+                val paneHints = remember(section) { dev.droidtop.shell.gamepad.input.FocusedHints() }
+                CompositionLocalProvider(
+                    LocalSheetNamesPage provides true,
+                    dev.droidtop.shell.gamepad.input.LocalFocusedHints provides paneHints,
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f)) {
+                            when (section) {
+                                QuickSection.SOCIAL -> PlaceCatalogView(PLACE_SOCIAL_SCREEN_ID, onBack = close)
+                                QuickSection.DOWNLOADS -> DownloadsSection(close)
+                                // The person's own name and picture (mytop-project/tracker#586), a page of the sheet.
+                                QuickSection.PROFILE -> CatalogNavigator(
+                                    root = remember { dev.droidtop.library.profile.ProfileStore.screen() },
+                                    onExit = close,
+                                )
+                                else -> PluginsTab(runningEntry, placeAvailable, close)
                             }
-                            paneHints.bindings?.let { bindings ->
-                                HintRow(bindings = bindings, background = Color.Transparent, modifier = Modifier.padding(top = 8.dp))
-                            }
+                        }
+                        paneHints.bindings?.let { bindings ->
+                            HintRow(bindings = bindings, background = Color.Transparent, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                 }
-                else -> Box(Modifier.padding(horizontal = 16.dp)) {
-                    when (section) {
-                        QuickSection.APPS -> AppsTab(close)
-                        QuickSection.NOTIFICATIONS -> NotificationsTab(close)
-                        QuickSection.CONNECTIONS, QuickSection.SYSTEM, QuickSection.AUDIO, QuickSection.DISPLAY ->
-                            QuickSettingsPanel(section, openPlace, close, onSearch)
-                        QuickSection.PERFORMANCE -> PerformanceSection(close)
-                        else -> Unit
-                    }
+            }
+            else -> Box(Modifier.padding(horizontal = 16.dp)) {
+                when (section) {
+                    QuickSection.APPS -> AppsTab(close)
+                    QuickSection.NOTIFICATIONS -> NotificationsTab(close)
+                    QuickSection.CONNECTIONS, QuickSection.SYSTEM, QuickSection.AUDIO, QuickSection.DISPLAY ->
+                        QuickSettingsPanel(section, openPlace, close, onSearch)
+                    QuickSection.PERFORMANCE -> PerformanceSection(close)
+                    else -> Unit
                 }
             }
         }
