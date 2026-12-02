@@ -1,8 +1,8 @@
 package dev.droidtop.shell.gamepad.theme
 
 import androidx.compose.ui.unit.dp
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /**
  * A theme's `fontSize` is a fraction of the screen's SHORT axis on a
