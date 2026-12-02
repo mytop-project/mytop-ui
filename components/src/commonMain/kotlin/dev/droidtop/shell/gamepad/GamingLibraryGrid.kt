@@ -3,6 +3,8 @@ package dev.droidtop.shell.gamepad.pc
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -104,3 +106,41 @@ fun gamingLibraryDisplayOptions(
         onCardSize(cardSize.next())
     },
 )
+
+/** Controls for the unthemed library grid, with the host managing data and saves. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GamingLibraryControls(
+    filterCount: Int,
+    sortLabel: String,
+    displayOptions: List<GamingLibraryDisplayOption>,
+    displayOptionsEnabled: Boolean,
+    refreshLabel: String,
+    refreshing: Boolean,
+    onFilter: () -> Unit,
+    onSort: () -> Unit,
+    onRefresh: () -> Unit,
+    filterModifier: Modifier = Modifier,
+    sortModifier: Modifier = Modifier,
+    extra: @Composable () -> Unit = {},
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+        ShellChip(
+            if (filterCount == 0) "Filter" else "Filter · $filterCount",
+            on = filterCount > 0,
+            modifier = filterModifier,
+            onClick = onFilter,
+        )
+        ShellChip("Sort by $sortLabel", modifier = sortModifier, onClick = onSort)
+        for (option in displayOptions) {
+            ShellChip(
+                label = option.value?.let { "${option.label} · $it" } ?: option.label,
+                on = option.checked == true,
+                enabled = displayOptionsEnabled,
+                onClick = option.onSelect,
+            )
+        }
+        ShellChip(refreshLabel, enabled = !refreshing, onClick = onRefresh)
+        extra()
+    }
+}
