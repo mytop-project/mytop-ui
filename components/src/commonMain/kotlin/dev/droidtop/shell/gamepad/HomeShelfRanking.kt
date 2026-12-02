@@ -5,6 +5,14 @@ const val SHELF_RECENT_GAMES = "recent-games"
 const val SHELF_MOST_PLAYED = "most-played"
 const val MOST_PLAYED_MIN = 2
 
+data class GamingHomeShelf<Entry>(val id: String, val title: String, val games: List<Entry>, val total: Int)
+
+fun <Entry> recentGamesShelf(games: List<Entry>, title: String = "Recent games"): GamingHomeShelf<Entry>? =
+    games.takeIf { it.isNotEmpty() }?.let { GamingHomeShelf(SHELF_RECENT_GAMES, title, it.take(SHELF_LIMIT), it.size) }
+
+fun <Entry> mostPlayedHomeShelf(games: List<Entry>): GamingHomeShelf<Entry>? =
+    games.takeIf { it.size >= 2 }?.let { GamingHomeShelf(SHELF_MOST_PLAYED, "Most played", it.take(SHELF_LIMIT), it.size) }
+
 /** Home prefers games already played, then falls back to the most recently added games. */
 fun <Entry> rankRecentGames(
     listed: List<Entry>,

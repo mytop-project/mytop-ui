@@ -75,9 +75,7 @@ internal fun homeShelves(
         addedAt = { entry -> entry.addedEpochMs().takeIf { it > 0L && isRecentlyAdded(entry) } },
     )
     return listOfNotNull(
-        recent.takeIf { it.isNotEmpty() }?.let {
-            PcShelf(SHELF_RECENT_GAMES, words(R.string.gamepad_recent_games), it.take(SHELF_LIMIT), it.size)
-        },
+        recentGamesShelf(recent, words(R.string.gamepad_recent_games))?.toPcShelf(),
         mostPlayedShelf(games + others, options),
     )
 }
@@ -92,9 +90,10 @@ internal fun mostPlayedShelf(all: List<LibraryEntry>, options: OwnershipOptions 
         all.filter { listExclusion(it, ListPlace.ACTIVITY, options) == null },
         LibraryEntry::title, LibraryEntry::lastPlayedEpochMs, { it.playCount.toLong() },
     )
-    if (played.size < 2) return null
-    return PcShelf(SHELF_MOST_PLAYED, "Most played", played.take(SHELF_LIMIT), played.size)
+    return mostPlayedHomeShelf(played)?.toPcShelf()
 }
+
+private fun GamingHomeShelf<LibraryEntry>.toPcShelf(): PcShelf = PcShelf(id, title, games, total)
 
 /**
  * "Recommended for you": [recommended] titles (droidtop's own recommender, best first) matched to the library's
