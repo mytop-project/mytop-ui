@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEvent
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.LocalGamingPadAction
 
 /** Owns the shell-wide focus ring and restores a controller focus target when a screen loses it. */
 @Composable
@@ -28,6 +30,7 @@ data class GamingModeWindow(
     val focusRecoverySignal: Int = 0,
     val recoveryEnabled: Boolean = true,
     val hintLabels: ((GamepadAction) -> String)? = null,
+    val keyAction: ((KeyEvent) -> GamepadAction?)? = null,
 )
 
 /** Hosts Gaming Mode inside the platform's theme and window adapters. */
@@ -39,12 +42,14 @@ fun GamingMode(
 ) {
     theme {
         val state = window()
-        GamingShellRoot(
-            state.geometry,
-            state.focusRecoverySignal,
-            state.recoveryEnabled,
-            state.hintLabels,
-            content,
-        )
+        CompositionLocalProvider(LocalGamingPadAction provides (state.keyAction ?: LocalGamingPadAction.current)) {
+            GamingShellRoot(
+                state.geometry,
+                state.focusRecoverySignal,
+                state.recoveryEnabled,
+                state.hintLabels,
+                content,
+            )
+        }
     }
 }
