@@ -48,6 +48,14 @@ class PadCadence(private val tiers: List<Pair<Long, Long>>) {
 class PadEdges(private val cadence: PadCadence) {
     private val lastStep = HashMap<Long, Long>()
     private val downAt = HashMap<Long, Long>()
+    private var windowGeneration = 0
+
+    internal fun updateWindowGeneration(generation: Int) {
+        if (windowGeneration == generation) return
+        windowGeneration = generation
+        lastStep.clear()
+        downAt.clear()
+    }
 
     fun down(
         keyCode: Int,
@@ -144,6 +152,13 @@ private fun defaultPadAction(event: KeyEvent): GamepadAction? =
 /** Host key translation used by all shared surfaces in this Gaming Mode window. */
 val LocalGamingPadAction = staticCompositionLocalOf<(KeyEvent) -> GamepadAction?> { ::defaultPadAction }
 
+/** A release can be delivered to a different window than its press. */
+internal class PadWindowGeneration {
+    var value: Int = 0
+}
+
+internal val LocalPadWindowGeneration = staticCompositionLocalOf<PadWindowGeneration?> { null }
+
 /**
  * How a screen takes the pad: [handler] gets every [PadPress] that reaches this node and answers whether it used it
  * (docs/SPEC.md 6e). The edges, the repeats and who owns a release are [PadEdges]'s, not the screen's. [preview] for the
@@ -158,11 +173,12 @@ fun Modifier.onPad(
     val edges = remember(cadence) { PadEdges(cadence) }
     val current by rememberUpdatedState(handler)
     val currentMap by rememberUpdatedState(mapAction ?: LocalGamingPadAction.current)
-    if (preview) {
-        onPreviewKeyEvent { event -> edges.dispatch(event, preview = true, mapAction = currentMap) { current(it) } }
-    } else {
-        onKeyEvent { event -> edges.dispatch(event, preview = false, mapAction = currentMap) { current(it) } }
+    val windowGeneration = LocalPadWindowGeneration.current
+    val dispatch: (KeyEvent) -> Boolean = { event ->
+        edges.updateWindowGeneration(windowGeneration?.value ?: 0)
+        edges.dispatch(event, preview, currentMap) { current(it) }
     }
+    if (preview) onPreviewKeyEvent(dispatch) else onKeyEvent(dispatch)
 }
 
 /**
