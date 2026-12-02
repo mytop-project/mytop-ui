@@ -46,14 +46,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asAndroidColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -85,7 +81,6 @@ import dev.droidtop.library.theme.EsDeAnimationDirection
 import dev.droidtop.library.theme.esDeAnimationFrame
 import dev.droidtop.library.theme.esDeAnimationPacingMs
 import dev.droidtop.library.theme.esDeGameOverrideImage
-import dev.droidtop.library.theme.esDeTilePhaseOffset
 import dev.droidtop.library.theme.esDeLetterCase
 import dev.droidtop.library.theme.applyTo
 import dev.droidtop.library.theme.EsDeThemeElement
@@ -720,47 +715,7 @@ private fun EsDeThemedImage(element: EsDeThemeElement, viewWidth: Dp, viewHeight
         nearest = esDeFilterQuality(element) == FilterQuality.None,
     )
     if (tilePixels != null) {
-        val brush = remember(tilePixels) {
-            ShaderBrush(ImageShader(tilePixels, TileMode.Repeated, TileMode.Repeated))
-        }
-        // The tile is already at its requested size, so the fill is
-        // drawn one to one.
-        val scaleX = 1f
-        val scaleY = 1f
-        // Real `tileHorizontalAlignment`/`tileVerticalAlignment`
-        // (ImageComponent.cpp:684-718): exactly two literals each,
-        // anything else warned about and treated as the default.
-        val tileAlignRight = element.strOrNull("tileHorizontalAlignment") == "right"
-        val tileAlignBottom = element.strOrNull("tileVerticalAlignment") == "bottom"
-        Box(
-            modifier = placement.drawBehind {
-                // The shader repeats at the bitmap's own pixel size, so
-                // the whole tiled fill is drawn scaled by the requested
-                // tile size over the un-scaled box -- equivalent to
-                // repeating at the tile size itself.
-                scale(scaleX = scaleX, scaleY = scaleY, pivot = Offset.Zero) {
-                    // Widths in the SHADER's own coordinates: the
-                    // scale above is what turns one bitmap pixel into
-                    // one tileSize pixel, so the phase shift is
-                    // computed in bitmap pixels too.
-                    val boxW = size.width / scaleX
-                    val boxH = size.height / scaleY
-                    val phaseX =
-                        esDeTilePhaseOffset(boxW, tilePixels.width.toFloat(), tileAlignRight)
-                    val phaseY =
-                        esDeTilePhaseOffset(boxH, tilePixels.height.toFloat(), tileAlignBottom)
-                    // The rect grows by exactly what the shift moved
-                    // it back by, so the box stays fully covered.
-                    drawRect(
-                        brush = brush,
-                        topLeft = Offset(phaseX, phaseY),
-                        size = Size(boxW - phaseX, boxH - phaseY),
-                        alpha = opacity,
-                        colorFilter = imageColorFilter,
-                    )
-                }
-            },
-        )
+        EsDeTiledImage(element, tilePixels, placement, opacity, imageColorFilter)
         return
     }
 
@@ -911,48 +866,6 @@ internal fun esDeTileSampleSize(sourceWidth: Int, sourceHeight: Int, tileWidth: 
     var sample = 1
     while (sourceWidth / (sample * 2) >= tileWidth && sourceHeight / (sample * 2) >= tileHeight) sample *= 2
     return sample
-}
-
-/**
- * Real ES-DE tile sizing, transcribed from ImageComponent.cpp:653-673
- * (the theme parse) and ImageComponent.cpp:838-850 (the fallbacks):
- *
- *  - `tileSize` is a fraction of the PARENT's size
- *    (ImageComponent.cpp:525-527 -- for a top-level themed element that
- *    parent is the view itself), which is why this takes it already
- *    resolved to pixels.
- *  - A `tileSize` of exactly 0 0 is rejected outright and turns tiling
- *    off (ImageComponent.cpp:657-663), which is what null means here.
- *  - No `tileSize` at all means the texture's own intrinsic size
- *    (ImageComponent.cpp:838-842).
- *  - Exactly one zero component is derived from the other via the
- *    source's real aspect ratio (ImageComponent.cpp:845-850).
- *
- * `tileHorizontalAlignment`/`tileVerticalAlignment`
- * (ImageComponent.cpp:684-718) are applied separately, as a phase shift
- * of the repeating pattern -- see [dev.droidtop.library.theme.esDeTilePhaseOffset].
- */
-internal fun esDeTileSize(
-    declaredWidthPx: Float?,
-    declaredHeightPx: Float?,
-    sourceWidthPx: Float,
-    sourceHeightPx: Float,
-): kotlin.Pair<Float, Float>? {
-    if (sourceWidthPx <= 0f || sourceHeightPx <= 0f) return null
-    if (declaredWidthPx == 0f && declaredHeightPx == 0f) return null
-    var width = declaredWidthPx ?: 0f
-    var height = declaredHeightPx ?: 0f
-    val ratio = sourceWidthPx / sourceHeightPx
-    if (width == 0f && height == 0f) {
-        width = sourceWidthPx
-        height = sourceHeightPx
-    } else if (width == 0f) {
-        width = kotlin.math.round(height * ratio)
-    } else if (height == 0f) {
-        height = kotlin.math.round(width / ratio)
-    }
-    if (width <= 0f || height <= 0f) return null
-    return width to height
 }
 
 /**
