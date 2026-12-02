@@ -69,15 +69,16 @@ class GamingPageTabsState internal constructor(val scrollState: LazyListState) {
 
     val selected: PageTab get() = PageTab.entries[index]
 
-    fun select(requested: Int, pageState: LazyListState? = null): Boolean {
+    fun select(
+        requested: Int,
+        pageState: LazyListState? = null,
+        positions: GamingPagePositions = DefaultGamingPagePositions,
+    ): Boolean {
         val next = pageTabIndex(requested)
         if (next == index) return false
         // When focus is managed by Compose, reset a scrolled tab body before the old row keys disappear.
-        if (pageState != null) {
-            val header = pageState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == DETAIL_TABS_KEY }
-            if (header != null && pageState.firstVisibleItemIndex > header.index) {
-                pageState.requestScrollToItem(header.index)
-            }
+        if (pageState != null && pageState.firstVisibleItemIndex > positions.tabs) {
+            pageState.requestScrollToItem(positions.tabs)
         }
         index = next
         return true

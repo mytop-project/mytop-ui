@@ -105,13 +105,13 @@ fun <Mark> GamingGamePageFrame(
     LaunchedEffect(zone, row, tab, current.size) {
         when (zone) {
             // The top of the page: the hero and the play row in full.
-            PageZone.ACTIONS -> listState.keepInView(PAGE_ITEM_HERO, animate = !heldStep)
-            PageZone.TABS -> listState.keepInView(PAGE_ITEM_TABS, animate = !heldStep)
+            PageZone.ACTIONS -> listState.keepInView(DefaultGamingPagePositions.hero, animate = !heldStep)
+            PageZone.TABS -> listState.keepInView(DefaultGamingPagePositions.tabs, animate = !heldStep)
             PageZone.CONTENT -> if (current.isNotEmpty()) {
                 listState.keepInView(
-                    PAGE_ITEM_FIRST_ROW + row.coerceIn(0, current.lastIndex),
+                    DefaultGamingPagePositions.firstRow + row.coerceIn(0, current.lastIndex),
                     animate = !heldStep,
-                    under = PAGE_ITEM_TABS,
+                    under = DefaultGamingPagePositions.tabs,
                 )
             }
         }
@@ -356,11 +356,6 @@ fun <Mark> GamingGamePageFrame(
         )
     }
 }
-
-/** The page's one list: the hero, the action band, the sticky tab strip, then the tab's rows. */
-const val PAGE_ITEM_HERO = 0
-const val PAGE_ITEM_TABS = 2
-const val PAGE_ITEM_FIRST_ROW = 3
 
 /** One fact on the page: a row title, what it says, and what A does on it when it does anything. */
 data class GamingPageFact<out Mark>(

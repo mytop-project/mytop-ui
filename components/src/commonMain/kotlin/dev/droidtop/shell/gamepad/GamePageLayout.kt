@@ -29,7 +29,20 @@ fun GamingPageList(
     )
 }
 
-const val GAMING_PAGE_ACTIONS_KEY = "band"
+private const val GAMING_PAGE_ACTIONS_KEY = "band"
+
+/** Item positions shared by the page list and its focus and scroll handlers. */
+class GamingPagePositions(
+    hasLeadingControl: Boolean = false,
+    hasActionStatus: Boolean = false,
+) {
+    val hero = if (hasLeadingControl) 1 else 0
+    val actions = hero + 1
+    val tabs = actions + if (hasActionStatus) 2 else 1
+    val firstRow = tabs + 1
+}
+
+internal val DefaultGamingPagePositions = GamingPagePositions()
 
 /** Keep the artwork and controls in independently scrollable items above the sticky tabs. */
 fun LazyListScope.gamingPageHeader(
@@ -42,7 +55,7 @@ fun LazyListScope.gamingPageHeader(
 }
 
 /** The shared order of the artwork, controls, optional host status and sticky tabs. */
-fun LazyListScope.gamingPageChrome(
+private fun LazyListScope.gamingPageChrome(
     pageState: LazyListState,
     tabState: LazyListState,
     tabs: List<PageTab>,
@@ -56,10 +69,10 @@ fun LazyListScope.gamingPageChrome(
     previousLabel: String = "L1",
     nextLabel: String = "R1",
     useComposeFocus: Boolean = false,
-    afterActions: LazyListScope.() -> Unit = {},
+    actionStatus: (@Composable () -> Unit)? = null,
 ) {
     gamingPageHeader(hero, controlsModifier, actions)
-    afterActions()
+    if (actionStatus != null) item(key = "game-action-status") { actionStatus() }
     gamingPageTabs(
         pageState, tabState, tabs, tab, cursorOnTabs, shoulderGlyphs, onSelectTab,
         controlsModifier, previousLabel, nextLabel, useComposeFocus,
@@ -83,12 +96,12 @@ fun GamingGamePageLayout(
     nextLabel: String = "R1",
     useComposeFocus: Boolean = false,
     ready: Boolean = true,
-    beforeHeader: LazyListScope.() -> Unit = {},
-    afterActions: LazyListScope.() -> Unit = {},
+    leadingControl: (@Composable () -> Unit)? = null,
+    actionStatus: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     GamingPageList(pageState, modifier, arrangement) {
-        beforeHeader()
+        if (leadingControl != null) item(key = "game-leading-control") { leadingControl() }
         if (ready) {
             gamingPageChrome(
                 pageState = pageState,
@@ -104,7 +117,7 @@ fun GamingGamePageLayout(
                 previousLabel = previousLabel,
                 nextLabel = nextLabel,
                 useComposeFocus = useComposeFocus,
-                afterActions = afterActions,
+                actionStatus = actionStatus,
             )
         }
         content()
