@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -161,22 +160,13 @@ internal fun AppsTab(onDismiss: () -> Unit) {
         if (snapshot?.note != null && apps.isNotEmpty()) {
             Text(stringResource(R.string.limited_list), color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall)
         }
-        // The running-app list brings the selected control into view.
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(androidx.compose.foundation.rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        GamingRunningAppsPane(
+            empty = apps.isEmpty(),
+            modifier = Modifier.weight(1f),
+            loadingLabel = if (snapshot == null) stringResource(R.string.reading) else null,
+            // A limited app list can only report that none were seen.
+            emptyLabel = if (snapshot?.note != null) "Nothing seen (limited list)" else "Nothing running",
         ) {
-            if (snapshot == null) {
-                Text(stringResource(R.string.reading), color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodyMedium)
-            } else if (apps.isEmpty()) {
-                // A list the system only partly gave us cannot promise nothing is running (mytop-project/tracker#367).
-                Text(
-                    if (snapshot?.note != null) "Nothing seen (limited list)" else "Nothing running",
-                    color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodyMedium,
-                )
-            }
             SharedRunningAppsList(
                 apps = apps,
                 displays = displays,

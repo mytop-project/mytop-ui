@@ -2,8 +2,12 @@ package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +28,27 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.onPad
+
+/** Scrollable Quick Menu pane for running apps and games. */
+@Composable
+fun GamingRunningAppsPane(
+    empty: Boolean,
+    modifier: Modifier = Modifier,
+    loadingLabel: String? = null,
+    emptyLabel: String = "Nothing running",
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(MenuTokens.RowSpacing),
+    ) {
+        val status = loadingLabel ?: emptyLabel.takeIf { empty }
+        if (status != null) {
+            Text(status, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodyMedium)
+        }
+        content()
+    }
+}
 
 /** The running-app row, with host-specific artwork and actions. */
 @Composable
