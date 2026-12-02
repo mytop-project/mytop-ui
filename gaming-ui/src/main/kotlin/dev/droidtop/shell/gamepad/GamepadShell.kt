@@ -406,8 +406,7 @@ internal fun GamepadShellBody(
     // ES-DE has one; without it the shell simply freezes mid-frame for
     // the several seconds a cold emulator start takes, which reads as a
     // hang rather than as work).
-    var launching by remember { mutableStateOf<LibraryEntry?>(null) }
-    var launchingVia by remember { mutableStateOf<String?>(null) }
+    var launching by remember { mutableStateOf<AndroidLaunchFeedback?>(null) }
     var launchAttempt by remember { mutableIntStateOf(0) }
     var dispatchingLaunch by remember { mutableStateOf(false) }
     val idleTimer = remember { GamingIdleTimer() }
@@ -653,8 +652,10 @@ internal fun GamepadShellBody(
         if (dispatchingLaunch || launching != null) return@dispatch
         dispatchingLaunch = true
         val attempt = ++launchAttempt
-        launchingVia = via
-        launching = entry
+        launching = AndroidLaunchFeedback(
+            presentation = GamingLaunchPresentation(entry.id, entry.title, via, FloodOrigin.takeLaunch()),
+            artworkUri = entry.artworkUri,
+        )
         // Real ES-DE launch sound -- played unconditionally on any game
         // launch (ViewController.cpp:1064-1066 plays LAUNCHSOUND whether
         // or not a launch transition is configured), so it lives here in
@@ -1559,7 +1560,7 @@ internal fun GamepadShellBody(
                         }
                     }
                     launching?.let { starting ->
-                        LaunchScreen(starting, launchingVia)
+                        LaunchScreen(starting)
                         // A launch that never produces a window must remain dismissible.
                         androidx.activity.compose.BackHandler(enabled = true) { launching = null }
                     }
