@@ -15,10 +15,14 @@ internal fun LaunchScreen(launch: AndroidLaunchFeedback) {
     GamingLaunchFeedback(
         presentation = launch.presentation,
         screenOrigin = { screenRect(it, view).topLeft },
-        artwork = { modifier, scale ->
-            launch.artworkUri?.let { art ->
-                AsyncImage(model = art, contentDescription = null, contentScale = scale, modifier = modifier)
-            }
-        },
-    )
+        artworkCandidates = listOfNotNull(launch.artworkUri),
+    ) { art, modifier, scale, onUnavailable ->
+        AsyncImage(
+            model = art,
+            contentDescription = null,
+            contentScale = scale,
+            modifier = modifier,
+            onError = { onUnavailable() },
+        )
+    }
 }

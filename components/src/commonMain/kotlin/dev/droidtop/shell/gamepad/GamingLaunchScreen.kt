@@ -46,14 +46,21 @@ data class GamingLaunchPresentation(
 
 /** Covers the current Gaming Mode page with launch feedback and blocks pointer input behind it. */
 @Composable
-fun GamingLaunchFeedback(
+fun <Art : Any> GamingLaunchFeedback(
     presentation: GamingLaunchPresentation,
     screenOrigin: (LayoutCoordinates) -> Offset,
     background: Modifier = Modifier.gamingThemeGround(),
-    artwork: @Composable (Modifier, ContentScale) -> Unit,
+    artworkCandidates: List<Art>,
+    artwork: @Composable (Art, Modifier, ContentScale, () -> Unit) -> Unit,
 ) {
+    var unavailable by remember(presentation.id, artworkCandidates) { mutableStateOf(emptySet<Art>()) }
+    val candidate = artworkCandidates.firstOrNull { it !in unavailable }
     GamingLaunchOverlay {
-        GamingLaunchScreen(presentation, screenOrigin, background, artwork)
+        GamingLaunchScreen(presentation, screenOrigin, background) { modifier, scale ->
+            if (candidate != null) {
+                artwork(candidate, modifier, scale) { unavailable = unavailable + candidate }
+            }
+        }
     }
 }
 
