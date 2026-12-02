@@ -4,11 +4,17 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.onPad
@@ -38,7 +44,13 @@ fun GamingQuickMenuContents(
     val states = rememberSaveableStateHolder()
     LaunchedEffect(sections, section, preferredSection) { selection.reconcile(sections, preferredSection) }
 
+    val focusManager = LocalFocusManager.current
+    var panelFocused by remember { mutableStateOf(false) }
     val input = Modifier.onPad(preview = true) { press ->
+        if (capturePanelFocus && panelFocused && press.action == GamepadAction.DOWN) {
+            if (focusManager.moveFocus(FocusDirection.Enter)) onShortcutHandled()
+            return@onPad true
+        }
         val handled = handleGamingQuickShortcut(
             action = press.action,
             onClose = close,
@@ -52,7 +64,7 @@ fun GamingQuickMenuContents(
     val panelInput = if (capturePanelFocus) {
         val focus = remember { FocusRequester() }
         LaunchedEffect(section) { requestFocusWhenAttached(focus, "Quick Menu") }
-        input.focusRequester(focus).focusable()
+        input.focusRequester(focus).onFocusChanged { panelFocused = it.isFocused }.focusable()
     } else input
     val labels: ((GamepadAction) -> String)? = if (useHostHintLabels) LocalGamingHintLabels.current ?: { action -> action.name } else null
 
