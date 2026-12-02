@@ -61,16 +61,7 @@ fun EsDePrimaryList(
     val spokenList: (Int) -> Modifier = { index ->
         val item = items.getOrNull(index)
         val announcement = item?.let { describeEntry(it, index + 1, items.size) }.orEmpty()
-        Modifier.clearAndSetSemantics {
-            contentDescription = announcement
-            liveRegion = LiveRegionMode.Polite
-            if (item != null) {
-                onClick {
-                    item.onSelect()
-                    true
-                }
-            }
-        }
+        Modifier.esDeCurrentEntrySemantics(item, announcement)
     }
     when (element?.type) {
         "grid" -> EsDeGrid(
@@ -111,3 +102,17 @@ fun Modifier.esDePrimaryBounds(element: EsDeThemeElement, viewWidth: Dp, viewHei
 fun esDePrimaryAnnouncement(item: EsDePrimaryEntry, position: String, favourite: String): String =
     listOfNotNull(item.label, favourite.takeIf { item.favorite }, item.sourceSystemName, position)
         .filter(String::isNotBlank).joinToString(", ")
+
+internal fun Modifier.esDeCurrentEntrySemantics(
+    item: EsDePrimaryEntry?,
+    announcement: String,
+): Modifier = clearAndSetSemantics {
+    contentDescription = announcement
+    liveRegion = LiveRegionMode.Polite
+    if (item != null) {
+        onClick {
+            item.onSelect()
+            true
+        }
+    }
+}

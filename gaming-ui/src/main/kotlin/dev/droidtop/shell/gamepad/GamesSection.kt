@@ -588,15 +588,15 @@ internal fun GamesSection(
                     // cursor. Clamped (tracker#1): ES-DE's textlist pauses
                     // at its ends, and wrapping here read as "Up escaped the
                     // list". ES-DE's scroll sound (GamelistBase.cpp:133).
-                    GamepadAction.UP, GamepadAction.DOWN -> {
-                        if (!headless) return@onPad false
-                        val next = (focusedGameIndex + if (press.action == GamepadAction.UP) -1 else 1)
-                            .coerceIn(0, systemGamesForGroup.size - 1)
-                        if (next != focusedGameIndex) EsDeNavigationSounds.play(UiSound.MOVE)
-                        focusedGameIndex = next
-                        true
-                    }
-                    GamepadAction.A -> headless && systemGamesForGroup.getOrNull(focusedGameIndex)?.let { onShowDetail(it) } != null
+                    GamepadAction.UP, GamepadAction.DOWN, GamepadAction.A -> headless &&
+                        dev.droidtop.shell.gamepad.theme.handleEsDeHeadlessGamePress(
+                            press.action, focusedGameIndex, systemGamesForGroup.size,
+                            onMove = {
+                                if (it != focusedGameIndex) EsDeNavigationSounds.play(UiSound.MOVE)
+                                focusedGameIndex = it
+                            },
+                            onOpen = { systemGamesForGroup.getOrNull(it)?.let(onShowDetail) },
+                        )
                     // Y/Info, with or without a list widget.
                     GamepadAction.Y -> group != null && themed &&
                         systemGamesForGroup.getOrNull(focusedGameIndex)?.let { onShowDetail(it) } != null
