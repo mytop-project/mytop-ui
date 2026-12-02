@@ -10,30 +10,33 @@ import dev.droidtop.shell.gamepad.QuickSection
 /** The main menu and Quick Menu cannot cover the shell at the same time. */
 @Stable
 class ShellMenuState {
-    private enum class Menu { LEFT, QUICK }
+    private sealed interface Menu {
+        data object Left : Menu
+        data class Quick(val section: QuickSection?) : Menu
+    }
 
     private var open by mutableStateOf<Menu?>(null)
-    var quickStart by mutableStateOf<QuickSection?>(null)
+    val quickStart: QuickSection? get() = (open as? Menu.Quick)?.section
 
     var leftOpen: Boolean
-        get() = open == Menu.LEFT
+        get() = open == Menu.Left
         set(value) {
-            if (value) {
-                if (quickOpen) quickStart = null
-                open = Menu.LEFT
-            } else if (leftOpen) open = null
+            if (value) open = Menu.Left
+            else if (leftOpen) open = null
         }
 
     var quickOpen: Boolean
-        get() = open == Menu.QUICK
+        get() = open is Menu.Quick
         set(value) {
             if (value) {
-                open = Menu.QUICK
-            } else if (quickOpen) {
-                open = null
-                quickStart = null
-            }
+                if (!quickOpen) openQuick()
+            } else if (quickOpen) open = null
         }
+
+    /** Select the section in the same state change that opens the panel. */
+    fun openQuick(section: QuickSection? = null) {
+        open = Menu.Quick(section)
+    }
 }
 
 /** The host actions for Gaming Mode's main menu and Quick Menu. */

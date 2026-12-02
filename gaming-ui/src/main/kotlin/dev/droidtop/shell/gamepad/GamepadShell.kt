@@ -1335,8 +1335,7 @@ internal fun GamepadShellBody(
                         // The activity spot opens where the jobs are: the Quick Menu's Downloads tab
                         // (mytop-project/tracker#742).
                         onActivity = {
-                            overlays.menus.quickStart = QuickSection.DOWNLOADS
-                            overlays.menus.quickOpen = true
+                            overlays.menus.openQuick(QuickSection.DOWNLOADS)
                         },
                         modifier = statusModifier,
                     )

@@ -13,8 +13,7 @@ class ShellMenuStateTest {
     @Test
     fun switchingMenusClosesThePreviousOneAndClearsItsQuickSection() {
         val state = ShellMenuState()
-        state.quickStart = QuickSection.DOWNLOADS
-        state.quickOpen = true
+        state.openQuick(QuickSection.DOWNLOADS)
         assertEquals(QuickSection.DOWNLOADS, state.quickStart)
         state.leftOpen = true
         assertTrue(state.leftOpen)
@@ -26,6 +25,7 @@ class ShellMenuStateTest {
         state.quickOpen = true
         assertFalse(state.leftOpen)
         assertTrue(state.quickOpen)
+        assertNull(state.quickStart)
     }
 
     @Test
@@ -36,8 +36,9 @@ class ShellMenuStateTest {
         assertFalse(shortcuts.handle(GamepadAction.R2, quickAvailable = false))
         assertTrue(state.leftOpen)
 
-        state.quickStart = QuickSection.DOWNLOADS
+        state.openQuick(QuickSection.DOWNLOADS)
         assertTrue(shortcuts.handle(GamepadAction.R2))
+        assertEquals(QuickSection.DOWNLOADS, state.quickStart)
         state.quickOpen = false
         assertFalse(state.quickOpen)
         assertNull(state.quickStart)
