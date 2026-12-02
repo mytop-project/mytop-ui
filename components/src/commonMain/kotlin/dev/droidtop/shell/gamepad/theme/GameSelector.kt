@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.theme
 
+import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeThemeView
 import dev.droidtop.library.theme.boolOrNull
 import dev.droidtop.library.theme.strOrNull
@@ -38,13 +39,22 @@ data class EsDeGameSelectorSpec(
     val allowDuplicates: Boolean = false,
 )
 
-fun EsDeThemeView.gameSelectorSpec(): EsDeGameSelectorSpec? {
-    val selector = elements.values.firstOrNull { it.type == "gameselector" } ?: return null
-    return EsDeGameSelectorSpec(
-        selection = EsDeGameSelection.parse(selector.strOrNull("selection")),
-        gameCount = (selector.uintOrNull("gameCount") ?: 1L).coerceIn(1, 30).toInt(),
-        allowDuplicates = selector.boolOrNull("allowDuplicates") ?: false,
-    )
+fun EsDeThemeView.gameSelectorSpecs(): Map<String, EsDeGameSelectorSpec> =
+    elements.values.filter { it.type == "gameselector" }.associate { selector ->
+        selector.key.removePrefix("gameselector_") to EsDeGameSelectorSpec(
+            selection = EsDeGameSelection.parse(selector.strOrNull("selection")),
+            gameCount = (selector.uintOrNull("gameCount") ?: 1L).coerceIn(1, 30).toInt(),
+            allowDuplicates = selector.boolOrNull("allowDuplicates") ?: false,
+        )
+    }
+
+class EsDeGameSelections<T>(
+    private val default: List<T>,
+    private val named: Map<String, List<T>> = emptyMap(),
+) {
+    fun forElement(element: EsDeThemeElement): List<T> =
+        element.strOrNull("gameselector")?.takeIf { it.isNotBlank() }
+            ?.let { named[it].orEmpty() } ?: default
 }
 
 /**
@@ -84,6 +94,19 @@ fun EsDeThemeView.gameSelectorSpec(): EsDeGameSelectorSpec? {
  * until you move to a different platform).
  */
 object GameSelector {
+    fun <T> selectForView(
+        entries: List<T>,
+        specs: Map<String, EsDeGameSelectorSpec>,
+        lastPlayed: (T) -> Long?,
+        playCount: (T) -> Long,
+    ): EsDeGameSelections<T> {
+        fun draw(spec: EsDeGameSelectorSpec) =
+            select(entries, spec.gameCount, spec.allowDuplicates, spec.selection, lastPlayed = lastPlayed, playCount = playCount)
+        val named = specs.mapValues { (_, spec) -> draw(spec) }
+        val default = named.values.firstOrNull() ?: draw(EsDeGameSelectorSpec())
+        return EsDeGameSelections(default, named)
+    }
+
     fun <T> select(
         entries: List<T>,
         gameCount: Int,

@@ -320,14 +320,13 @@ fun EsDeThemedView(
         // one), not re-randomized every frame -- see GameSelector's own
         // doc comment for why that distinction matters for a real
         // "stable until you change platform" game-preview collage.
-        val gameSelector = remember(view) { view.gameSelectorSpec() }
-        val gameSelection = if (gameSelector == null && focusedGameIndex != null) {
-            listOfNotNull(focusedSystemEntries.getOrNull(focusedGameIndex))
+        val selectors = remember(view) { view.gameSelectorSpecs() }
+        val gameSelections = if (selectors.isEmpty() && focusedGameIndex != null) {
+            EsDeGameSelections(listOfNotNull(focusedSystemEntries.getOrNull(focusedGameIndex)))
         } else {
-            val spec = gameSelector ?: EsDeGameSelectorSpec()
-            remember(focusedSystemEntries, spec) {
-                GameSelector.select(
-                    focusedSystemEntries, spec.gameCount, spec.allowDuplicates, spec.selection,
+            remember(focusedSystemEntries, selectors) {
+                GameSelector.selectForView(
+                    focusedSystemEntries, selectors,
                     lastPlayed = LibraryEntry::lastPlayedEpochMs,
                     playCount = { it.playCount.toLong() },
                 )
@@ -421,6 +420,7 @@ fun EsDeThemedView(
                 elementAlpha,
                 elementDim,
             ) {
+            val gameSelection = gameSelections.forElement(element)
             when (element.type) {
                 "image" -> EsDeThemedImage(element, viewWidth, viewHeight, gameSelection)
                 "text" ->

@@ -1,5 +1,7 @@
 package dev.droidtop.shell.gamepad.theme
 
+import dev.droidtop.library.theme.EsDeThemeElement
+import dev.droidtop.library.theme.EsDeThemeValue
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.Test
@@ -98,5 +100,25 @@ class GameSelectorTest {
             assertEquals(emptyList<PreviewGame>(), select(emptyList(), 5, false, mode))
         }
         assertEquals(emptyList<PreviewGame>(), select(games, 0, false))
+    }
+
+    @Test
+    fun namedElementsUseTheirOwnSelection() {
+        val selections = GameSelector.selectForView(
+            games,
+            linkedMapOf(
+                "recent" to EsDeGameSelectorSpec(EsDeGameSelection.LAST_PLAYED),
+                "frequent" to EsDeGameSelectorSpec(EsDeGameSelection.MOST_PLAYED, gameCount = 2),
+            ),
+            lastPlayed = PreviewGame::lastPlayed,
+            playCount = PreviewGame::playCount,
+        )
+        fun image(selector: String?) = EsDeThemeElement(
+            "image", "image_preview",
+            selector?.let { mapOf("gameselector" to EsDeThemeValue.Str(it)) }.orEmpty(),
+        )
+        assertEquals(listOf("recent"), selections.forElement(image(null)).map { it.id })
+        assertEquals(listOf("middle", "old"), selections.forElement(image("frequent")).map { it.id })
+        assertEquals(emptyList(), selections.forElement(image("missing")))
     }
 }
