@@ -76,4 +76,16 @@ class EsDeZIndexTest {
         assertEquals(listOf(label), layers.elements(EsDeViewLayer.ABOVE_PRIMARY))
         assertEquals(listOf(window), layers.elements(EsDeViewLayer.WINDOW))
     }
+
+    @Test
+    fun windowLayersRespectTheMenusVisibilityScope() {
+        fun clock(scope: String) = EsDeThemeElement("clock", scope, mapOf("scope" to EsDeThemeValue.Str(scope)))
+        val viewClock = clock("view")
+        val menuClock = clock("menu")
+        val always = clock("shared")
+        val hidden = clock("none")
+        val layers = EsDeViewLayers(EsDeThemeView(listOf(viewClock, menuClock, always, hidden).associateBy { it.key }))
+        assertEquals(listOf(viewClock, always), layers.windowElements(menuOpen = false))
+        assertEquals(listOf(menuClock, always), layers.windowElements(menuOpen = true))
+    }
 }

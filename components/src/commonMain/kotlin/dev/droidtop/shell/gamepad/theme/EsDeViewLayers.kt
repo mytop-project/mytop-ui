@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad.theme
 import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeThemeValue
 import dev.droidtop.library.theme.EsDeThemeView
+import dev.droidtop.library.theme.esDeScopeAllows
 
 /** The three element types that can be a view's primary component (PrimaryComponent.h). */
 private val ES_DE_PRIMARY_TYPES = setOf("carousel", "grid", "textlist")
@@ -73,6 +74,9 @@ class EsDeViewLayers(view: EsDeThemeView) {
     private val ordered = view.elements.values
         .filter { it.valueOrNull<EsDeThemeValue.Bool>("visible")?.value != false }
         .sortedBy(::zIndexOf)
+
+    fun windowElements(menuOpen: Boolean): List<EsDeThemeElement> =
+        elements(EsDeViewLayer.WINDOW).filter { esDeScopeAllows(it, menuOpen) }
 
     fun elements(layer: EsDeViewLayer): List<EsDeThemeElement> {
         if (layer == EsDeViewLayer.ALL) return ordered

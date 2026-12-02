@@ -389,7 +389,10 @@ fun EsDeThemedView(
         val primaryElement = layers.primary
         val primaryZIndex = layers.primaryZIndex
         val fadeAbovePrimary = layers.fadeAbovePrimary
-        layers.elements(layer).forEach { element ->
+        val visibleElements = if (layer == EsDeViewLayer.WINDOW) {
+            layers.windowElements(backgroundDimmed)
+        } else layers.elements(layer)
+        visibleElements.forEach { element ->
             // ES-DE's two transition-time behaviours, both decided per
             // rendered child (GamelistView.cpp:526-562, SystemView.cpp:
             // 1673-1740) and both no-ops whenever no transition is
