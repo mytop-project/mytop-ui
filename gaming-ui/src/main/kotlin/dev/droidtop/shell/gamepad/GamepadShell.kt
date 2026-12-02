@@ -1109,25 +1109,8 @@ internal fun GamepadShellBody(
             // first (docs/SPEC.md 6e).
             .onPad { press ->
                 when (press.action) {
-                    // R2, the Quick Menu's own button (named by the R2 Quick
-                    // Menu pill in the footer); a held Select arrives here
-                    // as R2 too, made by the pipeline's front (PadGate) for
-                    // pads whose triggers send no key. The press opens; its
-                    // release is this owner's and goes nowhere, and a fresh
-                    // press inside the menu closes it there.
-                    GamepadAction.R2 -> {
-                        if (!overlays.menus.quickOpen) overlays.menus.quickOpen = true
-                        true
-                    }
-                    // Start, the left menu's button: navigation, where the
-                    // Quick Menu is quick management (docs/SPEC.md 7j,
-                    // "Gaming controls"). Only this window ever sees it:
-                    // once a launched game is in front the shell is not
-                    // the foreground and receives no input.
-                    GamepadAction.START -> {
-                        if (!overlays.menus.leftOpen) overlays.menus.leftOpen = true
-                        true
-                    }
+                    // The focused screen sees the press before the shell's default menu shortcuts.
+                    GamepadAction.R2, GamepadAction.START -> shellMenus.handle(press.action)
                     // L1/R1 step the page's own nearest strip only. A page
                     // without one leaves these presses unhandled.
                     GamepadAction.L, GamepadAction.R -> {

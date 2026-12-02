@@ -36,6 +36,17 @@ class PadInputTest {
     }
 
     @Test
+    fun `desktop keyboard shortcuts keep their meaning with a swapped controller`() {
+        ControllerLayouts.useLayoutForTest(NINTENDO)
+        assertEquals(GamepadAction.START, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_F1))
+        assertEquals(GamepadAction.R2, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_F2))
+        assertEquals(GamepadAction.X, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_F3))
+        assertEquals(GamepadAction.Y, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_F4))
+        assertEquals(GamepadAction.L2, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_F5))
+        assertEquals(GamepadAction.SELECT, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_F6))
+    }
+
+    @Test
     fun `Tab is the next tab and Shift+Tab the previous one, like Page Down and Page Up`() {
         assertEquals(GamepadAction.R, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_TAB, shift = false))
         assertEquals(GamepadAction.L, GamepadKeyMap.actionFor(KeyEvent.KEYCODE_TAB, shift = true))
