@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,9 +48,9 @@ fun GamingCollectionMembershipDialog(
                 gamingCollectionMembershipRows(rows, enabled = !saving && !loading && onRetry == null, onToggle = onToggle)
             }
         },
-        confirmButton = { TextButton(enabled = !saving, onClick = onClose) { Text("Close") } },
+        confirmButton = { ShellChip("Close", enabled = !saving, onClick = onClose) },
         dismissButton = {
-            if (onRetry != null) TextButton(enabled = !saving && !loading, onClick = onRetry) { Text("Retry") }
+            if (onRetry != null) ShellChip("Retry", enabled = !saving && !loading, onClick = onRetry)
         },
     )
 }

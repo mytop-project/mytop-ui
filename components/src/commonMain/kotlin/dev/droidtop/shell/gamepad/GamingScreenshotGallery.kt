@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -56,19 +55,21 @@ fun <Image> GamingScreenshotGallery(
                         val label = "Screenshot ${visiblePosition + 1} of ${images.size}"
                         Text(label)
                         if (images.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
-                            TextButton(enabled = visiblePosition > 0, onClick = { select(visiblePosition - 1) }) { Text("Previous") }
-                            TextButton(enabled = visiblePosition < images.lastIndex, onClick = { select(visiblePosition + 1) }) { Text("Next") }
+                            ShellChip("Previous", enabled = visiblePosition > 0, onClick = { select(visiblePosition - 1) })
+                            ShellChip("Next", enabled = visiblePosition < images.lastIndex, onClick = { select(visiblePosition + 1) })
                         }
                         renderImage(current, label)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        confirmButton = { ShellChip("Close", onClick = onClose) },
         dismissButton = {
-            TextButton(enabled = !loading, onClick = onRefresh) {
-                Text(if (loading || images != null) "Refresh" else "Try again")
-            }
+            ShellChip(
+                if (loading || images != null) "Refresh" else "Try again",
+                enabled = !loading,
+                onClick = onRefresh,
+            )
         },
     )
 }
