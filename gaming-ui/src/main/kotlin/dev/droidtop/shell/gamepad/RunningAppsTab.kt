@@ -241,15 +241,15 @@ fun SharedRunningAppsList(
             // the selected row, as MenuRow does for the rows this list replaced.
             val bringIntoView = remember { BringIntoViewRequester() }
             LaunchedEffect(selected) { if (selected) bringIntoView.bringIntoView() }
+            val rowText = rowMessage(i)
             GamingRunningAppRow(
                 title = app.label,
+                subtitle = rowText ?: TaskPolicy.displayLabel(app.displayId),
                 onOpen = { onSwitch(i, app) },
                 modifier = Modifier.bringIntoViewRequester(bringIntoView),
                 selected = selected,
                 leading = { AppIcon(app.packageName, modifier = Modifier.padding(start = 12.dp)) },
                 supporting = {
-                    val rowText = rowMessage(i)
-                    Text(rowText ?: TaskPolicy.displayLabel(app.displayId), color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     if (selected && rowText == TaskPolicy.NOT_CONFIRMED) {
                         Text(TaskPolicy.NOT_CONFIRMED_TIP, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall)
                     }

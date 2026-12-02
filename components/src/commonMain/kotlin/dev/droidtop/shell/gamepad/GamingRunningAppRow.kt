@@ -33,6 +33,7 @@ fun GamingRunningAppRow(
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
     leading: @Composable () -> Unit = {},
+    subtitle: String? = null,
     supporting: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -53,6 +54,9 @@ fun GamingRunningAppRow(
         leading()
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(title, color = MenuTokens.OnSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            if (subtitle != null) {
+                Text(subtitle, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
             supporting()
         }
         actions()
