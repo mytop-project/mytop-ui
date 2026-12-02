@@ -94,13 +94,10 @@ import dev.droidtop.library.theme.BADGE_SLOTS
 import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeThemeValue
 import dev.droidtop.library.theme.EsDeControllers
-import dev.droidtop.library.theme.EsDeDateTimeDisplay
 import dev.droidtop.library.theme.esDeBadgeOverlay
 import dev.droidtop.library.theme.EsDeThemeView
 import dev.droidtop.library.theme.primaryListElement
-import dev.droidtop.library.theme.esDeDateTimeDisplay
 import dev.droidtop.library.theme.esDeCropBias
-import dev.droidtop.library.theme.esDeDisplayRelative
 import dev.droidtop.library.theme.esDeScopeAllows
 import dev.droidtop.library.theme.boolOrNull
 import dev.droidtop.library.theme.colorOrNull
@@ -452,7 +449,7 @@ fun EsDeThemedView(
                 // ScreenScraper/TheGamesDB) is what a theme's own
                 // <datetime metadata="releasedate"> binds to. Different from "clock": this reads
                 // one static value once, not a live-ticking wall clock.
-                "datetime" -> EsDeThemedDateTime(element, viewWidth, viewHeight, gameSelection)
+                "datetime" -> AndroidThemedDateTime(element, viewWidth, viewHeight, gameSelection)
                 // Bound the same way to LibraryEntry.rating (0.0-1.0, the
                 // convention ES-DE's own MD_RATING uses).
                 "rating" -> {
@@ -1888,100 +1885,22 @@ private fun EsDeThemedClock(element: EsDeThemeElement, viewWidth: Dp, viewHeight
     EsDeClockFace(element, viewWidth, viewHeight, formatted, themeFontFamily(element))
 }
 
-/**
- * Real, metadata-bound `datetime` rendering -- genuinely different from
- * [EsDeThemedClock]: reads one static real per-game date value (currently
- * only `releasedate`, real ES-DE's own "YYYYMMDDT000000" MD_DATE
- * convention -- see [LibraryEntry.releaseDate]'s own doc comment) and
- * formats it via the element's own real strftime-style `format` property
- * ONCE, not a live-ticking clock. Other real ES-DE datetime metadata keys
- * Both real ES-DE `metadata` values are bound: `releasedate` (real ES-DE's
- * own "YYYYMMDDT000000" MD_DATE convention -- see
- * [LibraryEntry.releaseDate]) and `lastplayed` (from
- * [LibraryEntry.lastPlayedEpochMs]). Those two are the whole set real ES-DE
- * accepts for this element (DateTimeComponent.cpp:351); anything else logs
- * a warning there and shows nothing, same as here.
- *
- * What to show when there is no value, and the whole `displayRelative`
- * ("3 days ago") branch, is real `DateTimeComponent::getDisplayString`,
- * ported as pure Kotlin in
- * [dev.droidtop.library.theme.esDeDateTimeDisplay] so it is unit-testable
- * without Compose.
- */
 @Composable
-private fun EsDeThemedDateTime(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp, gameSelection: List<LibraryEntry>) {
-    val metadata = element.strOrNull("metadata")
-    // Real ES-DE's own datetime schema has no gameselectorEntry property
-    // (confirmed against EsDeTheme.kt's schema) -- implicit entry 0,
-    // same real convention already used for text's own metadata binding.
-    val entry = gameSelection.getOrNull(0)
-    // Real ES-DE accepts exactly two `metadata` values here
-    // (DateTimeComponent.cpp:351) and warns on anything else. `lastplayed`
-    // is now wired: [LibraryEntry.lastPlayedEpochMs] already existed, so
-    // the earlier "not modeled yet" note was stale.
-    val epochSeconds = when (metadata) {
-        "releasedate" -> entry?.releaseDate?.let { esDeMetaDateToEpochSeconds(it) } ?: 0L
-        "lastplayed" -> (entry?.lastPlayedEpochMs ?: 0L) / 1000L
-        else -> 0L
+private fun AndroidThemedDateTime(
+    element: EsDeThemeElement,
+    viewWidth: Dp,
+    viewHeight: Dp,
+    gameSelection: List<LibraryEntry>,
+) {
+    val entry = gameSelection.firstOrNull()
+    val epochSeconds = when (element.strOrNull("metadata")) {
+        "releasedate" -> entry?.releaseDate?.let(::esDeMetaDateToEpochSeconds) ?: 0L
+        "lastplayed" -> (entry?.lastPlayedEpochMs ?: 0L) / 1_000L
+        else -> return
     }
-    val format = element.strOrNull("format") ?: "%Y-%m-%d"
-    // Same real ":space:" blank-token convention (case-insensitive) as
-    // EsDeThemedText -- decaffe's own gamelbl datetime uses it as its
-    // defaultValue, which rendered the literal ":SPACE:" on-device for
-    // any game with no release date. Real ES-DE does this substitution at
-    // parse time (DateTimeComponent.cpp:354-357).
-    val declaredDefault = element.strOrNull("defaultValue")
-    val defaultValue = if (declaredDefault.equals(":space:", ignoreCase = true)) " " else declaredDefault
-    // Real `displayRelative` (DateTimeComponent.cpp:368-372) -- implicitly
-    // ON for `lastplayed`, overridable in both directions.
-    val displayRelative = esDeDisplayRelative(metadata, element.boolOrNull("displayRelative"))
-    // "now" only has to be current to the minute for the coarsest unit
-    // this can print to be right, and a relative datetime is the only
-    // consumer -- ticked on the same 30s cadence rather than per frame.
-    val nowSeconds by produceState(System.currentTimeMillis() / 1000L, displayRelative) {
-        while (displayRelative) {
-            delay(30_000)
-            value = System.currentTimeMillis() / 1000L
-        }
+    EsDeThemedDateTime(element, viewWidth, viewHeight, epochSeconds, themeFontFamily(element)) { seconds, format ->
+        SimpleDateFormat(strftimeToJavaPattern(format), Locale.getDefault()).format(Date(seconds * 1_000L))
     }
-    val formatted = remember(epochSeconds, nowSeconds, displayRelative, defaultValue, format) {
-        when (val display = esDeDateTimeDisplay(epochSeconds, nowSeconds, displayRelative, defaultValue)) {
-            is EsDeDateTimeDisplay.Literal -> display.text
-            is EsDeDateTimeDisplay.Formatted -> runCatching {
-                SimpleDateFormat(strftimeToJavaPattern(format), Locale.getDefault())
-                    .format(Date(display.epochSeconds * 1000L))
-            }.getOrNull()
-        }
-    }
-    if (formatted.isNullOrBlank()) return
-    // Real `letterCase`, the same four-value property and the same
-    // TextComponent code path -- DateTimeComponent derives from
-    // TextComponent, so its applyTheme inherits LETTER_CASE
-    // (TextComponent.cpp:643-658, DateTimeComponent.cpp:341 calls
-    // TextComponent::applyTheme). Unhandled here before.
-    val cased = esDeLetterCaseOf(element.strOrNull("letterCase")).applyTo(formatted)
-
-    val color = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) } ?: Color.White
-    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f)
-    // Same real DateTimeComponent default (0.035) as EsDeThemedClock.
-    val fontSizeFraction = element.valueOrNull<EsDeThemeValue.FloatValue>("fontSize")?.value ?: 0.035f
-    val fontSizeSp = with(LocalDensity.current) { (fontSizeFraction * esDeFontScreenSize(viewWidth, viewHeight).value).dp.toSp() }
-    // Real background box. A `datetime` is NOT in clock mode, so it takes
-    // `backgroundMargins` and never the clock's own padding pair
-    // (DateTimeComponent.cpp:289 gates one on `!mClockMode` and :294 the
-    // other on `mClockMode`), so a theme's clock padding never applies to
-    // a date.
-    val background = backgroundMarginsBoxOf(element, viewWidth, opacity)
-    EsDeAlignedTextBlock(
-        element = element,
-        fontFamily = themeFontFamily(element),
-        viewWidth = viewWidth,
-        viewHeight = viewHeight,
-        text = cased,
-        color = color.copy(alpha = color.alpha * opacity),
-        fontSizeSp = fontSizeSp,
-        background = background,
-    )
 }
 
 /**
