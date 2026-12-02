@@ -388,7 +388,17 @@ data class GamingPageFact<out Mark>(
 }
 
 /** Overview facts available from both library adapters. Unknown installation state has no row. */
-fun gamingOverviewFacts(description: String?, installed: Boolean?): List<GamingPageFact<Nothing>> = buildList {
+fun gamingOverviewFacts(
+    description: String?,
+    installed: Boolean?,
+    platformsAndRunners: List<String> = emptyList(),
+): List<GamingPageFact<Nothing>> = buildList {
+    if (platformsAndRunners.isNotEmpty()) {
+        add(GamingPageFact(
+            "Platforms and runners", platformsAndRunners.distinct().joinToString(" · "),
+            tab = PageTab.OVERVIEW, plainRow = true,
+        ))
+    }
     if (!description.isNullOrBlank()) {
         add(GamingPageFact("About", subtitle = description, tab = PageTab.OVERVIEW, plainRow = true))
     }

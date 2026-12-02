@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad.pc
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.droidtop.shell.gamepad.GamingDetailFactRow
 import dev.droidtop.shell.gamepad.LocalGamingHintLabels
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.input.GamepadAction
@@ -103,4 +105,24 @@ fun GamingFocusedGamePage(
         unavailable = unavailable,
         tabContent = tabContent,
     )
+}
+
+/** Standard fact-only tab body for a page with native focus traversal. */
+fun LazyListScope.gamingFocusedDetailFacts(
+    tab: PageTab,
+    facts: List<GamingPageFact<*>>,
+    showFullDescription: Boolean = false,
+) {
+    if (facts.isEmpty()) {
+        item(key = "empty:${tab.name}") { GamingEmptyPageTab(tab) }
+    } else {
+        itemsIndexed(facts, key = { index, fact -> "${tab.name}:$index:${fact.title}" }) { _, fact ->
+            GamingDetailFactRow(
+                fact,
+                onSelect = fact.onActivate,
+                showFullDescription = showFullDescription,
+                useComposeFocus = true,
+            )
+        }
+    }
 }
