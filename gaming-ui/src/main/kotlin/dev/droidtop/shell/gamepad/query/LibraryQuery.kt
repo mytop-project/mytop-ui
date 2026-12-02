@@ -14,42 +14,6 @@ import dev.droidtop.shell.gamepad.pc.isInstalled
 import org.json.JSONObject
 
 /**
- * The one way a list of games is searched, filtered and sorted -- shared
- * by the PC library view and reusable by any console list (docs/SPEC.md
- * 7i's redesign, owner direction 2026-09-27: "A shared filter/sort/search
- * component reusable by console lists").
- *
- * The model is deliberately UI-free and Context-free: [LibraryQuery] is
- * what a view holds, [LibraryQueryScope] is what a list offers (which
- * facets, which sorts, how the PC-only facts are read), and [applyTo] is
- * the one filter+sort pass. A console gamelist and the PC library differ
- * only in the scope they build; nothing here knows which is which.
- *
- * Semantics: values within one facet OR (one store or another), facets AND
- * (a store and installed), the search text ANDs with everything. A facet
- * value an entry does not have excludes the entry, and an entry the facet
- * does not apply to at all (a folder game has no install state) is
- * excluded while that facet filters -- a filter that cannot match is not
- * a filter a game silently passes.
- */
-enum class LibrarySortKey(val label: String, val naturalOrder: String, val flippedOrder: String) {
-    NAME("Name", "A to Z", "Z to A"),
-    RECENT("Last played", "Latest first", "Earliest first"),
-    MOST_USED("Most played", "Most first", "Fewest first"),
-    PLAYTIME("Playtime", "Longest first", "Shortest first"),
-    ADDED("Recently added", "Newest first", "Oldest first"),
-    YEAR("Release year", "Oldest first", "Newest first"),
-    RATING("Rating", "Highest first", "Lowest first"),
-    /** The person's own stars (mytop-project/tracker#722), apart from the scraped Rating. */
-    MY_RATING("My rating", "Most stars first", "Fewest stars first"),
-    SIZE("Size", "Largest first", "Smallest first"),
-    ;
-
-    /** The direction wording for the order the sort is in right now. */
-    fun orderLabel(reversed: Boolean): String = if (reversed) flippedOrder else naturalOrder
-}
-
-/**
  * One filterable fact. [valuesOf] is every value this entry carries for
  * the facet -- an entry a facet does not apply to answers empty, and an
  * empty answer never matches a selection. A value is an id where the fact
@@ -265,7 +229,26 @@ data class LibraryQueryScope(
     fun sortLabel(key: LibrarySortKey): String = sortLabels[key] ?: key.label
 }
 
-/** A search text, facet selections, and a sort -- the whole state of one list's view. */
+/**
+ * The one way a list of games is searched, filtered and sorted -- shared
+ * by the PC library view and reusable by any console list (docs/SPEC.md
+ * 7i's redesign, owner direction 2026-09-27: "A shared filter/sort/search
+ * component reusable by console lists").
+ *
+ * The model is deliberately UI-free and Context-free: [LibraryQuery] is
+ * what a view holds, [LibraryQueryScope] is what a list offers (which
+ * facets, which sorts, how the PC-only facts are read), and [applyTo] is
+ * the one filter+sort pass. A console gamelist and the PC library differ
+ * only in the scope they build; nothing here knows which is which.
+ *
+ * Semantics: values within one facet OR (one store or another), facets AND
+ * (a store and installed), the search text ANDs with everything. A facet
+ * value an entry does not have excludes the entry, and an entry the facet
+ * does not apply to at all (a folder game has no install state) is
+ * excluded while that facet filters -- a filter that cannot match is not
+ * a filter a game silently passes.
+ */
+
 data class LibraryQuery(
     val text: String = "",
     val facets: Map<String, Set<String>> = emptyMap(),
