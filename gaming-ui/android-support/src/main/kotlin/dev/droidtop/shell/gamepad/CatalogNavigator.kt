@@ -1913,34 +1913,6 @@ private fun catalogValueCandidates(item: CatalogItem, context: Context): List<St
 }
 
 /**
- * The detail strip under a page's list (the PC game page's facts): the
- * selected row's whole text (title and value when the row had to cut
- * them, and its full summary), in a fixed-height area so the list above
- * never changes size. Four lines of the summary type scale; Y opens the
- * Info sheet for more. Settings uses it with [lines] = 3 for the selected
- * row's explanation ([CatalogTipStrip], docs/SPEC.md "Settings layout").
- */
-@Composable
-fun CatalogDetailStrip(text: String, lines: Int = 4) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val style = MaterialTheme.typography.bodySmall
-    val lineHeight = with(density) {
-        (if (style.lineHeight.isSpecified) style.lineHeight else style.fontSize * 1.4f).toDp()
-    }
-    Text(
-        text,
-        color = MenuTokens.OnSurfaceMuted,
-        style = style,
-        maxLines = lines,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(lineHeight * lines + 16.dp)
-            .padding(horizontal = LocalShellWindow.current.edgePadding, vertical = 8.dp),
-    )
-}
-
-/**
  * A settings row in full: its name, what it is set to, and every word of
  * its explanation, for a value or title the row still has to cut. Opened by Y on
  * the row, or a long press; closed by B, A or Y.

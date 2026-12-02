@@ -21,14 +21,12 @@ import dev.droidtop.library.LibraryEntryKind
 import dev.droidtop.library.isUnscraped
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.AnchoredMenu
-import dev.droidtop.shell.gamepad.CatalogDetailStrip
 import dev.droidtop.shell.gamepad.LocalValueColumnWidth
 import dev.droidtop.shell.gamepad.MenuRow
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.anchorFor
 import dev.droidtop.shell.gamepad.groundBackground
 import dev.droidtop.shell.gamepad.input.DeclareLayerHints
-import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.onPad
 import dev.droidtop.shell.gamepad.input.ownPadButtons
 import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
@@ -121,7 +119,7 @@ internal fun GamePageFrame(
         onTabChanged = { EsDeNavigationSounds.play(UiSound.TAB) },
         ground = Modifier.groundBackground(),
         declareHints = { hints ->
-            DeclareLayerHints(hints.map { HintBinding(it.action, it.label, it.bound) }, menusReachable = true)
+            DeclareLayerHints(hints, menusReachable = true)
         },
         anchorFor = { Modifier.anchorFor(it) },
         transientMenu = { anchor, title, rows, dismiss -> AnchoredMenu(anchor, title, rows, dismiss) },
@@ -148,7 +146,6 @@ internal fun GamePageFrame(
         editField = { initial, hint, title, done ->
             dev.droidtop.shell.gamepad.InPlaceTextField(initial, hint, done, title = title)
         },
-        detailStrip = { CatalogDetailStrip(it) },
     )
 }
 

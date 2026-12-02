@@ -18,9 +18,11 @@ import androidx.compose.ui.unit.Dp
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.ActionSheetItem
 import dev.droidtop.shell.gamepad.AnchorRect
+import dev.droidtop.shell.gamepad.CatalogDetailStrip
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
 import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.input.onPad
@@ -29,8 +31,6 @@ import dev.droidtop.shell.gamepad.keepInView
 import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 import dev.droidtop.shell.gamepad.showsShoulderGlyphs
 import dev.droidtop.ui.shared.holdKeyFocus
-
-data class GamingPageHint(val action: GamepadAction, val label: String, val bound: () -> Boolean = { true })
 
 /** The detail layout and its controller cursor, with platform services supplied by the host. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -59,13 +59,12 @@ fun <Mark> GamingGamePageFrame(
     onMove: () -> Unit = {},
     onTabChanged: () -> Unit = {},
     ground: Modifier = Modifier,
-    declareHints: @Composable (List<GamingPageHint>) -> Unit,
+    declareHints: @Composable (List<HintBinding>) -> Unit,
     anchorFor: @Composable (MutableState<AnchorRect?>) -> Modifier,
     transientMenu: @Composable (AnchorRect?, String, List<ActionSheetItem>, () -> Unit) -> Unit,
     provideRowWidth: @Composable (Dp, @Composable () -> Unit) -> Unit,
     renderRow: @Composable (GamingPageFact<Mark>, Boolean, () -> Unit, (() -> Unit)?) -> Unit,
     editField: @Composable (String, String, String, (String) -> Unit) -> Unit,
-    detailStrip: @Composable (String) -> Unit,
 ) {
     val window = LocalShellWindow.current
     val tabs = PageTab.entries
@@ -147,18 +146,18 @@ fun <Mark> GamingGamePageFrame(
     val verb = primaryAction.verb
     val hints = remember(zone, selectedButton, row, tab, verb, primaryAction.pressable, primaryShortcutAvailable, current, optionsHint) {
         listOf(
-            GamingPageHint(GamepadAction.A, if (zone == PageZone.ACTIONS) pageActionLabel(selectedButton, verb) else "Select") {
+            HintBinding(GamepadAction.A, if (zone == PageZone.ACTIONS) pageActionLabel(selectedButton, verb) else "Select") {
                 when (zone) {
                     PageZone.ACTIONS -> selectedButton != PageButton.PRIMARY || primaryAction.pressable
                     PageZone.TABS -> current.isNotEmpty()
                     PageZone.CONTENT -> current.getOrNull(row)?.let { it.onActivate != null || it.typed != null } == true
                 }
             },
-            GamingPageHint(GamepadAction.X, verb) { (primaryAction.pressable || primaryShortcutAvailable) && xNamesPlay(zone, selectedButton) },
-            GamingPageHint(GamepadAction.Y, "Favourite"),
-            GamingPageHint(GamepadAction.L2, optionsHint),
-            GamingPageHint(GamepadAction.SELECT, "Copy options") { zone == PageZone.CONTENT && current.getOrNull(row)?.onOptions != null },
-            GamingPageHint(GamepadAction.B, "Back"),
+            HintBinding(GamepadAction.X, verb) { (primaryAction.pressable || primaryShortcutAvailable) && xNamesPlay(zone, selectedButton) },
+            HintBinding(GamepadAction.Y, "Favourite"),
+            HintBinding(GamepadAction.L2, optionsHint),
+            HintBinding(GamepadAction.SELECT, "Copy options") { zone == PageZone.CONTENT && current.getOrNull(row)?.onOptions != null },
+            HintBinding(GamepadAction.B, "Back"),
         )
     }
     declareHints(hints)
@@ -316,7 +315,7 @@ fun <Mark> GamingGamePageFrame(
         // from. Only while the cursor is in the rows.
         if (zone == PageZone.CONTENT && current.isNotEmpty()) {
             val selected = current.getOrNull(row)
-            detailStrip(
+            CatalogDetailStrip(
                 selected?.let { fact ->
                     listOfNotNull(
                         fact.value?.takeIf { it.length > 14 },
