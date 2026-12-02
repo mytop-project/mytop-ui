@@ -1353,7 +1353,6 @@ internal fun GamepadShellBody(
                         .fillMaxSize()
                         .gamingLaunchInput(
                             showing = launching != null,
-                            isBack = { org.pocketworkstation.pckeyboard.FaceKeys.isCancel(it.nativeKeyEvent.keyCode) },
                             dismiss = { launching = null },
                         ),
                     contentAlignment = Alignment.Center,

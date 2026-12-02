@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.composed
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -13,6 +13,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.LocalGamingPadAction
 
 /** Mounts the game-detail page and keeps it in composition while a launch overlay is visible. */
 @Composable
@@ -43,14 +45,18 @@ fun Modifier.blockGamingPageInput(blocked: Boolean): Modifier = if (blocked) {
 } else this
 
 /** Keeps key presses away from the shell while its launch screen covers the page. */
-fun Modifier.gamingLaunchInput(
-    showing: Boolean,
-    isBack: (KeyEvent) -> Boolean,
-    dismiss: () -> Unit,
-): Modifier = if (showing) {
-    onPreviewKeyEvent { event ->
-        if (event.type == KeyEventType.KeyUp && isBack(event)) dismiss()
-        true
+fun Modifier.gamingLaunchInput(showing: Boolean, dismiss: () -> Unit): Modifier = if (showing) {
+    composed {
+        val mapAction = LocalGamingPadAction.current
+        onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyUp) {
+                when (mapAction(event)) {
+                    GamepadAction.B, GamepadAction.BACK -> dismiss()
+                    else -> Unit
+                }
+            }
+            true
+        }
     }
 } else {
     this
