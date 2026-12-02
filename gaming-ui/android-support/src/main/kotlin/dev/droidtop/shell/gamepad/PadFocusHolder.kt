@@ -33,7 +33,7 @@ fun AndroidGamingMode(content: @Composable () -> Unit) {
             GamingModeWindow(
                 geometry = currentShellWindow(),
                 focusRecoverySignal = rememberAndroidFocusRecoverySignal(),
-                hintLabels = GamepadKeyMap::labelFor,
+                hintLabels = GamepadKeyMap::activeLabelFor,
                 keyAction = { GamepadKeyMap.actionFor(it.key.nativeKeyCode, it.isShiftPressed) },
             )
         },

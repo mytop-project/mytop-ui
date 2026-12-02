@@ -18,12 +18,25 @@ import androidx.compose.runtime.mutableStateOf
  */
 object PadModality {
     private val drivingState = mutableStateOf(false)
+    private val keyboardState = mutableStateOf(false)
     private var assumed = false
 
     /** Whether the selection ring is drawn right now. */
     val showsFocus: Boolean get() = drivingState.value
 
     fun padDriving() = set(true)
+
+    val keyboardActive: Boolean get() = keyboardState.value
+
+    fun keyboardDriving() {
+        keyboardState.value = true
+        padDriving()
+    }
+
+    fun controllerDriving() {
+        keyboardState.value = false
+        padDriving()
+    }
 
     fun touched() = set(false)
 

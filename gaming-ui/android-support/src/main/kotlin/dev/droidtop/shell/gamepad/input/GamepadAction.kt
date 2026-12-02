@@ -127,6 +127,9 @@ object GamepadKeyMap {
         else -> null
     }
 
+    fun activeLabelFor(action: GamepadAction): String =
+        if (PadModality.keyboardActive) GamingKeyboard.labelFor(action) else labelFor(action)
+
     /**
      * The label the hint bar shows for [action]: what is PRINTED on the
      * button that does it on the active pad ([ControllerLayouts.layout]).

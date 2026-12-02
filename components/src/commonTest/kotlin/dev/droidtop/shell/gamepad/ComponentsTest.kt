@@ -147,9 +147,16 @@ class StateLogicTest {
 
     @Test
     fun theSelectionIsDrawnOnlyWhileAPadDrives() {
-        PadModality.padDriving()
+        PadModality.keyboardDriving()
         assertTrue(PadModality.showsFocus)
+        assertTrue(PadModality.keyboardActive)
+        PadModality.padDriving()
+        assertTrue(PadModality.keyboardActive)
         PadModality.touched()
         assertFalse(PadModality.showsFocus)
+        PadModality.controllerDriving()
+        assertTrue(PadModality.showsFocus)
+        assertFalse(PadModality.keyboardActive)
+        PadModality.touched()
     }
 }

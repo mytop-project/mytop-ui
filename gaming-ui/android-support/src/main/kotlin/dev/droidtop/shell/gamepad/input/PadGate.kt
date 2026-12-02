@@ -15,6 +15,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 
@@ -338,8 +339,10 @@ class PadGate(
         repeatDelayMs = ViewConfiguration.getKeyRepeatDelay().toLong(),
         emit = { key ->
             if (focused()) {
-                PadModality.padDriving()
-                if (key.down) leaveTouchMode()
+                if (key.down) {
+                    PadModality.controllerDriving()
+                    leaveTouchMode()
+                }
                 val event = key.toKeyEvent()
                 val handled = deliverRouted(event)
                 log(event, if (handled) "made-by-gate handled" else "made-by-gate unhandled")
@@ -385,6 +388,7 @@ class PadGate(
         ControllerLayouts.noteInput(event)
         if (!enabled()) return deliver(event)
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return deliver(event)
+        val pad = fromPad(event)
         val pass = core.onKey(
             keyCode = event.keyCode,
             down = event.action == KeyEvent.ACTION_DOWN,
@@ -392,15 +396,24 @@ class PadGate(
             deviceId = event.deviceId,
             fallback = (event.flags and KeyEvent.FLAG_FALLBACK) != 0,
             now = event.eventTime,
-            fromPad = fromPad(event),
+            fromPad = pad,
         )
         if (!pass) {
             log(event, "dropped")
             return true
         }
-        if (event.keyCode != KeyEvent.KEYCODE_BACK && GamepadKeyMap.physicalAction(event.keyCode) != null) {
-            PadModality.padDriving()
-            if (event.action == KeyEvent.ACTION_DOWN) leaveTouchMode()
+        val physicalAction = GamepadKeyMap.physicalAction(event.keyCode)
+        val keyboardAction = !pad && event.deviceId > 0 &&
+            GamingKeyboard.actionFor(Key(event.keyCode)) != null
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode != KeyEvent.KEYCODE_BACK &&
+            (physicalAction != null || keyboardAction)
+        ) {
+            when {
+                keyboardAction -> PadModality.keyboardDriving()
+                pad && event.deviceId > 0 -> PadModality.controllerDriving()
+                else -> PadModality.padDriving()
+            }
+            leaveTouchMode()
         }
         val handled = deliverRouted(event)
         log(event, if (handled) "handled" else "unhandled")

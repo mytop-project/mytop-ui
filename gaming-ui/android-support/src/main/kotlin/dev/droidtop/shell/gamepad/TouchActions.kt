@@ -53,7 +53,7 @@ fun TouchHintBar(
     val view = LocalView.current
     GamingHintBar(
         hints = hints,
-        labelFor = LocalGamingHintLabels.current ?: GamepadKeyMap::labelFor,
+        labelFor = LocalGamingHintLabels.current ?: GamepadKeyMap::activeLabelFor,
         press = rememberGamepadTouch(),
         announce = { view.announceForAccessibility(it) },
         modifier = modifier,
