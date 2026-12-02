@@ -1147,13 +1147,13 @@ private fun pageRows(
         }
     }
 
-    entry.manualUri?.let { add(PageFact("Manual", "Available", tab = PageTab.EXTRAS)) }
-    entry.videoUri?.let { add(PageFact("Video", "Available", tab = PageTab.EXTRAS)) }
+    entry.manualUri?.let { add(gamingExtraFact("Manual", "Available")) }
+    entry.videoUri?.let { add(gamingExtraFact("Video", "Available")) }
     entry.links.forEach { link ->
-        add(PageFact(link.label, value = "Open", onActivate = { onOpenLink(link.url) }, tip = link.url, tab = PageTab.EXTRAS))
+        add(gamingExtraFact(link.label, value = "Open", tip = link.url, onActivate = { onOpenLink(link.url) }))
     }
     if (!entry.hideMetadata) {
-        sourcesLine(entry)?.let { add(PageFact("Sources", subtitle = it, tab = PageTab.EXTRAS)) }
+        sourcesLine(entry)?.let { add(gamingExtraFact("Sources", subtitle = it)) }
     }
 
     val owned = siblings.mapNotNull { it.ownership() }

@@ -396,3 +396,14 @@ fun gamingOverviewFacts(description: String?, installed: Boolean?): List<GamingP
         add(GamingPageFact("Install state", "Not installed", tab = PageTab.OVERVIEW, plainRow = true))
     }
 }
+
+/** A related asset or action supplied by the library adapter. */
+fun gamingExtraFact(
+    title: String,
+    value: String? = null,
+    subtitle: String? = null,
+    tip: String? = null,
+    onActivate: (() -> Unit)? = null,
+) = GamingPageFact<Nothing>(
+    title, value, subtitle, onActivate, tip = tip, tab = PageTab.EXTRAS, plainRow = true,
+)
