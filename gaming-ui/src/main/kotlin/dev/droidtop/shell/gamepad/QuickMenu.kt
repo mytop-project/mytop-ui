@@ -137,6 +137,7 @@ internal fun QuickMenu(
     onDismiss: () -> Unit,
     // The section to open on, when it is shown (a link to Updates opens Downloads, mytop-project/tracker#749); null is the usual one.
     startSection: QuickSection? = null,
+    startRequestId: Int = 0,
     // Opens the one search from Power and mode's Search tile; null where there is none (Kiosk and Kid, Desktop's tray).
     onSearch: (() -> Unit)? = null,
 ) {
@@ -148,6 +149,7 @@ internal fun QuickMenu(
         onDismiss = onDismiss,
         openMainMenu = onOpenLeftMenu,
         startSection = startSection,
+        startRequestId = startRequestId,
         dialog = { close, panel -> AndroidSidePanelDialog(close, panel) },
         onPanelOpened = { EsDeNavigationSounds.play(UiSound.PANEL_OPEN) },
         onPanelClosed = { EsDeNavigationSounds.play(UiSound.PANEL_CLOSE) },

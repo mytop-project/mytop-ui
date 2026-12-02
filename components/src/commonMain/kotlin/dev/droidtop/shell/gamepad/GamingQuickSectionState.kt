@@ -11,6 +11,7 @@ class GamingQuickSectionState(initial: QuickSection) {
     var preview by mutableStateOf<QuickSection?>(null)
         private set
 
+    private var requestId = 0
     private var requestedSection: QuickSection? = null
     private var pendingSection: QuickSection? = null
 
@@ -35,8 +36,14 @@ class GamingQuickSectionState(initial: QuickSection) {
         return changed
     }
 
-    fun reconcile(sections: List<QuickSection>, preferred: QuickSection, requested: QuickSection? = null) {
-        if (requested != requestedSection) {
+    fun reconcile(
+        sections: List<QuickSection>,
+        preferred: QuickSection,
+        requested: QuickSection? = null,
+        requestId: Int = 0,
+    ) {
+        if (requested != requestedSection || requestId != this.requestId) {
+            this.requestId = requestId
             requestedSection = requested
             pendingSection = requested
         }

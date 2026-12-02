@@ -790,6 +790,7 @@ internal fun GamepadShellBody(
         QuickMenu(
             runningEntry = runningEntry,
             startSection = overlays.menus.quickStart,
+            startRequestId = overlays.menus.quickRequestId,
             onOpenLeftMenu = {
                 overlays.menus.leftOpen = true
             },

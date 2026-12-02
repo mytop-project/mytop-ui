@@ -12,10 +12,12 @@ import dev.droidtop.shell.gamepad.QuickSection
 class ShellMenuState {
     private sealed interface Menu {
         data object Left : Menu
-        data class Quick(val section: QuickSection?) : Menu
+        data class Quick(val section: QuickSection?, val requestId: Int) : Menu
     }
 
     private var open by mutableStateOf<Menu?>(null)
+    private var nextRequestId = 0
+    val quickRequestId: Int get() = (open as? Menu.Quick)?.requestId ?: 0
     val quickStart: QuickSection? get() = (open as? Menu.Quick)?.section
 
     var leftOpen: Boolean
@@ -35,7 +37,7 @@ class ShellMenuState {
 
     /** Select the section in the same state change that opens the panel. */
     fun openQuick(section: QuickSection? = null) {
-        open = Menu.Quick(section)
+        open = Menu.Quick(section, if (section == null) 0 else ++nextRequestId)
     }
 }
 

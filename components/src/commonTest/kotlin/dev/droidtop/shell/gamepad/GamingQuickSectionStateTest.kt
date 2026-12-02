@@ -54,4 +54,17 @@ class GamingQuickSectionStateTest {
         state.reconcile(initial + QuickSection.PLUGINS, QuickSection.SYSTEM, QuickSection.PLUGINS)
         assertEquals(QuickSection.DOWNLOADS, state.selected)
     }
+
+    @Test
+    fun aNewRequestForTheSameSectionCanReturnToIt() {
+        val sections = listOf(QuickSection.SYSTEM, QuickSection.DOWNLOADS)
+        val state = GamingQuickSectionState(QuickSection.SYSTEM)
+        state.reconcile(sections, QuickSection.SYSTEM, QuickSection.DOWNLOADS, requestId = 1)
+        state.select(QuickSection.SYSTEM)
+
+        state.reconcile(sections, QuickSection.SYSTEM, QuickSection.DOWNLOADS, requestId = 1)
+        assertEquals(QuickSection.SYSTEM, state.selected)
+        state.reconcile(sections, QuickSection.SYSTEM, QuickSection.DOWNLOADS, requestId = 2)
+        assertEquals(QuickSection.DOWNLOADS, state.selected)
+    }
 }

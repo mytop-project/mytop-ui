@@ -35,6 +35,7 @@ fun GamingQuickMenu(
     onDismiss: () -> Unit,
     openMainMenu: () -> Unit,
     startSection: QuickSection?,
+    startRequestId: Int = 0,
     dialog: @Composable (() -> Unit, @Composable () -> Unit) -> Unit,
     sectionState: @Composable () -> GamingQuickMenuSections,
     footer: (@Composable (close: () -> Unit) -> Unit)? = null,
@@ -56,6 +57,7 @@ fun GamingQuickMenu(
             close = close,
             openMainMenu = openMainMenu,
             startSection = startSection,
+            startRequestId = startRequestId,
             unread = state.unread,
             onStep = onStep,
             onShortcutHandled = onShortcutHandled,
@@ -78,6 +80,7 @@ fun GamingQuickMenuContents(
     close: () -> Unit,
     openMainMenu: () -> Unit,
     startSection: QuickSection? = null,
+    startRequestId: Int = 0,
     unread: Set<QuickSection> = emptySet(),
     onStep: (changed: Boolean) -> Unit = {},
     onShortcutHandled: () -> Unit = {},
@@ -91,8 +94,8 @@ fun GamingQuickMenuContents(
     }
     val section = selection.selected
     val states = rememberSaveableStateHolder()
-    LaunchedEffect(sections, preferredSection, startSection) {
-        selection.reconcile(sections, preferredSection, startSection)
+    LaunchedEffect(sections, preferredSection, startSection, startRequestId) {
+        selection.reconcile(sections, preferredSection, startSection, startRequestId)
     }
 
     val focusManager = LocalFocusManager.current
