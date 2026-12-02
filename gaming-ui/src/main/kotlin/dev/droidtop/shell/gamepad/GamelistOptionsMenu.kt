@@ -109,8 +109,8 @@ internal fun GamelistOptionsMenu(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    val focus = remember { mutableIntStateOf(0) }
-    var focusIndex by focus
+    val jumpMenu = remember { GamingLibraryJumpMenu() }
+    var focusIndex by jumpMenu.focus
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     // Non-null while a real settings catalog screen is hosted over this
@@ -127,7 +127,6 @@ internal fun GamelistOptionsMenu(
     }
     // The letter list replaces the action list in place: a menu that
     // pushes a second dialog on a handheld is a menu you get lost in.
-    var pickingLetter by remember { mutableStateOf(false) }
     val letterTargets = remember(games) { gamingLibraryLetterTargets(games) { it.title } }
     val letters = letterTargets.map { it.first }
 
@@ -336,10 +335,7 @@ internal fun GamelistOptionsMenu(
                 systemId?.let { dev.droidtop.library.LaunchScreenMemory.setSystemChoice(context, it, next) }
             }
             searchRowLabel -> searchOpen = true
-            "Jump to letter" -> {
-                pickingLetter = true
-                focusIndex = 0
-            }
+            "Jump to letter" -> jumpMenu.openLetters()
             "Random game" -> {
                 if (games.isNotEmpty()) {
                     onJumpTo(games.indices.random())
@@ -419,20 +415,13 @@ internal fun GamelistOptionsMenu(
 
     // B, Select and the system back key all step out of the letter list
     // first, and only then close the menu.
-    val goBack = {
-        if (pickingLetter) {
-            pickingLetter = false
-            focusIndex = 0
-        } else {
-            onDismiss()
-        }
-    }
+    val goBack = { jumpMenu.back(onDismiss) }
     ShellDialog(onDismissRequest = goBack) {
         GatePadInThisDialog()
         GamingActionSheetBody(
-            focus = focus,
-            count = if (pickingLetter) letters.size else actions.size,
-            onChoose = { if (pickingLetter) jumpToLetter(it) else activate(it) },
+            focus = jumpMenu.focus,
+            count = if (jumpMenu.pickingLetter) letters.size else actions.size,
+            onChoose = { if (jumpMenu.pickingLetter) jumpToLetter(it) else activate(it) },
             onBack = goBack,
             onDismiss = goBack,
             move = { index, count, press ->
@@ -457,9 +446,9 @@ internal fun GamelistOptionsMenu(
                 color = MenuTokens.OnSurface,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             )
-            val labels = if (pickingLetter) letters.map(Char::toString) else actions
+            val labels = if (jumpMenu.pickingLetter) letters.map(Char::toString) else actions
             labels.forEachIndexed { index, label ->
-                val option = if (pickingLetter) null else listOptions.firstOrNull { it.label == label }
+                val option = if (jumpMenu.pickingLetter) null else listOptions.firstOrNull { it.label == label }
                 val switchModifier = option?.on?.let { on ->
                     val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
                     Modifier.semantics {
@@ -475,7 +464,7 @@ internal fun GamelistOptionsMenu(
                     onSelect = {
                         if (focusIndex != index) orphansArmed = false
                         focusIndex = index
-                        if (pickingLetter) jumpToLetter(index) else activate(index)
+                        if (jumpMenu.pickingLetter) jumpToLetter(index) else activate(index)
                     },
                 )
                 GamingSheetActionRow(

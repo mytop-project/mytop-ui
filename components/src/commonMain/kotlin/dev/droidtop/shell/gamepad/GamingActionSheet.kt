@@ -167,9 +167,9 @@ fun GamingActionSheet(
     actions: List<ActionRow>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    focus: MutableIntState = remember(title) { mutableIntStateOf(0) },
     summary: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val focus = remember(title) { mutableIntStateOf(0) }
     GamingActionSheetItems(
         items = actions,
         focus = focus,
