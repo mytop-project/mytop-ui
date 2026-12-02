@@ -88,8 +88,6 @@ import dev.droidtop.library.theme.esDeAnimationFrame
 import dev.droidtop.library.theme.esDeAnimationPacingMs
 import dev.droidtop.library.theme.esDeGameOverrideImage
 import dev.droidtop.library.theme.esDeTilePhaseOffset
-import dev.droidtop.library.theme.EsDeHelpButton
-import dev.droidtop.library.theme.esDeHelpButtonIconKey
 import dev.droidtop.library.theme.esDeLetterCase
 import dev.droidtop.library.theme.applyTo
 import dev.droidtop.library.theme.BADGE_SLOTS
@@ -522,16 +520,8 @@ fun EsDeThemedView(
         // help is off). See [HelpRowOwner].
         val helpRowOwner = dev.droidtop.shell.gamepad.LocalHelpRowOwner.current
         val themeOwnsHelpRow = helpRowOwner == dev.droidtop.shell.gamepad.HelpRowOwner.THEME
-        val helpElements = view.elements.values.filter {
-            it.type == "helpsystem" && esDeScopeAllows(it, backgroundDimmed) &&
-                (layer == EsDeViewLayer.ALL || layer == EsDeViewLayer.WINDOW)
-        }
         if (layer == EsDeViewLayer.ALL || layer == EsDeViewLayer.WINDOW) {
-            val merged = EsDeThemeElement(
-                type = "helpsystem",
-                key = "helpsystem_merged",
-                properties = helpElements.fold(emptyMap()) { acc, element -> acc + element.properties },
-            )
+            val merged = view.mergedHelpSystem(backgroundDimmed)
             val visible = merged.valueOrNull<EsDeThemeValue.Bool>("visible")?.value != false
             // Where the one row goes on this view, whether the theme or
             // droidtop draws it. A theme that declares no <helpsystem> at
@@ -549,7 +539,23 @@ fun EsDeThemedView(
                 androidx.compose.runtime.LaunchedEffect(slot, report) { report(slot) }
             }
             if (themeOwnsHelpRow && visible && hints.isNotEmpty()) {
-                EsDeThemedHelpSystem(merged, viewWidth, viewHeight, hints, backgroundDimmed)
+                val press = dev.droidtop.shell.gamepad.rememberGamepadTouch()
+                EsDeThemedHelpSystem(
+                    merged, viewWidth, viewHeight, hints, backgroundDimmed,
+                    fontFamily = themeFontFamily(merged),
+                    controllerFamily = dev.droidtop.library.theme.ThemePrefs.controllerFamily(LocalContext.current),
+                    labelFor = GamepadKeyMap::labelFor,
+                    press = { press(it) },
+                ) { path, tint, modifier ->
+                    val exists = remember(path) { java.io.File(path).isFile }
+                    if (exists) AsyncImage(
+                        model = path,
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(tint),
+                        modifier = modifier,
+                    )
+                    exists
+                }
             }
         }
         }
@@ -2630,199 +2636,6 @@ private fun EsDeRatingIconRow(
  * against. Implementing one and not the other would be worse than
  * neither.
  */
-@Composable
-private fun EsDeThemedHelpSystem(
-    element: EsDeThemeElement,
-    viewWidth: Dp,
-    viewHeight: Dp,
-    hints: List<kotlin.Pair<GamepadAction, String>>,
-    dimmed: Boolean,
-) {
-    if (hints.isEmpty()) return
-    // Real ES-DE's own dimmed-variant fallback (HelpComponent.cpp:97-294):
-    // a `*Dimmed` property applies only while the background is dimmed,
-    // and when the theme omits it the undimmed value is used rather than a
-    // separate default.
-    fun dimmedFloat(name: String): Float? =
-        (if (dimmed) element.floatOrNull("${name}Dimmed") else null) ?: element.floatOrNull(name)
-    fun dimmedColor(name: String): Color? =
-        ((if (dimmed) element.colorOrNull("${name}Dimmed") else null) ?: element.colorOrNull(name))
-            ?.let { colorOf(EsDeThemeValue.Color(it)) }
-
-    // HelpComponent.cpp:97-101.
-    val pos = (if (dimmed) element.pairOrNull("posDimmed") else null) ?: element.pairOrNull("pos")
-    // ES-DE's own default help position, not the top-left corner: the
-    // component has a place of its own before any theme styles it
-    // (HelpComponent.cpp:23-27 -- 0.012 of the width, 0.9515 of the
-    // height, or 0.975 in a vertical window), so a theme that declares
-    // <helpsystem> without a <pos> -- or declares none at all, now that
-    // this row is drawn for every themed view -- gets that place rather
-    // than a row over the view's own title.
-    val helpDefaultPos = dev.droidtop.shell.gamepad.EsDeHelpRowSlot.esDeDefault(vertical = viewHeight > viewWidth)
-    val offsetX = viewWidth * (pos?.x ?: 0.012f)
-    val offsetY = viewHeight * (pos?.y ?: helpDefaultPos.posY)
-    // `origin` says which point of the bar `pos` names. decaffe declares
-    // `<origin>0 0.5</origin>`, so ES-DE centres the bar vertically on pos;
-    // with decaffe's pos near the bottom edge, hanging the bar's TOP there
-    // would clip it off the window (capture, 2026-09-11). Every other
-    // element goes through `positionOf`, which subtracts origin * size;
-    // this one cannot, because the bar's size is whatever its hints
-    // measure to, so origin is applied after measurement instead.
-    val origin = element.pairOrNull("origin")
-    val originX = origin?.x ?: 0f
-    val originY = origin?.y ?: helpDefaultPos.originY
-    // HelpComponent.cpp defaults (0x777777FF, gray) for BOTH colors, so a
-    // theme that sets only one of textColor/iconColor gets ES-DE's gray
-    // for the other.
-    val defaultHelpColor = Color(0xFF777777)
-    val textColor = dimmedColor("textColor") ?: defaultHelpColor
-    val iconColor = dimmedColor("iconColor") ?: defaultHelpColor
-    // HelpComponent.cpp:288-294 -- BOTH `opacity` and `opacityDimmed`
-    // clamp to 0.2..1.0 on this element, not 0..1: real ES-DE refuses to
-    // let a theme make the help bar invisible: a theme asking for 0 gets
-    // it at 20%.
-    val opacity = (dimmedFloat("opacity") ?: 1f).coerceIn(0.2f, 1f)
-    // Real default: HelpComponent constructs with FONT_SIZE_SMALL (0.035),
-    // not 0.025 -- confirmed against real ES-DE source (Font.h/HelpComponent.h).
-    val fontSizeFraction = dimmedFloat("fontSize") ?: 0.035f
-    val fontSizeSp = with(LocalDensity.current) { (fontSizeFraction * esDeFontScreenSize(viewWidth, viewHeight).value).dp.toSp() }
-    // ES-DE HelpComponent.cpp: entrySpacing is a fraction of screen
-    // WIDTH, not height (help-bar spacing is the one exception to the
-    // height-based convention), with a default of 0.00833.
-    // HelpComponent.cpp:272-275 gives the dimmed variant the same 0..0.04
-    // clamp.
-    val entrySpacing = (dimmedFloat("entrySpacing") ?: 0.00833f).coerceIn(0f, 0.04f) * viewWidth.value
-    // Real `iconTextSpacing` (HelpComponent.cpp:277-278) -- the gap
-    // between one entry's own button glyph and its label, clamped to
-    // 0..0.04 and, like entrySpacing, a fraction of screen WIDTH
-    // (HelpComponent.cpp:687). Real default 0.00416
-    // (HelpComponent.cpp:47).
-    val iconTextSpacing = (dimmedFloat("iconTextSpacing") ?: 0.00416f)
-        .coerceIn(0f, 0.04f) * viewWidth.value
-    // Real `entryRelativeScale` (HelpComponent.cpp:182-183), clamped to
-    // 0.2..3.0. Real ES-DE only ever applies it to SHRINK the label font
-    // (HelpComponent.cpp:194-200, all three branches gated on < 1.0) --
-    // above 1.0 the font is left alone and the ICON is what changes,
-    // divided by the scale so it grows relative to the text
-    // (HelpComponent.cpp:664-667). Both halves are reproduced here; a
-    // value of exactly 1.0 is a no-op either way.
-    val entryRelativeScale = (element.floatOrNull("entryRelativeScale") ?: 1f)
-        .coerceIn(0.2f, 3.0f)
-    val labelFontSizeSp = if (entryRelativeScale < 1f) fontSizeSp * entryRelativeScale else fontSizeSp
-    val iconFontSizeSp = if (entryRelativeScale < 1f) fontSizeSp else fontSizeSp / entryRelativeScale
-    // Real background box -- same group, same geometry, same source as
-    // clock/systemstatus (HelpComponent.cpp:133-180), padding included.
-    val background = backgroundBoxOf(element, viewWidth, viewHeight, opacity)
-    // HelpComponent.cpp:51 and :674-678 -- the help bar's own letterCase
-    // default is UPPERCASE, unlike every other element's NONE.
-    val helpLetterCase = when (element.strOrNull("letterCase")) {
-        "lowercase" -> EsDeLetterCase.LOWERCASE
-        "capitalize" -> EsDeLetterCase.CAPITALIZE
-        "none" -> EsDeLetterCase.NONE
-        else -> EsDeLetterCase.UPPERCASE
-    }
-    val textFirst = element.strOrNull("entryLayout") == "textFirst"
-    // HelpComponent.cpp:435-560 -- which family's art set this theme's
-    // `customButtonIcon` declarations are read from.
-    // Fully qualified: this package has a ThemePrefs of its own (the
-    // Compose change counter), and the setting lives on the library one.
-    val controllerFamily =
-        dev.droidtop.library.theme.ThemePrefs.controllerFamily(LocalContext.current)
-    // Each entry is tappable, as the shell's own pills are (owner, 2026-10-29: "the pills need to be tappable, they
-    // currently aren't. That's the main reason for HAVING the pills"): a tap sends the button the entry names. It is
-    // a legend the cursor never visits, so the entries are not focusable.
-    val press = dev.droidtop.shell.gamepad.rememberGamepadTouch()
-
-    Row(
-        modifier = Modifier
-            .absoluteOffset(x = offsetX, y = offsetY)
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                layout(placeable.width, placeable.height) {
-                    placeable.place(
-                        x = -(placeable.width * originX).toInt(),
-                        y = -(placeable.height * originY).toInt(),
-                    )
-                }
-            }
-            .esDeRotation(element)
-            .esDeBackgroundBox(background)
-            .graphicsLayer { alpha = opacity },
-        horizontalArrangement = Arrangement.spacedBy(entrySpacing.dp),
-    ) {
-        hints.forEach { (action, label) ->
-            // Real ES-DE HelpComponent draws an icon glyph in `iconColor`
-            // beside a text label in `textColor` -- no pill/background
-            // behind the glyph at all. A pill filled with textColor would
-            // be illegible: decaffe keys both colors to the same palette
-            // family (see colors.xml's own mainFontColor-driven scheme),
-            // so glyph and pill would be the same color.
-            val fontFamily = themeFontFamily(element)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(iconTextSpacing.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padRow { press(action) },
-            ) {
-                // Real `entryLayout` (HelpComponent.cpp:254-268, and the two
-                // grid-building branches at :693-720): "iconFirst" is the
-                // real default, "textFirst" swaps the glyph and the label
-                // within every entry. An invalid value warns and keeps the
-                // default.
-                // Real `customButtonIcon`: the parser stores each
-                // declaration under its own `button` attribute
-                // (`customButtonIcon_button_a_XBOX`), and
-                // esDeHelpButtonIconKey is ES-DE's own assignIcons
-                // mapping from a help entry to that attribute value.
-                val buttonArt = esDeHelpButton(action)
-                    ?.let { esDeHelpButtonIconKey(it, controllerFamily) }
-                    ?.let { element.existingPathOrNull("customButtonIcon_$it") }
-                val icon = @Composable {
-                    if (buttonArt != null) {
-                        // The art is drawn at the icon's own line height,
-                        // which is where ES-DE sizes it from too
-                        // (HelpComponent.cpp:664-667 scales the icon
-                        // against the entry's font size).
-                        AsyncImage(
-                            model = buttonArt,
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(iconColor),
-                            modifier = Modifier.size(with(LocalDensity.current) { iconFontSizeSp.toDp() }),
-                        )
-                    } else {
-                        Text(
-                            GamepadKeyMap.labelFor(action),
-                            color = iconColor,
-                            fontSize = iconFontSizeSp,
-                            fontFamily = fontFamily,
-                        )
-                    }
-                }
-                val text = @Composable {
-                    Text(
-                        // Real `letterCase` on the help bar, whose real
-                        // DEFAULT is "uppercase" (HelpComponent.cpp:51), not
-                        // "as written": ES-DE uppercases help labels unless a
-                        // theme asks otherwise, and only three values do
-                        // anything here -- lowercase, capitalize, and the
-                        // uppercase default (:674-678).
-                        helpLetterCase.applyTo(label),
-                        color = textColor,
-                        fontSize = labelFontSizeSp,
-                        fontFamily = fontFamily,
-                    )
-                }
-                if (textFirst) {
-                    text()
-                    icon()
-                } else {
-                    icon()
-                    text()
-                }
-            }
-        }
-    }
-}
-
 /**
  * `origin` is ES-DE's real anchor-point convention: a 0-1 fraction of the
  * element's OWN size that `pos` refers to, not always the top-left corner
@@ -2839,34 +2652,6 @@ private fun EsDeThemedHelpSystem(
  * anything else passes through as a SimpleDateFormat literal (quoted), the
  * same honest-fallback approach used elsewhere in this renderer.
  */
-/**
- * droidtop's own [GamepadAction] to the button ES-DE's help bar has art
- * for. Three actions map onto a COMBINED ES-DE key rather than one of
- * their own, because ES-DE ships no single-direction left/right art and
- * no per-stick click art: its own icon map has `left/right`,
- * `up/down/left/right` and one `thumbstickclick`
- * (HelpComponent.cpp:461-468). Null for an action ES-DE draws no icon
- * for at all, which keeps droidtop's own text label.
- */
-private fun esDeHelpButton(action: GamepadAction): EsDeHelpButton? = when (action) {
-    GamepadAction.A -> EsDeHelpButton.A
-    // droidtop's BACK is the same physical B button its own key map binds
-    // it to (GamepadKeyMap.labelFor draws "B" for both).
-    GamepadAction.B, GamepadAction.BACK -> EsDeHelpButton.B
-    GamepadAction.X -> EsDeHelpButton.X
-    GamepadAction.Y -> EsDeHelpButton.Y
-    GamepadAction.START -> EsDeHelpButton.START
-    GamepadAction.SELECT -> EsDeHelpButton.BACK
-    GamepadAction.UP -> EsDeHelpButton.DPAD_UP
-    GamepadAction.DOWN -> EsDeHelpButton.DPAD_DOWN
-    GamepadAction.LEFT, GamepadAction.RIGHT -> EsDeHelpButton.DPAD_LEFTRIGHT
-    GamepadAction.L -> EsDeHelpButton.SHOULDER_L
-    GamepadAction.R -> EsDeHelpButton.SHOULDER_R
-    GamepadAction.L2 -> EsDeHelpButton.TRIGGER_L
-    GamepadAction.R2 -> EsDeHelpButton.TRIGGER_R
-    GamepadAction.L3, GamepadAction.R3 -> EsDeHelpButton.THUMBSTICK_CLICK
-}
-
 private val STRFTIME_TO_JAVA = listOf(
     "%Y" to "yyyy", "%y" to "yy",
     "%m" to "MM", "%d" to "dd",

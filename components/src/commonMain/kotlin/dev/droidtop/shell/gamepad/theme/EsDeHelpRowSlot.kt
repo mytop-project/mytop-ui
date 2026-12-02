@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad.theme
 import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeThemeView
 import dev.droidtop.library.theme.pairOrNull
+import dev.droidtop.library.theme.esDeScopeAllows
 import dev.droidtop.shell.gamepad.EsDeHelpRowSlot
 
 /**
@@ -14,18 +15,23 @@ import dev.droidtop.shell.gamepad.EsDeHelpRowSlot
  * bar drawn over a themed view (GamepadShell's help-row slot report).
  */
 fun EsDeThemeView.helpRowSlot(vertical: Boolean, dimmed: Boolean = false): EsDeHelpRowSlot {
-    val merged = EsDeThemeElement(
-        type = "helpsystem",
-        key = "helpsystem_slot",
-        properties = elements.values
-            .filter { it.type == "helpsystem" }
-            .fold(emptyMap()) { acc, element -> acc + element.properties },
-    )
+    val merged = mergedHelpSystem(dimmed)
     val pos = (if (dimmed) merged.pairOrNull("posDimmed") else null) ?: merged.pairOrNull("pos")
     val origin = merged.pairOrNull("origin")
     val default = EsDeHelpRowSlot.esDeDefault(vertical)
     return EsDeHelpRowSlot(
         posY = pos?.y ?: default.posY,
         originY = origin?.y ?: default.originY,
+    )
+}
+
+/** Merges applicable help declarations in theme order. */
+fun EsDeThemeView.mergedHelpSystem(dimmed: Boolean): EsDeThemeElement {
+    return EsDeThemeElement(
+        type = "helpsystem",
+        key = "helpsystem_slot",
+        properties = elements.values
+            .filter { it.type == "helpsystem" && esDeScopeAllows(it, dimmed) }
+            .fold(emptyMap()) { acc, element -> acc + element.properties },
     )
 }

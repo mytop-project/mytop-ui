@@ -33,6 +33,7 @@ fun ColumnScope.GamingShellFrame(
     helpRow: @Composable (Color) -> Unit,
     status: @Composable (Modifier) -> Unit,
     animateScreenChanges: Boolean = true,
+    themedHelpRow: (@Composable () -> Unit)? = null,
     menus: ShellMenus? = LocalShellMenus.current,
     screen: @Composable (String) -> Unit,
 ) {
@@ -54,6 +55,7 @@ fun ColumnScope.GamingShellFrame(
             }
         }
         status(Modifier.align(Alignment.TopEnd))
+        if (helpOwner == HelpRowOwner.THEME) themedHelpRow?.invoke()
         if (helpOwner == HelpRowOwner.SHELL && helpClaim == HelpRowClaim.THEME) {
             // Position the row relative to the anchor specified by the ES-DE theme.
             Box(
