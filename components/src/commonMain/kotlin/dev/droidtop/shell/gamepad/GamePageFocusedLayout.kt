@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
 import dev.droidtop.shell.gamepad.LocalGamingHintLabels
 import dev.droidtop.shell.gamepad.LocalShellWindow
+import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadModality
 import dev.droidtop.shell.gamepad.input.activeHintPairs
@@ -81,7 +82,7 @@ fun GamingFocusedGamePage(
         nextLabel = tabHintLabels(GamepadAction.R),
         useComposeFocus = true,
         leadingControl = {
-            TextButton(onClick = onBack, modifier = focus.backModifier) { Text(backLabel) }
+            ShellChip(backLabel, modifier = focus.backModifier, onClick = onBack)
         },
         hero = hero,
         actions = {

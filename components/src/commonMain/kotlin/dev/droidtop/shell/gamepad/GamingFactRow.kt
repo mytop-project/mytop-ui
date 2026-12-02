@@ -1,6 +1,5 @@
 package dev.droidtop.shell.gamepad
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -27,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import dev.droidtop.shell.gamepad.input.padSelectable
 import dev.droidtop.shell.gamepad.pc.GamingPageFact
 
 /** The content-sized width shared by the value cells in one list. */
@@ -127,7 +126,7 @@ fun GamingDetailFactRow(
     val highlighted = if (useComposeFocus) focused else selected
     val interaction = when {
         onSelect == null -> Modifier
-        useComposeFocus -> Modifier.onFocusChanged { focused = it.isFocused }.clickable(onClick = onSelect)
+        useComposeFocus -> Modifier.padSelectable(onFocus = { focused = it }, onPress = onSelect)
         else -> Modifier.padRow(onClick = onSelect)
     }
     Row(
