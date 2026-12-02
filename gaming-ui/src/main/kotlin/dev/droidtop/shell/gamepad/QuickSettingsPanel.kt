@@ -7,12 +7,10 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,8 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +87,6 @@ internal fun QuickSettingsPanel(
     var picking by remember { mutableStateOf<ChoiceItem?>(null) }
     var confirmArmedId by remember { mutableStateOf<String?>(null) }
     val statusById = remember { mutableStateMapOf<String, String>() }
-    val columns = gamingQuickTileColumns(LocalShellWindow.current.widthDp)
 
     // The live catalog, rebuilt after every change -- a few preference
     // and system reads, off the main thread because SystemStatus takes a
@@ -189,97 +184,58 @@ internal fun QuickSettingsPanel(
         }
     }
 
-    // A restored cursor (one saved per section) stays on a slider or tile that still exists.
-    LaunchedEffect(panel.sliders.size + panel.tiles.size) {
-        val count = panel.sliders.size + panel.tiles.size
-        if (focusIndex >= count) focusIndex = (count - 1).coerceAtLeast(0)
-    }
-
-    // A held direction follows the cursor without animating each step.
-    var heldStep by remember { mutableStateOf(false) }
-
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { requestFocusWhenAttached(focus, "Quick settings") }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .focusRequester(focus)
-            .focusable()
-            // Every press is this tab's: the sheet above has already taken
-            // the tabs and the close (docs/SPEC.md 6e). A slider's Left/Right
-            // is the adjustment, not a move (gamingQuickTileMove says so too),
-            // and holding it keeps adjusting at the cadence a held direction
-            // steps at.
-            .onPad { press ->
-                if (press.action == GamepadAction.B) onDismiss()
-                else handleGamingQuickTilePress(
-                    press, focusIndex, panel.sliders.size, panel.tiles.size, columns,
-                    onMove = { index, repeat ->
-                        confirmArmedId = null
-                        heldStep = repeat
+    GamingQuickSettingsPane(
+        tiles = panel.tiles,
+        selected = focusIndex,
+        onSelect = {
+            confirmArmedId = null
+            focusIndex = it
+        },
+        onActivate = { activate(it.item) },
+        tileKey = { it.item.id },
+        sliderCount = panel.sliders.size,
+        onAdjust = { index, step ->
+            val slider = panel.sliders[index]
+            if (adjustCatalogItem(context, slider, step * QuickTiles.sliderStep(slider))) refresh()
+        },
+        onBack = onDismiss,
+        focusOnEntry = true,
+        header = { if (section == QuickSection.SYSTEM) QuickStatusHeader() },
+        sliders = {
+            panel.sliders.forEachIndexed { index, item ->
+                QuickSliderRow(
+                    item = item,
+                    focused = focusIndex == index,
+                    onSet = { value ->
                         focusIndex = index
-                    },
-                    onActivate = { activate(panel.tiles[it].item) },
-                    onAdjust = { index, step ->
-                        val slider = panel.sliders[index]
-                        if (adjustCatalogItem(context, slider, step * QuickTiles.sliderStep(slider))) refresh()
+                        item.onChange(context, value)
+                        refresh()
                     },
                 )
-                true
-            },
-    ) {
-        if (section == QuickSection.SYSTEM) QuickStatusHeader()
-        panel.sliders.forEachIndexed { index, item ->
-            QuickSliderRow(
-                item = item,
-                focused = focusIndex == index,
-                onSet = { value ->
-                    focusIndex = index
-                    item.onChange(context, value)
-                    refresh()
-                },
+            }
+        },
+        footer = {
+            HintRow(
+                bindings = listOf(
+                    HintBinding(GamepadAction.LEFT, "Lower") { focusIndex < panel.sliders.size },
+                    HintBinding(GamepadAction.RIGHT, "Raise") { focusIndex < panel.sliders.size },
+                    HintBinding(GamepadAction.A, "Act"),
+                    HintBinding(GamepadAction.B, "Close"),
+                ),
+                background = Color.Transparent,
             )
-        }
-        GamingQuickTileGrid(
-            tiles = panel.tiles,
-            selectedTile = focusIndex - panel.sliders.size,
-            columns = columns,
-            repeatedMove = heldStep,
-            modifier = Modifier.weight(1f),
-            tileKey = { it.item.id },
-        ) { index, tile ->
-            val armed = confirmArmedId == tile.item.id
-            GamingQuickTile(
-                label = if (armed) "${tile.label}: ${PressWords.again}" else tile.label,
-                glyph = tile.glyph,
-                focused = focusIndex == panel.sliders.size + index,
-                on = tile.on,
-                opens = tile.opens,
-                confirmArmed = armed,
-                detail = statusById[tile.item.id] ?: tile.value,
-                onClick = {
-                    if (focusIndex != panel.sliders.size + index) confirmArmedId = null
-                    focusIndex = panel.sliders.size + index
-                    activate(tile.item)
-                },
-            )
-        }
-        // The same bar the Notifications tab beside this one uses: on a
-        // touch screen these are the controls, not a legend. L1/R1 switches
-        // tabs but is no longer named here -- see the ShoulderGlyph beside
-        // the tab row itself, above (owner, 2026-09-25: "Can remove the
-        // next/previous section pills").
-        HintRow(
-            // Left/Right adjust only a slider; on a tile they do nothing, so
-            // the bar names them only while a slider has the focus.
-            bindings = listOf(
-                HintBinding(GamepadAction.LEFT, "Lower") { focusIndex < panel.sliders.size },
-                HintBinding(GamepadAction.RIGHT, "Raise") { focusIndex < panel.sliders.size },
-                HintBinding(GamepadAction.A, "Act"),
-                HintBinding(GamepadAction.B, "Close"),
-            ),
-            background = Color.Transparent,
+        },
+    ) { tile, focused, onClick ->
+        val armed = confirmArmedId == tile.item.id
+        GamingQuickTile(
+            label = if (armed) "${tile.label}: ${PressWords.again}" else tile.label,
+            glyph = tile.glyph,
+            focused = focused,
+            on = tile.on,
+            opens = tile.opens,
+            confirmArmed = armed,
+            detail = statusById[tile.item.id] ?: tile.value,
+            onClick = onClick,
         )
     }
 }

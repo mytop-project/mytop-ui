@@ -1,7 +1,6 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,13 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,7 +22,7 @@ import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
 
 /** The number of tiles per row at the width available beside the Quick Menu rail. */
-fun gamingQuickTileColumns(paneWidthDp: Int): Int = when {
+internal fun gamingQuickTileColumns(paneWidthDp: Int): Int = when {
     paneWidthDp >= 620 -> 3
     paneWidthDp >= 300 -> 2
     else -> 1
@@ -63,7 +58,7 @@ internal fun gamingQuickTileMove(index: Int, sliderCount: Int, tileCount: Int, c
 }
 
 /** Routes directions and confirm within a Quick Menu panel. The host owns its settings actions. */
-fun handleGamingQuickTilePress(
+internal fun handleGamingQuickTilePress(
     press: PadPress,
     selected: Int,
     sliderCount: Int,
@@ -91,37 +86,6 @@ fun handleGamingQuickTilePress(
         onMove(gamingQuickTileMove(selected, sliderCount, tileCount, columns, direction), press.repeat)
     }
     return true
-}
-
-/** Keeps the selected tile visible without pinning every row to the top of the grid. */
-@Composable
-fun <Tile> GamingQuickTileGrid(
-    tiles: List<Tile>,
-    selectedTile: Int,
-    modifier: Modifier = Modifier,
-    columns: Int = gamingQuickTileColumns(LocalShellWindow.current.widthDp),
-    repeatedMove: Boolean = false,
-    tileKey: (Tile) -> Any,
-    tile: @Composable (Int, Tile) -> Unit,
-) {
-    val state = rememberLazyGridState()
-    LaunchedEffect(selectedTile, tiles.size, columns) {
-        if (tiles.isNotEmpty()) {
-            val target = selectedTile.coerceIn(tiles.indices)
-            state.keepInView(target, animate = !repeatedMove)
-        }
-    }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        state = state,
-        modifier = modifier.fillMaxWidth().padding(top = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(tiles.size, key = { tileKey(tiles[it]) }) { index ->
-            tile(index, tiles[index])
-        }
-    }
 }
 
 /**
