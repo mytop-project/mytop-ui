@@ -38,7 +38,7 @@ fun <Art : Any> GamingPageHero(
     heroCandidates: List<Art> = emptyList(),
     cover: Art? = null,
     logo: Art? = null,
-    status: (@Composable (Modifier) -> Unit)? = null,
+    statuses: List<GamingPageStatus> = emptyList(),
     artwork: @Composable (Art, String?, ContentScale, Alignment, Modifier, ((Float) -> Unit)?, () -> Unit) -> Unit,
 ) {
     val window = LocalShellWindow.current
@@ -102,7 +102,7 @@ fun <Art : Any> GamingPageHero(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                status?.invoke(Modifier.padding(top = Space.Sm))
+                if (statuses.isNotEmpty()) GamingPageStatusRow(statuses, Modifier.padding(top = Space.Sm))
             }
             if (coverArt != null) {
                 artwork(

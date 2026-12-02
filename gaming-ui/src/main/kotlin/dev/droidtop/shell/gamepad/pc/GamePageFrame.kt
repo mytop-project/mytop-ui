@@ -254,7 +254,7 @@ private fun PageHero(entry: LibraryEntry, statuses: List<PageStatus>) {
         heroCandidates = listOfNotNull(entry.heroArt().landscape),
         cover = entry.artworkUri,
         logo = entry.logoUri,
-        status = { modifier -> if (statuses.isNotEmpty()) PageStatusRow(statuses, modifier) },
+        statuses = statuses.map { it.toGamingPageStatus() },
     ) { model, label, scale, alignment, modifier, onWidth, onUnavailable ->
         AsyncImage(
             model = model,
@@ -336,26 +336,17 @@ internal fun pageStatuses(
     )
 }
 
-/** The status row's glyphs, each saying its words to a screen reader ([PageStatus.label]); nothing here is pressed. */
-@Composable
-private fun PageStatusRow(statuses: List<PageStatus>, modifier: Modifier = Modifier) {
-    GamingPageStatusRow(
-        statuses.map { status ->
-            when (status.kind) {
-                PageStatusKind.READY -> gamingPageStatus(status.label, status.tone, QuickGlyph.GAMEPAD)
-                PageStatusKind.UPDATE -> gamingPageStatus(status.label, status.tone, QuickGlyph.UPDATE)
-                else -> GamingPageStatus(status.label, status.tone) { tint, glyphSize ->
-                    val mark = status.mark
-                    if (mark != null) {
-                        dev.droidtop.ui.shared.StatusGlyph(mark, MenuTokens.Accent, size = glyphSize)
-                    } else {
-                        Icon(status.kind.glyph(), contentDescription = null, tint = tint, modifier = Modifier.size(glyphSize))
-                    }
-                }
-            }
-        },
-        modifier,
-    )
+private fun PageStatus.toGamingPageStatus(): GamingPageStatus = when (kind) {
+    PageStatusKind.READY -> gamingPageStatus(label, tone, QuickGlyph.GAMEPAD)
+    PageStatusKind.UPDATE -> gamingPageStatus(label, tone, QuickGlyph.UPDATE)
+    else -> GamingPageStatus(label, tone) { tint, glyphSize ->
+        val stateMark = mark
+        if (stateMark != null) {
+            dev.droidtop.ui.shared.StatusGlyph(stateMark, MenuTokens.Accent, size = glyphSize)
+        } else {
+            Icon(kind.glyph(), contentDescription = null, tint = tint, modifier = Modifier.size(glyphSize))
+        }
+    }
 }
 
 /** Each kind's glyph, from the outlined set the catalog and the state glyphs are drawn in. */
