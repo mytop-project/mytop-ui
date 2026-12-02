@@ -67,7 +67,7 @@ fun pageButtons(hasEditMetadata: Boolean, hasRunWith: Boolean = false): List<Pag
  */
 fun xNamesPlay(zone: PageZone, button: PageButton): Boolean = !(zone == PageZone.ACTIONS && button == PageButton.PRIMARY)
 
-internal fun pageActionLabel(button: PageButton, primaryVerb: String): String = when (button) {
+fun pageActionLabel(button: PageButton, primaryVerb: String): String = when (button) {
     PageButton.PRIMARY -> primaryVerb
     PageButton.RUN_WITH -> RUN_WITH
     PageButton.EDIT_METADATA -> EDIT_METADATA

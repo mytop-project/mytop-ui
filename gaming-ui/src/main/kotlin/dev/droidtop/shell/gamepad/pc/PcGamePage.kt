@@ -315,7 +315,7 @@ internal fun PcGamePage(
             setVersion = setVersion,
             // Typed in its own row (no editor, no panel: mytop-project/tracker#954 item 12); blank goes back to the folder's name.
             onSetVersion = if (isFolder) {
-                PageFact.Typed(
+                GamingPageFact.Typed(
                     initial = setVersion ?: dev.droidtop.library.SetVersions.shown(entry, null)?.first.orEmpty(),
                     hint = words(R.string.gamepad_blank_uses_the_folder_s_name),
                 ) { text ->
@@ -1063,7 +1063,7 @@ private fun pageRows(
     offline: PageFact? = null,
     cloudSaves: PageFact? = null,
     setVersion: String? = null,
-    onSetVersion: PageFact.Typed? = null,
+    onSetVersion: GamingPageFact.Typed? = null,
     onClearVersion: (() -> Unit)? = null,
     moreOpen: Boolean = false,
     onToggleMore: () -> Unit = {},
