@@ -15,6 +15,7 @@ import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.ActionSheetItem
 import dev.droidtop.shell.gamepad.AnchorRect
 import dev.droidtop.shell.gamepad.CatalogDetailStrip
+import dev.droidtop.shell.gamepad.GamingOverviewFactRow
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.LocalValueColumnWidth
 import dev.droidtop.shell.gamepad.rememberGamingValueColumnWidth
@@ -277,6 +278,15 @@ fun <Mark> GamingGamePageFrame(
                                     { text ->
                                         typingRow = null
                                         typed.onDone(text)
+                                    },
+                                )
+                            } else if (fact.plainOverview) {
+                                GamingOverviewFactRow(
+                                    fact,
+                                    selected = zone == PageZone.CONTENT && row == index,
+                                    onSelect = {
+                                        zone = PageZone.CONTENT
+                                        row = index
                                     },
                                 )
                             } else renderRow(
