@@ -143,10 +143,8 @@ object GamepadKeyMap {
             GamepadAction.Y -> layout.glyph(FaceRole.Y)
             GamepadAction.START -> "Start"
             GamepadAction.SELECT -> "Select"
-            GamepadAction.UP -> "▲"
-            GamepadAction.DOWN -> "▼"
-            GamepadAction.LEFT -> "◄"
-            GamepadAction.RIGHT -> "►"
+            GamepadAction.UP, GamepadAction.DOWN, GamepadAction.LEFT, GamepadAction.RIGHT ->
+                requireNotNull(directionLabel(action))
             // The printed names: the shoulders carry "L1"/"R1" beside
             // "L2"/"R2" on the pads droidtop targets, and a hint reading "R"
             // next to an "R2" chip left which one was meant to the reader.
