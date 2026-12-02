@@ -28,11 +28,12 @@ fun GamingThemeSelection(
     onSelectTheme: (String) -> Unit,
     onPickTheme: () -> Unit,
     onUseDefault: () -> Unit,
+    selectedThemeLabel: String? = null,
     status: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.Xs)) {
         Text("Gaming Mode theme", style = MaterialTheme.typography.titleMedium)
-        val selectedLabel = selectedTheme?.let { bundledThemes[it] ?: it }
+        val selectedLabel = selectedTheme?.let { selectedThemeLabel ?: bundledThemes[it] ?: it }
         Text(selectedLabel ?: "Default appearance", style = MaterialTheme.typography.bodySmall)
         for ((id, label) in bundledThemes) {
             GamingThemeRow(
