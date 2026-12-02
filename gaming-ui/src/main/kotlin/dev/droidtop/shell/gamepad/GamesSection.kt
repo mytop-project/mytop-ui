@@ -255,7 +255,7 @@ internal fun GamesSection(
     // (observed live) instead of "Nintendo Switch" among the Nintendos.
     val platformsLoadVersion by dev.droidtop.library.consoles.PlatformsDatabase.loadVersion.collectAsState()
     val orderedSystemGroups = remember(entries, platformsLoadVersion) {
-        retroGamesSystemIds(entries).map { GameGroup.System(it) }.sortedBy { it.label.lowercase() }
+        orderGamingSystems(retroGamesSystemIds(entries).map { GameGroup.System(it) }) { it.label }
     }
     // Carousel order, per direction (2026-08-31): "All games" leads
     // straight into the real systems -- Favorites/Last played/custom

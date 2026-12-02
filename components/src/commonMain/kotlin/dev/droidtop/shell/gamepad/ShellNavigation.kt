@@ -47,6 +47,10 @@ sealed interface ShellPlace {
     }
 }
 
+/** Order system cards and game-list siblings by the name shown to the player. */
+fun <T> orderGamingSystems(systems: List<T>, displayName: (T) -> String): List<T> =
+    systems.sortedBy { displayName(it).lowercase() }
+
 /** Finds the next system in carousel order when a game list yields a horizontal press. */
 fun <T> adjacentGamingGroup(groups: List<T>, current: T, direction: Int): T? {
     val index = groups.indexOf(current)
