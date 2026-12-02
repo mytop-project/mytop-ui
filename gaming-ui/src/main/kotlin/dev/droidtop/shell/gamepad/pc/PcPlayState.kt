@@ -1,5 +1,7 @@
 package dev.droidtop.shell.gamepad.pc
 
+import dev.droidtop.lib.ui.format.GameAction
+
 import dev.droidtop.library.installFolderFor
 import dev.droidtop.library.StoreInstallVolumePrefs
 import dev.droidtop.library.NO_GAME_FOLDER_LINE
@@ -146,7 +148,7 @@ internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: Pl
         StoreStage.INSTALL -> {
             val size = (entry.pcInfo?.sizeBytes ?: 0L).takeIf { it > 0 }?.let { "Downloads ${dev.droidtop.lib.ui.format.ValueFormat.size(it)}" }
             PcPlayState(
-                "Install",
+                GameAction.INSTALL.label,
                 when {
                     own -> size ?: "Downloads it from ${entry.storeLabel() ?: "the store"}"
                     size != null -> "$size. Opens the store's install screen"
@@ -156,7 +158,7 @@ internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: Pl
             )
         }
         StoreStage.UPDATE -> PcPlayState(
-            "Update",
+            GameAction.UPDATE.label,
             GameUpdates.line(GameUpdates.forStore(entry.pcInfo) ?: entry.availableUpdate ?: GameUpdates.NEWER_BUILD) +
                 if (own) "" else ". Opens the store's update screen",
             pressable = true, ready = false, store = stage,
@@ -218,7 +220,7 @@ internal fun playStateOf(
     val label = runner?.label.orEmpty()
     return when {
         option?.state == RunnerState.READY ->
-            PcPlayState("Play", option.caveat ?: "Starts now on $label", pressable = true, ready = true)
+            PcPlayState(GameAction.PLAY.label, option.caveat ?: "Starts now on $label", pressable = true, ready = true)
         // The shared setup's own state is the line under its button: it is
         // running (A does not start it twice), or why the last try failed.
         option?.action == RunnerAction.SET_UP_WINDOWS_GAMES && windowsSetup is WindowsSetup.State.Installing ->
@@ -253,7 +255,7 @@ internal fun computerPlayState(entry: LibraryEntry): PcPlayState {
  * launches.
  */
 internal fun installerPlayState(installer: dev.droidtop.library.FolderInstaller): PcPlayState = PcPlayState(
-    "Install",
+    GameAction.INSTALL.label,
     "Takes the game out of ${installer.file} without running it" + (installer.version?.let { ". Version $it" } ?: ""),
     pressable = true,
     ready = false,
@@ -261,7 +263,7 @@ internal fun installerPlayState(installer: dev.droidtop.library.FolderInstaller)
 
 /**
  * The words on the primary control and the shell's A hint for a runner's setup step: what it gets ("Install
- * Enginehost", "Get Ren'Py support"), never a bare "Install", which on a game's page reads as installing the game
+ * Enginehost", "Get Ren'Py support"), never a bare GameAction.INSTALL.label, which on a game's page reads as installing the game
  * (mytop-project/tracker#657; the game's own Install is [installerPlayState]'s). Pure.
  */
 internal fun primaryActionLabel(option: dev.droidtop.library.RunnerOption): String = option.actionLabel ?: when (option.action) {
