@@ -53,9 +53,7 @@ fun EsDePrimaryList(
     fontFamily: FontFamily? = null,
     onFocusedIndexChanged: (Int) -> Unit = {},
     onCamOffsetChanged: ((Float) -> Unit)? = null,
-    describeEntry: (EsDePrimaryEntry, Int, Int) -> String = { item, position, count ->
-        esDePrimaryAnnouncement(item, "$position of $count", "favourite")
-    },
+    describeEntry: (EsDePrimaryEntry, Int, Int) -> String = ::defaultEsDeEntryDescription,
     image: @Composable (EsDePrimaryImage) -> Unit,
 ) {
     val spokenList: (Int) -> Modifier = { index ->
@@ -98,6 +96,9 @@ fun Modifier.esDePrimaryBounds(element: EsDeThemeElement, viewWidth: Dp, viewHei
     val (x, y) = positionOf(element, viewWidth, viewHeight, width, height)
     return absoluteOffset(x = x, y = y).size(width, height)
 }
+
+internal fun defaultEsDeEntryDescription(item: EsDePrimaryEntry, position: Int, count: Int): String =
+    esDePrimaryAnnouncement(item, "$position of $count", "favourite")
 
 fun esDePrimaryAnnouncement(item: EsDePrimaryEntry, position: String, favourite: String): String =
     listOfNotNull(item.label, favourite.takeIf { item.favorite }, item.sourceSystemName, position)

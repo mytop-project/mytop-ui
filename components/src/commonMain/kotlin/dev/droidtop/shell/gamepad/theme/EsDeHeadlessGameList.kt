@@ -52,10 +52,11 @@ fun EsDeHeadlessGameList(
     focusedIndex: Int,
     onFocusedIndexChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    describeEntry: (EsDePrimaryEntry, Int, Int) -> String = ::defaultEsDeEntryDescription,
 ) {
     val cursor = focusedIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0))
     val current = items.getOrNull(cursor)
-    val announcement = current?.let { esDePrimaryAnnouncement(it, "${cursor + 1} of ${items.size}", "favourite") }.orEmpty()
+    val announcement = current?.let { describeEntry(it, cursor + 1, items.size) }.orEmpty()
     Box(
         modifier.focusRequester(firstItemFocus).focusable()
             .esDeCurrentEntrySemantics(current, announcement)

@@ -145,6 +145,7 @@ import dev.droidtop.shell.gamepad.theme.EsDeSystemElementLayer
 import dev.droidtop.shell.gamepad.theme.EsDeSystemSlot
 import dev.droidtop.shell.gamepad.theme.EsDeSystemViewPasses
 import dev.droidtop.shell.gamepad.theme.EsDeHeadlessGameList
+import dev.droidtop.shell.gamepad.theme.describeEsDeEntry
 import dev.droidtop.shell.gamepad.theme.primaryEntry
 import dev.droidtop.shell.gamepad.theme.esDeSystemSlideHorizontal
 import dev.droidtop.shell.gamepad.theme.slidesBetweenEsDeSystems
@@ -970,6 +971,7 @@ internal fun GamesSection(
                         focusedIndex = focusedGameIndex,
                         onFocusedIndexChanged = onGamelistFocus,
                         modifier = Modifier.fillMaxSize(),
+                        describeEntry = ::describeEsDeEntry,
                     )
                 }
                 LaunchedEffect(group, gamelistWidgetItems, esDeTransition.outgoing) {
