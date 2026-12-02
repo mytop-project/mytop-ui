@@ -102,7 +102,8 @@ internal fun GamelistOptionsMenu(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    var focusIndex by remember { mutableIntStateOf(0) }
+    val focus = remember { mutableIntStateOf(0) }
+    var focusIndex by focus
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     // Non-null while a real settings catalog screen is hosted over this
@@ -421,25 +422,28 @@ internal fun GamelistOptionsMenu(
     }
     ShellDialog(onDismissRequest = goBack) {
         GatePadInThisDialog()
-        MenuPanel(
-            // A fixed 520dp panel is wider than a phone, and the part
-            // that falls off the edge is the part with the buttons on it.
-            modifier = Modifier.width(dev.droidtop.shell.gamepad.LocalShellWindow.current.panelWidth(520.dp)),
-            focusLabel = "Gamelist options",
-            onPad = { press ->
-                val itemCount = if (pickingLetter) letters.size else actions.size
-                when (press.action) {
-                    GamepadAction.UP, GamepadAction.DOWN -> {
-                        orphansArmed = false
-                        focusIndex = menuMove(focusIndex, itemCount, press)
-                    }
-                    GamepadAction.A -> if (pickingLetter) jumpToLetter(focusIndex) else activate(focusIndex)
-                    GamepadAction.B, GamepadAction.SELECT -> goBack()
-                    else -> Unit
-                }
-                true
+        GamingActionSheetBody(
+            focus = focus,
+            count = if (pickingLetter) letters.size else actions.size,
+            onChoose = { if (pickingLetter) jumpToLetter(it) else activate(it) },
+            onBack = goBack,
+            onDismiss = goBack,
+            move = { index, count, press ->
+                orphansArmed = false
+                menuMove(index, count, press)
             },
-        ) {
+            panel = { onPad, content ->
+                MenuPanel(
+                    modifier = Modifier.width(LocalShellWindow.current.panelWidth(520.dp)),
+                    focusLabel = "Gamelist options",
+                    onPad = { press ->
+                        if (press.action == GamepadAction.L2 || press.action == GamepadAction.BACK) true
+                        else onPad(press)
+                    },
+                    content = content,
+                )
+            },
+        ) { selected ->
             Text(
                 groupLabel,
                 style = MaterialTheme.typography.titleLarge,
@@ -450,7 +454,7 @@ internal fun GamelistOptionsMenu(
                 letters.forEachIndexed { index, letter ->
                     MenuRow(
                         title = letter.toString(),
-                        selected = index == focusIndex,
+                        selected = index == selected,
                         onClick = {
                             focusIndex = index
                             jumpToLetter(index)
@@ -465,7 +469,7 @@ internal fun GamelistOptionsMenu(
                         // Show, then say (mytop-project/tracker#738): an on/off option is a switch, a choice its value.
                         value = option?.value,
                         switchOn = option?.on,
-                        selected = index == focusIndex,
+                        selected = index == selected,
                         danger = label == ORPHANS_DELETE,
                         onClick = {
                             if (focusIndex != index) orphansArmed = false
