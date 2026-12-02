@@ -743,57 +743,10 @@ private fun EsDeThemedImage(element: EsDeThemeElement, viewWidth: Dp, viewHeight
     // why this runs here rather than inside esDeImageArea.
     val tileEnabled = element.valueOrNull<EsDeThemeValue.Bool>("tile")?.value == true
     val intrinsic = rememberIntrinsicImageSize(if (tileEnabled) null else path)
-    val fitted = intrinsic?.let {
-        esDeImageFittedSize(
-            targetWidthPx = imageArea.width,
-            targetHeightPx = imageArea.height,
-            sourceWidthPx = it.first,
-            sourceHeightPx = it.second,
-            fit = imageArea.fit,
-            screenWidthPx = viewWidth.value,
-            screenHeightPx = viewHeight.value,
-        )
-    }
-    val drawWidth = (fitted?.first ?: imageArea.width).dp
-    val drawHeight = (fitted?.second ?: imageArea.height).dp
-    val (drawOffsetX, drawOffsetY) =
-        if (fitted == null) offsetX to offsetY
-        else positionOf(element, viewWidth, viewHeight, drawWidth, drawHeight)
-    val tint = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) }
-    // Real `brightness` (GuiComponent.cpp:393-394, clamped -2..2) and
-    // `saturation` (GuiComponent.cpp:404-405, clamped 0..1), applied by
-    // core.glsl:117-134 together with the `color` colorShift. Reuses the
-    // ONE real implementation of that shader pipeline this package
-    // already has -- esDeImageColorFilter, written for the
-    // carousel/grid/textlist item images -- rather than a second copy of
-    // the same maths. `dimming` is 1.0 here: it is real ES-DE's
-    // unfocused-ITEM dimming, which only exists inside a primary list
-    // widget, not for a standalone `image` element.
-    val brightness = (element.valueOrNull<EsDeThemeValue.FloatValue>("brightness")?.value ?: 0f)
-        .coerceIn(-2f, 2f)
-    val saturation = (element.valueOrNull<EsDeThemeValue.FloatValue>("saturation")?.value ?: 1f)
-        .coerceIn(0f, 1f)
-    val imageColorFilter = esDeImageColorFilter(tint, saturation, brightness, dimming = 1f)
-    val filterQuality = esDeFilterQuality(element) ?: FilterQuality.Low
-    // Real properties (ImageComponent's own opacity/cornerRadius) --
-    // opacity in particular matters a lot for real themes that fade
-    // decorative art in/out.
-    val cornerRadiusFraction = element.valueOrNull<EsDeThemeValue.FloatValue>("cornerRadius")?.value ?: 0f
-    // Real ImageComponent.cpp: cornerRadius scales against screen WIDTH,
-    // not height -- confirmed against real ES-DE source (glm::clamp(...) *
-    // mRenderer->getScreenWidth()), the one axis-exception also found for
-    // help-bar entrySpacing (see EsDeThemedHelpSystem's own comment).
-    val cornerRadius = (cornerRadiusFraction * viewWidth.value).dp
-    // Flip and rotation: see this file's own EsDeThemedImage doc comment
-    // (one source image mirrored twice around the carousel needs both
-    // to line up its outline/fade). Rotation applies around the
-    // element's own real `origin` point (same anchor `pos` already uses),
-    // not Compose's center-of-box default.
-    val placement = Modifier
-        .absoluteOffset(x = drawOffsetX, y = drawOffsetY)
-        .size(width = drawWidth, height = drawHeight)
-        .esDeRotation(element)
-        .let { if (cornerRadius > 0.dp) it.clip(RoundedCornerShape(cornerRadius)) else it }
+    val paint = esDeStaticImagePaint(element, viewWidth, viewHeight, imageArea, intrinsic)
+    val placement = paint.modifier
+    val imageColorFilter = paint.colorFilter
+    val filterQuality = paint.filterQuality
 
     // Real `tile` -- repeats the source texture across the element's box
     // instead of stretching one copy over it. Falls through to the plain
@@ -886,12 +839,8 @@ private fun EsDeThemedImage(element: EsDeThemeElement, viewWidth: Dp, viewHeight
         // Real `cropPos` -- which part of the texture a `cropSize` crop keeps
         // (see esDeCropBias). Compose's own Crop is centred, which is ES-DE's
         // default.
-        alignment = esDeCropAlignment(element, "cropPos"),
-        contentScale = when (imageArea.fit) {
-            EsDeImageFit.STRETCH -> ContentScale.FillBounds
-            EsDeImageFit.FIT -> ContentScale.Fit
-            EsDeImageFit.CROP -> ContentScale.Crop
-        },
+        alignment = paint.alignment,
+        contentScale = paint.contentScale,
         modifier = placement,
     )
 }
@@ -3482,71 +3431,6 @@ internal fun themeFontFamily(element: EsDeThemeElement): FontFamily? {
  * rule out -- it only ever turns filtering ON, which is already the
  * Compose default here.
  */
-internal fun esDeFilterQuality(element: EsDeThemeElement, property: String = "interpolation"): FilterQuality? =
-    when (element.valueOrNull<EsDeThemeValue.Str>(property)?.value) {
-        "nearest" -> FilterQuality.None
-        "linear" -> FilterQuality.Low
-        else -> null
-    }
-
-/**
- * Real `cropPos`/`imageCropPos` as a Compose alignment for a cropped
- * image. [esDeCropBias] carries the conversion and its citation; this is
- * the element-level lookup, with ES-DE's own centred default when the
- * theme declares nothing.
- */
-internal fun esDeCropAlignment(element: EsDeThemeElement, property: String): Alignment {
-    val cropPos = element.pairOrNull(property) ?: return Alignment.Center
-    return BiasAlignment(
-        horizontalBias = esDeCropBias(cropPos.x),
-        verticalBias = esDeCropBias(cropPos.y),
-    )
-}
-
-/**
- * Real `rotation` / `rotationOrigin` (and, where the element type has
- * them, `flipHorizontal` / `flipVertical`) for ANY element type.
- *
- * Rotation is a `GuiComponent` property, read by
- * `GuiComponent::applyTheme` (GuiComponent.cpp:382-385) for every one of
- * the sixteen element types and applied by `GuiComponent::getTransform`
- * (:305-315), which every component's own `render` multiplies its matrix
- * by. droidtop applied it on the `image` and `animation` paths only, so a
- * rotated `text`, `datetime`, `clock`, `rating`, `badges`, `gamelistinfo`,
- * `helpsystem` or `systemstatus` element drew upright -- decaffe declares
- * `rotation` on ten elements, two of them clocks (its vertical side
- * clock, which read as horizontal).
- *
- * `rotationOrigin` is a SEPARATE property from `origin`, with its own real
- * default of 0.5 0.5 (GuiComponent.cpp:31) against `origin`'s 0 0, and it
- * is the pivot the rotation actually turns about (:311-312 offsets the
- * draw by `origin - rotationOrigin`, i.e. the two are independent).
- *
- * The pivot fraction is taken against the node this modifier wraps. For an
- * element with a background box that means the padded rect rather than the
- * bare text extent, a sub-pixel difference at the padding sizes real
- * themes use, and the alternative -- rotating the text without its own
- * background -- would be visibly wrong instead.
- *
- * Returns the receiver untouched when the theme declares none of the four,
- * so no `graphicsLayer` is allocated on the overwhelmingly common path.
- */
-private fun Modifier.esDeRotation(element: EsDeThemeElement): Modifier {
-    val rotation = element.valueOrNull<EsDeThemeValue.FloatValue>("rotation")?.value ?: 0f
-    val flipHorizontal = element.valueOrNull<EsDeThemeValue.Bool>("flipHorizontal")?.value ?: false
-    val flipVertical = element.valueOrNull<EsDeThemeValue.Bool>("flipVertical")?.value ?: false
-    if (rotation == 0f && !flipHorizontal && !flipVertical) return this
-    val pivot = element.valueOrNull<EsDeThemeValue.Pair>("rotationOrigin")
-        ?.let { EsDeThemeValue.Pair(it.x.coerceIn(0f, 1f), it.y.coerceIn(0f, 1f)) }
-        ?: EsDeThemeValue.Pair(0.5f, 0.5f)
-    return this.graphicsLayer {
-        transformOrigin = TransformOrigin(pivot.x, pivot.y)
-        rotationZ = rotation
-        scaleX = if (flipHorizontal) -1f else 1f
-        scaleY = if (flipVertical) -1f else 1f
-    }
-}
-
 /**
  * Real ES-DE background-box group -- `backgroundColor`,
  * `backgroundHorizontalPadding`, `backgroundVerticalPadding` and

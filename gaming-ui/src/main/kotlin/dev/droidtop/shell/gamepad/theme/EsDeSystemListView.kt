@@ -1132,58 +1132,6 @@ private fun EsDeItemLabel(
 }
 
 /**
- * Real ES-DE image color pipeline, in its own real order -- read
- * straight off ES-DE's own `core.glsl` fragment shader, which applies
- * brightness (`rgb += 0.3 * brightness`), then saturation (luma-weighted
- * 0.299/0.587/0.114 mix), then the color shift as a MULTIPLY, then
- * dimming as a further multiply. Folded into one `ColorMatrix` here
- * because Compose applies a single filter per draw; the brightness
- * offset survives the saturation step unchanged (saturation maps a grey
- * vector to itself), so it only needs scaling by the shift and dimming.
- *
- * Replaces a pair of earlier approximations: a `ColorFilter.tint` that
- * REPLACED rather than modulated an image's color, and an
- * "unfocusedItemSaturation lowers alpha by 15%" alpha hack.
- */
-internal fun esDeImageColorFilter(
-    shift: Color?,
-    saturation: Float,
-    brightness: Float,
-    dimming: Float,
-): ColorFilter? {
-    val shiftR = shift?.red ?: 1f
-    val shiftG = shift?.green ?: 1f
-    val shiftB = shift?.blue ?: 1f
-    val shiftA = shift?.alpha ?: 1f
-    if (saturation == 1f && brightness == 0f && dimming == 1f &&
-        shiftR == 1f && shiftG == 1f && shiftB == 1f && shiftA == 1f
-    ) {
-        return null
-    }
-    val kR = shiftR * dimming
-    val kG = shiftG * dimming
-    val kB = shiftB * dimming
-    val lumaR = 0.299f
-    val lumaG = 0.587f
-    val lumaB = 0.114f
-    val s = saturation
-    val inv = 1f - s
-    // ColorMatrix offsets are on a 0-255 scale in Compose, the same as
-    // Android's own ColorMatrix.
-    val offset = 0.3f * brightness * 255f
-    return ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                kR * (s + inv * lumaR), kR * inv * lumaG, kR * inv * lumaB, 0f, offset * kR,
-                kG * inv * lumaR, kG * (s + inv * lumaG), kG * inv * lumaB, 0f, offset * kG,
-                kB * inv * lumaR, kB * inv * lumaG, kB * (s + inv * lumaB), 0f, offset * kB,
-                0f, 0f, 0f, shiftA, 0f,
-            ),
-        ),
-    )
-}
-
-/**
  * Real ES-DE POSITIONAL color shift -- the `colorEnd`/`gradientType` half
  * of the color pipeline, which [esDeImageColorFilter] cannot express
  * because a `ColorFilter` is uniform across the whole draw.
