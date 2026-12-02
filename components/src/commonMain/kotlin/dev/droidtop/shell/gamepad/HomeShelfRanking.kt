@@ -43,6 +43,14 @@ fun <Entry> rankMostPlayed(
             .thenByDescending { lastPlayed(it) ?: 0L }
             .thenBy { title(it).lowercase() })
 
+/** Remembers a card by identity, using its old position if the game leaves the shelf. */
+data class ShelfItemFocus(val gameId: String, val index: Int) {
+    fun <Entry> resolve(entries: List<Entry>, id: (Entry) -> String): Int {
+        val matching = entries.indexOfFirst { id(it) == gameId }
+        return if (matching >= 0) matching else index.coerceIn(0, entries.lastIndex.coerceAtLeast(0))
+    }
+}
+
 /** Finds the same game after a shelf refresh, or clamps the previous position. */
 fun <Shelf, Entry> shelfFocusAfter(
     shelves: List<Shelf>,

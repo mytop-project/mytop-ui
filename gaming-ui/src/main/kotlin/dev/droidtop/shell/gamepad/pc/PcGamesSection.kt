@@ -145,7 +145,13 @@ internal class PcGamesState {
     var itemIndex by mutableIntStateOf(0)
 
     /** Where the cursor was on each shelf, so Up/Down returns to it (the Deck keeps each row's place). */
-    val shelfItems = mutableStateMapOf<String, Int>()
+    val shelfItems = mutableStateMapOf<String, ShelfItemFocus>()
+
+    fun rememberedItem(shelf: PcShelf): Int? = shelfItems[shelf.id]?.resolve(shelf.entries, LibraryEntry::id)
+
+    fun rememberShelfItem(shelf: PcShelf) {
+        shelf.entries.getOrNull(itemIndex)?.let { shelfItems[shelf.id] = ShelfItemFocus(it.id, itemIndex) }
+    }
 
     /**
      * The cursor is on the shelf's heading, not a capsule: Left from a
@@ -975,7 +981,7 @@ internal fun PcGamesSection(
         remember(currentList, shelves, state.onShelves, state.shelfIndex, state.itemIndex) {
             if (state.onShelves) {
                 shelfNeighbourBackdrops(shelves.map { it.entries }, state.shelfIndex, state.itemIndex, landing = { other ->
-                    shelves.getOrNull(other)?.let { state.shelfItems[it.id] } ?: 0
+                    shelves.getOrNull(other)?.let(state::rememberedItem) ?: 0
                 })
             } else {
                 neighbourBackdrops(currentList, state.itemIndex, columns = gridColumns())
@@ -1029,7 +1035,7 @@ internal fun PcGamesSection(
     fun moveTo(shelf: Int, item: Int) {
         state.headingFocused = false
         if (shelf != state.shelfIndex || item != state.itemIndex) EsDeNavigationSounds.play(UiSound.MOVE)
-        currentShelf?.let { state.shelfItems[it.id] = state.itemIndex }
+        currentShelf?.let(state::rememberShelfItem)
         state.shelfIndex = shelf
         state.itemIndex = item
     }
@@ -1059,12 +1065,12 @@ internal fun PcGamesSection(
                                 EsDeNavigationSounds.play(UiSound.MOVE)
                                 state.homeStrip = false
                                 state.shelfIndex = 0
-                                state.itemIndex = state.shelfItems[shelves[0].id] ?: 0
+                                state.itemIndex = state.rememberedItem(shelves[0]) ?: 0
                             }
                             // Home's shelf under the strip goes up to the strip.
                             state.home && state.onShelves && state.shelfIndex == 1 -> {
                                 EsDeNavigationSounds.play(UiSound.MOVE)
-                                currentShelf?.let { state.shelfItems[it.id] = state.itemIndex }
+                                currentShelf?.let(state::rememberShelfItem)
                                 state.homeStrip = true
                             }
                             // Never the tab bar (owner, 2026-09-27): the top
@@ -1074,7 +1080,7 @@ internal fun PcGamesSection(
                             // Home has no strip above its first shelf.
                             state.onShelves -> if (state.shelfIndex > 0) {
                                 val next = state.shelfIndex - 1
-                                moveTo(next, state.shelfItems[shelves[next].id] ?: 0)
+                                moveTo(next, state.rememberedItem(shelves[next]) ?: 0)
                             } else if (!state.home) {
                                 state.stripFocused = true
                             }
@@ -1095,7 +1101,7 @@ internal fun PcGamesSection(
                                 state.homeStrip = false
                                 if (shelves.size > 1) {
                                     state.shelfIndex = 1
-                                    state.itemIndex = state.shelfItems[shelves[1].id] ?: 0
+                                    state.itemIndex = state.rememberedItem(shelves[1]) ?: 0
                                 } else {
                                     state.destFocused = true
                                 }
@@ -1103,13 +1109,13 @@ internal fun PcGamesSection(
                             // Down from Home's games row goes to the active tab's first card.
                             state.home && state.onShelves && state.shelfIndex == 0 -> {
                                 EsDeNavigationSounds.play(UiSound.MOVE)
-                                currentShelf?.let { state.shelfItems[it.id] = state.itemIndex }
+                                currentShelf?.let(state::rememberShelfItem)
                                 state.homeStrip = true
                             }
                             state.stripFocused -> if (currentList.isNotEmpty() || hasFreeRow || (onTiles && tiles.isNotEmpty())) state.stripFocused = false
                             state.onShelves -> if (state.shelfIndex < shelves.lastIndex) {
                                 val next = state.shelfIndex + 1
-                                moveTo(next, state.shelfItems[shelves[next].id] ?: 0)
+                                moveTo(next, state.rememberedItem(shelves[next]) ?: 0)
                             } else if (state.home) {
                                 EsDeNavigationSounds.play(UiSound.MOVE)
                                 state.destFocused = true
@@ -1830,7 +1836,7 @@ private fun PcShelvesHome(
         cursorShelf = state.shelfIndex.takeUnless { state.stripFocused || onDest || home?.onStrip == true },
         cursorItem = state.itemIndex,
         headingFocused = state.headingFocused,
-        rememberedItem = { state.shelfItems[it] },
+        rememberedItem = { id -> shelves.firstOrNull { it.id == id }?.let(state::rememberedItem) },
         columnState = columnState,
         rowState = rowState,
         onOpenShelf = onOpenShelf,
