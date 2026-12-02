@@ -196,23 +196,6 @@ val LocalEsDeThemedAreaSize = compositionLocalOf<androidx.compose.ui.unit.DpSize
 
 
 /**
- * System-level bindings for `systemdata`-bound `text` elements --
- * transcribed from real `SystemView::updateGameCount`
- * (SystemView.cpp:966-1030, the actual source of every real format
- * below). [countsOnly] is that function's own favorites/recent special
- * case (`favoriteSystem`/`recentSystem`): those two auto-collections
- * show a bare "N games" with no favorites suffix, and their
- * gamecountGames/gamecountFavorites sub-bindings behave differently
- * (see [EsDeThemedText]'s systemdata branch).
- */
-data class EsDeSystemContext(
-    val name: String?,
-    val gameCount: Int,
-    val favoriteCount: Int,
-    val countsOnly: Boolean,
-)
-
-/**
  * Renders a parsed [EsDeThemeView] as ONE coherent screen -- every
  * positioned element (background/video/info text/carousel/help/...)
  * composited together by real z-index, the theme itself driving the
@@ -1065,44 +1048,7 @@ private fun EsDeThemedText(
         "playtime" -> selectedGame?.let { playtimeLabel(it.playtimeSeconds, it.lastPlayedEpochMs, it.playCount.toLong()) }
         else -> null
     }
-    // Real `systemdata` binding, transcribed from SystemView.cpp:913-947
-    // (name/fullname) and :966-1030 (the gamecount family, exact real
-    // format strings including singular forms and the favorites/recent
-    // collections' bare-count special case). An unrecognized systemdata
-    // value renders as its own literal string -- that IS real ES-DE's own
-    // behavior (SystemView.cpp:926/:1028 both setValue the raw string),
-    // not a droidtop fallback invention. decaffe's own bottom info strip
-    // ("10 GAMES (2 FAVORITES)" in its reference render) is
-    // systemdata=gamecount.
-    val systemdata = element.valueOrNull<EsDeThemeValue.Str>("systemdata")?.value
-    fun plural(count: Int, singular: String, pluralForm: String) = if (count == 1) singular else pluralForm
-    val systemdataText: String? = if (systemdata == null || systemContext == null) {
-        null
-    } else {
-        val games = systemContext.gameCount
-        val favorites = systemContext.favoriteCount
-        val gamesText = "$games " + plural(games, "game", "games")
-        when (systemdata) {
-            "name", "fullname" -> systemContext.name
-            "gamecount" ->
-                if (systemContext.countsOnly) gamesText
-                else "$gamesText ($favorites " + plural(favorites, "favorite", "favorites") + ")"
-            "gamecountGames" -> gamesText
-            "gamecountGamesNoText" -> games.toString()
-            "gamecountFavorites" ->
-                if (systemContext.countsOnly) "" else "$favorites " + plural(favorites, "favorite", "favorites")
-            "gamecountFavoritesNoText" ->
-                if (systemContext.countsOnly) "" else favorites.toString()
-            else -> systemdata
-        }
-    }
-    val resolvedText = if (systemdataText != null) {
-        systemdataText
-    } else if (metadata != null) {
-        metadataText ?: element.valueOrNull<EsDeThemeValue.Str>("defaultValue")?.value
-    } else {
-        element.valueOrNull<EsDeThemeValue.Str>("text")?.value
-    } ?: return
+    val resolvedText = element.resolveThemeText(metadataText, systemContext) ?: return
     EsDeThemeText(
         element, viewWidth, viewHeight, resolvedText,
         fontFamily = themeFontFamily(element),
