@@ -14,6 +14,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -27,6 +30,7 @@ import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
 import dev.droidtop.shell.gamepad.ViewStrip
 import dev.droidtop.shell.gamepad.focusRing
+import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.padRow
 
 data class GamingHomeStripCard(
@@ -38,6 +42,28 @@ data class GamingHomeStripCard(
 )
 
 data class GamingHomeStripTab(val label: String, val cards: List<GamingHomeStripCard>, val empty: String)
+
+/** Selection shared by touch and controller navigation in the Home activity strip. */
+class GamingHomeStripCursor {
+    var tab by mutableIntStateOf(0)
+        private set
+    var card by mutableIntStateOf(0)
+
+    fun selectTab(index: Int, count: Int, resetOnReselect: Boolean = true): Boolean {
+        val next = menuStep(index, count, 0)
+        val changed = next != tab
+        tab = next
+        if (changed || resetOnReselect) card = 0
+        return changed
+    }
+
+    fun stepCard(step: Int, count: Int): Boolean {
+        val next = menuStep(menuStep(card, count, 0), count, step)
+        val changed = next != card
+        card = next
+        return changed
+    }
+}
 
 /**
  * The strip: the tab pills (L1/R1 step them; not a stop) and the active tab's cards. [selected] is the card
