@@ -10,13 +10,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,21 +93,35 @@ fun handleGamingQuickTilePress(
     return true
 }
 
+/** Keeps the selected tile visible without pinning every row to the top of the grid. */
 @Composable
-fun GamingQuickTileGrid(
+fun <Tile> GamingQuickTileGrid(
+    tiles: List<Tile>,
+    selectedTile: Int,
     modifier: Modifier = Modifier,
     columns: Int = gamingQuickTileColumns(LocalShellWindow.current.widthDp),
-    state: LazyGridState = rememberLazyGridState(),
-    content: LazyGridScope.() -> Unit,
+    repeatedMove: Boolean = false,
+    tileKey: (Tile) -> Any,
+    tile: @Composable (Int, Tile) -> Unit,
 ) {
+    val state = rememberLazyGridState()
+    LaunchedEffect(selectedTile, tiles.size, columns) {
+        if (tiles.isNotEmpty()) {
+            val target = selectedTile.coerceIn(tiles.indices)
+            state.keepInView(target, animate = !repeatedMove)
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = state,
         modifier = modifier.fillMaxWidth().padding(top = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
+    ) {
+        items(tiles.size, key = { tileKey(tiles[it]) }) { index ->
+            tile(index, tiles[index])
+        }
+    }
 }
 
 /**

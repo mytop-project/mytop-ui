@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -201,21 +199,7 @@ internal fun QuickSettingsPanel(
     var heldStep by remember { mutableStateOf(false) }
 
     val focus = remember { FocusRequester() }
-    val gridState = rememberLazyGridState()
     LaunchedEffect(Unit) { requestFocusWhenAttached(focus, "Quick settings") }
-    // The selected tile is kept wholly on screen by as little scrolling as
-    // it takes (docs/SPEC.md 6e). animateScrollToItem pinned the tile's row
-    // to the TOP of the grid on every move, so the grid jumped on each
-    // press and restarted the animation at the pad's repeat rate -- the R2
-    // menu "can't scroll properly" (tracker#152). Back on the sliders, the
-    // grid returns to its first row.
-    LaunchedEffect(focusIndex, panel.tiles.size) {
-        val tileIndex = focusIndex - panel.sliders.size
-        when {
-            tileIndex in panel.tiles.indices -> gridState.keepInView(tileIndex, animate = !heldStep)
-            panel.tiles.isNotEmpty() -> gridState.keepInView(0, animate = !heldStep)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -258,27 +242,28 @@ internal fun QuickSettingsPanel(
             )
         }
         GamingQuickTileGrid(
+            tiles = panel.tiles,
+            selectedTile = focusIndex - panel.sliders.size,
             columns = columns,
-            state = gridState,
+            repeatedMove = heldStep,
             modifier = Modifier.weight(1f),
-        ) {
-            itemsIndexed(panel.tiles, key = { _, tile -> tile.item.id }) { index, tile ->
-                val armed = confirmArmedId == tile.item.id
-                GamingQuickTile(
-                    label = if (armed) "${tile.label}: ${PressWords.again}" else tile.label,
-                    glyph = tile.glyph,
-                    focused = focusIndex == panel.sliders.size + index,
-                    on = tile.on,
-                    opens = tile.opens,
-                    confirmArmed = armed,
-                    detail = statusById[tile.item.id] ?: tile.value,
-                    onClick = {
-                        if (focusIndex != panel.sliders.size + index) confirmArmedId = null
-                        focusIndex = panel.sliders.size + index
-                        activate(tile.item)
-                    },
-                )
-            }
+            tileKey = { it.item.id },
+        ) { index, tile ->
+            val armed = confirmArmedId == tile.item.id
+            GamingQuickTile(
+                label = if (armed) "${tile.label}: ${PressWords.again}" else tile.label,
+                glyph = tile.glyph,
+                focused = focusIndex == panel.sliders.size + index,
+                on = tile.on,
+                opens = tile.opens,
+                confirmArmed = armed,
+                detail = statusById[tile.item.id] ?: tile.value,
+                onClick = {
+                    if (focusIndex != panel.sliders.size + index) confirmArmedId = null
+                    focusIndex = panel.sliders.size + index
+                    activate(tile.item)
+                },
+            )
         }
         // The same bar the Notifications tab beside this one uses: on a
         // touch screen these are the controls, not a legend. L1/R1 switches
