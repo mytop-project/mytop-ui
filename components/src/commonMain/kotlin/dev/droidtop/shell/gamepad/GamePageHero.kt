@@ -35,20 +35,23 @@ import dev.droidtop.shell.gamepad.TypeRole
 @Composable
 fun <Art : Any> GamingPageHero(
     title: String,
-    hero: Art? = null,
+    heroCandidates: List<Art> = emptyList(),
     cover: Art? = null,
     logo: Art? = null,
     status: (@Composable (Modifier) -> Unit)? = null,
-    artwork: @Composable (Art, String?, ContentScale, Alignment, Modifier, ((Float) -> Unit)?) -> Unit,
+    artwork: @Composable (Art, String?, ContentScale, Alignment, Modifier, ((Float) -> Unit)?, () -> Unit) -> Unit,
 ) {
     val window = LocalShellWindow.current
     val height = (window.heightDp * if (window.portrait) 0.30f else 0.46f).dp
+    var unavailable by remember(title, heroCandidates, cover, logo) { mutableStateOf(emptySet<Art>()) }
+    val hero = heroCandidates.firstOrNull { it !in unavailable }
+    val usableLogo = logo?.takeUnless { it in unavailable }
     // Hero art too small to fill the band without being blown up is drawn whole on the right instead (#254).
     var heroNarrow by remember(hero) { mutableStateOf(false) }
     // Only portrait art, or hero art too narrow for the band: it takes its own shape at the right and the name keeps
     // to the width left of it, wrapping, rather than running under the art with only the gradient between
     // (mytop-project/tracker#666).
-    val coverArt = cover.takeIf { hero == null }
+    val coverArt = cover?.takeIf { hero == null && it !in unavailable }
     val sideHero = hero.takeIf { heroNarrow }
     // With no art at all the band keeps its full height on a plain plate and the name stands where the logo goes, as
     // Steam's page does (owner, 2026-11-05, mytop-project/tracker#666).
@@ -61,6 +64,7 @@ fun <Art : Any> GamingPageHero(
                 Alignment.Center,
                 Modifier.fillMaxSize(),
                 { width -> if (isNarrowHeroArt(width)) heroNarrow = true },
+                { unavailable = unavailable + hero },
             )
         }
         Box(
@@ -78,14 +82,15 @@ fun <Art : Any> GamingPageHero(
                     .align(Alignment.Bottom)
                     .padding(vertical = Space.Md),
             ) {
-                if (logo != null) {
+                if (usableLogo != null) {
                     artwork(
-                        logo,
+                        usableLogo,
                         title,
                         ContentScale.Fit,
                         Alignment.CenterStart,
                         Modifier.height(96.dp).widthIn(max = 360.dp),
                         null,
+                        { unavailable = unavailable + usableLogo },
                     )
                 } else {
                     Text(
@@ -109,6 +114,7 @@ fun <Art : Any> GamingPageHero(
                         .padding(vertical = Space.Sm)
                         .aspectRatio(COVER_ASPECT, matchHeightConstraintsFirst = true),
                     null,
+                    { unavailable = unavailable + coverArt },
                 )
             } else if (sideHero != null) {
                 artwork(
@@ -118,6 +124,7 @@ fun <Art : Any> GamingPageHero(
                     Alignment.CenterEnd,
                     Modifier.fillMaxHeight().padding(vertical = Space.Sm),
                     null,
+                    { unavailable = unavailable + sideHero },
                 )
             }
         }

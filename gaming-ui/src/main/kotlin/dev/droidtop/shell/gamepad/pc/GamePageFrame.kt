@@ -251,11 +251,11 @@ internal object PageOptionRows {
 private fun PageHero(entry: LibraryEntry, statuses: List<PageStatus>) {
     GamingPageHero(
         title = GameNaming.displayName(entry.title),
-        hero = entry.heroArt().landscape,
+        heroCandidates = listOfNotNull(entry.heroArt().landscape),
         cover = entry.artworkUri,
         logo = entry.logoUri,
         status = { modifier -> if (statuses.isNotEmpty()) PageStatusRow(statuses, modifier) },
-    ) { model, label, scale, alignment, modifier, onWidth ->
+    ) { model, label, scale, alignment, modifier, onWidth, onUnavailable ->
         AsyncImage(
             model = model,
             contentDescription = label,
@@ -263,6 +263,7 @@ private fun PageHero(entry: LibraryEntry, statuses: List<PageStatus>) {
             alignment = alignment,
             modifier = modifier,
             onSuccess = { state -> onWidth?.invoke(state.painter.intrinsicSize.width) },
+            onError = { onUnavailable() },
         )
     }
 }
