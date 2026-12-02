@@ -90,11 +90,8 @@ import dev.droidtop.library.theme.esDeGameOverrideImage
 import dev.droidtop.library.theme.esDeTilePhaseOffset
 import dev.droidtop.library.theme.esDeLetterCase
 import dev.droidtop.library.theme.applyTo
-import dev.droidtop.library.theme.BADGE_SLOTS
 import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeThemeValue
-import dev.droidtop.library.theme.EsDeControllers
-import dev.droidtop.library.theme.esDeBadgeOverlay
 import dev.droidtop.library.theme.EsDeThemeView
 import dev.droidtop.library.theme.primaryListElement
 import dev.droidtop.library.theme.esDeCropBias
@@ -480,7 +477,31 @@ fun EsDeThemedView(
                 // Real, honestly PARTIAL -- see EsDeThemedBadges' own doc
                 // comment for exactly which of real ES-DE's nine real
                 // badge slot types this actually covers (one: favorite).
-                "badges" -> EsDeThemedBadges(element, viewWidth, viewHeight, gameSelection)
+                "badges" -> {
+                    val entry = gameSelection.getOrNull(element.uintOrNull("gameselectorEntry")?.toInt() ?: 0)
+                    if (entry != null) {
+                        val slots = buildSet {
+                            if (entry.favorite) add("favorite")
+                            if (entry.completed) add("completed")
+                            if (entry.kidGame) add("kidgame")
+                            if (entry.broken) add("broken")
+                            if (entry.controllerShortName != null) add("controller")
+                            if (entry.altEmulator != null) add("altemulator")
+                            if (entry.manualUri != null) add("manual")
+                            if (entry.inCollection) add("collection")
+                        }
+                        EsDeThemedBadges(
+                            element, viewWidth, viewHeight, slots,
+                            controllerShortName = entry.controllerShortName,
+                            hasArtwork = { java.io.File(it).isFile },
+                        ) { icon ->
+                            AsyncImage(
+                                icon.path, null, modifier = icon.modifier, contentScale = icon.contentScale,
+                                alignment = icon.alignment, filterQuality = icon.filterQuality, colorFilter = icon.colorFilter,
+                            )
+                        }
+                    }
+                }
                 // Real, honestly PARTIAL -- see EsDeThemedSystemStatus'
                 // own doc comment for which of real ES-DE's four real
                 // entry types this covers (wifi/cellular/battery; not
@@ -1900,287 +1921,6 @@ private fun AndroidThemedDateTime(
     }
     EsDeThemedDateTime(element, viewWidth, viewHeight, epochSeconds, themeFontFamily(element)) { seconds, format ->
         SimpleDateFormat(strftimeToJavaPattern(format), Locale.getDefault()).format(Date(seconds * 1_000L))
-    }
-}
-
-/**
- * Real, honestly PARTIAL `badges` rendering. Real ES-DE's own
- * `BadgeComponent` shows up to nine real slot types (collection/folder/
- * favorite/completed/kidgame/broken/controller/altemulator/manual,
- * confirmed from `BadgeComponent.cpp`'s own constructor -- that's the
- * real default `<slots>` set when a theme declares none), laid out via a
- * real flexbox (`lines`/`itemsPerLine`/`itemMargin`). droidtop's
- * [LibraryEntry] only models ONE of those nine real flags --
- * [LibraryEntry.favorite] -- so this renders at most that single real
- * badge, positioned directly at the element's own `pos`/`size` (a real,
- * deliberate simplification: a full multi-badge flexbox layout for data
- * droidtop doesn't have would be real code with nothing real to lay out).
- * Every other real slot a theme's `<slots>` might request is a real,
- * honest, unrendered gap, not silently faked as absent-vs-false.
- *
- * Icon: the theme's own real `customBadgeIcon` when declared (common --
- * both DEcaffe and Art Book Next bundle real favorite-badge art) --
- * real ES-DE's OWN default badge icon set is compiled into its binary
- * as Qt resources (`:/graphics/badge_favorite.svg` etc.), which droidtop
- * has no access to and doesn't bundle a copy of (real licensing/IP
- * reason to avoid, not an oversight) -- falls back to a plain unicode
- * star, the same honest-fallback convention [EsDeThemedRating] already
- * uses.
- */
-private val BADGE_GLYPHS = mapOf(
-    "favorite" to "★",
-    "completed" to "✔",
-    "kidgame" to "☺",
-    "broken" to "⚠",
-    "controller" to "🎮",
-    "altemulator" to "⚙",
-    "manual" to "📖",
-    "collection" to "🗂",
-)
-
-/**
- * Real, full flexbox badge layout -- ported from `BadgeComponent.cpp`/
- * `FlexboxComponent.cpp`'s own real `calculateLayout` (a real local clone
- * kept at /root/es-de-reference for ongoing reference), not the earlier
- * single-slot version. Real, honest simplifications (both deliberate, not
- * oversights):
- * - Every cell is rendered as a SQUARE of `min(maxItemWidth,
- *   maxItemHeight)`, not a per-image-aspect-ratio-adjusted size. Real
- *   ES-DE's own algorithm lets the FIRST visible item's real decoded
- *   image aspect ratio dictate uniform cell width for the rest --
- *   droidtop's own icons are plain unicode glyphs (same real licensing/
- *   IP reason favorite-only rendering already used) or, when a theme
- *   supplies a real `customBadgeIcon`, an async-loaded image whose real
- *   pixel size isn't known synchronously at layout time the way a
- *   blocking C++ image load's is -- a square cell is the honest
- *   approximation for both cases.
- * - `horizontalAlignment="center"` centers the WHOLE grid uniformly
- *   rather than real ES-DE's own per-row centering (which shifts a
- *   partially-filled last row separately from full rows above it) --
- *   only visibly different when the badge count doesn't evenly divide
- *   `itemsPerLine`.
- * - The real per-slot OVERLAY icon and its `controllerPos`/
- *   `controllerSize`/`folderLinkPos`/`folderLinkSize` placement ARE now
- *   implemented (see [dev.droidtop.library.theme.esDeBadgeOverlay]), but
- *   only for art the THEME supplies through its own real
- *   `customControllerIcon`/`customFolderLinkIcon` properties. ES-DE's own
- *   default overlay art is Qt-resource SVG compiled into its binary,
- *   which droidtop does not redistribute; with no theme art, no overlay
- *   is drawn, which is also what real ES-DE does for an overlay with no
- *   texture (FlexboxComponent.cpp:222).
- * - `folder` (the last of the 9 real slots) is never active -- see
- *   [dev.droidtop.library.theme.BADGE_SLOTS]'s own doc comment for why
- *   (real ES-DE gamelist subfolders have no droidtop equivalent --
- *   droidtop's ROM scan is flat -- unlike `collection`, which IS wired,
- *   see [dev.droidtop.library.LibraryEntry.inCollection]).
- */
-@Composable
-private fun EsDeThemedBadges(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp, gameSelection: List<LibraryEntry>) {
-    val entry = gameSelection.getOrNull(0) ?: return
-
-    val slotsRaw = element.valueOrNull<EsDeThemeValue.Str>("slots")?.value?.lowercase()
-    val requestedSlots: List<String> = if (slotsRaw == null) {
-        BADGE_SLOTS
-    } else {
-        val tokens = slotsRaw.split(Regex("[,\\s]+")).filter { it.isNotBlank() }
-        if (tokens.contains("all")) {
-            tokens.filter { it in BADGE_SLOTS } + BADGE_SLOTS.filter { it !in tokens }
-        } else {
-            tokens.filter { it in BADGE_SLOTS }
-        }
-    }
-
-    fun isActive(slot: String): Boolean = when (slot) {
-        "favorite" -> entry.favorite
-        "completed" -> entry.completed
-        "kidgame" -> entry.kidGame
-        "broken" -> entry.broken
-        "controller" -> entry.controllerShortName != null
-        "altemulator" -> entry.altEmulator != null
-        "manual" -> entry.manualUri != null
-        "collection" -> entry.inCollection
-        else -> false // folder -- see this function's own doc comment
-    }
-
-    val activeSlots = requestedSlots.filter { isActive(it) }
-    if (activeSlots.isEmpty()) return
-
-    val direction = element.valueOrNull<EsDeThemeValue.Str>("direction")?.value ?: "row"
-    val alignment = element.valueOrNull<EsDeThemeValue.Str>("horizontalAlignment")?.value ?: "left"
-    val lines = (element.valueOrNull<EsDeThemeValue.UInt>("lines")?.value?.toInt() ?: 2).coerceIn(1, 10)
-    var itemsPerLine = (element.valueOrNull<EsDeThemeValue.UInt>("itemsPerLine")?.value?.toInt() ?: 4).coerceIn(1, 10)
-    // Real ES-DE behavior: too many active badges for the declared grid
-    // widens itemsPerLine to fit, rather than clipping/overflowing.
-    if (itemsPerLine * lines < activeSlots.size) itemsPerLine = activeSlots.size
-
-    val (width, height) = sizeOf(element, viewWidth, viewHeight)
-    val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)
-
-    val itemMarginRaw = element.valueOrNull<EsDeThemeValue.Pair>("itemMargin")
-    // Real ES-DE default: 1% of the real screen's own width/height --
-    // viewWidth/viewHeight (this element's own view, usually close to
-    // full-screen for the system/gamelist views badges actually appear
-    // in) stands in for that, an honest approximation, not a literal
-    // display-metrics query.
-    val itemMarginX = if (itemMarginRaw != null) viewWidth * itemMarginRaw.x else viewWidth * 0.01f
-    val itemMarginY = if (itemMarginRaw != null) viewHeight * itemMarginRaw.y else viewHeight * 0.01f
-
-    val gridX = if (direction == "row") itemsPerLine else lines
-    val gridY = if (direction == "row") lines else itemsPerLine
-
-    val maxItemWidth = (width + itemMarginX - itemMarginX * gridX) / gridX
-    val maxItemHeight = (height + itemMarginY - itemMarginY * gridY) / gridY
-    val cellSize = if (maxItemWidth < maxItemHeight) maxItemWidth else maxItemHeight
-
-    val alignOffsetX = when {
-        alignment == "right" && direction == "row" ->
-            width - (cellSize + itemMarginX) * gridX + itemMarginX
-        alignment == "center" && direction == "row" ->
-            (width - (cellSize + itemMarginX) * gridX + itemMarginX) / 2f
-        else -> 0.dp
-    }
-
-    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f)
-    // Real BadgeComponent.cpp:327-352: `badgeIconColor` seeds BOTH stops,
-    // `badgeIconColorEnd` replaces the second one on its own, and
-    // `badgeIconGradientType` picks the axis (default horizontal, any
-    // other literal warned about and treated as horizontal). Both stops
-    // default to 0xFFFFFFFF, which is the no-shift white the glyph path
-    // already used.
-    val badgeColor = element.valueOrNull<EsDeThemeValue.Color>("badgeIconColor")?.let { colorOf(it) } ?: Color.White
-    val badgeColorEnd =
-        element.valueOrNull<EsDeThemeValue.Color>("badgeIconColorEnd")?.let { colorOf(it) } ?: badgeColor
-    val badgeGradientHorizontal = element.strOrNull("badgeIconGradientType") != "vertical"
-    // BadgeComponent.cpp:353-380 -- the same three properties again for
-    // the controller OVERLAY, which has its own independent pair.
-    val controllerColor =
-        element.valueOrNull<EsDeThemeValue.Color>("controllerIconColor")?.let { colorOf(it) } ?: Color.White
-    val controllerColorEnd =
-        element.valueOrNull<EsDeThemeValue.Color>("controllerIconColorEnd")?.let { colorOf(it) } ?: controllerColor
-    val controllerGradientHorizontal = element.strOrNull("controllerIconGradientType") != "vertical"
-    // BadgeComponent.cpp:312-325 -- `badges` takes `interpolation` like
-    // every other textured element.
-    val filterQuality = esDeFilterQuality(element) ?: FilterQuality.Low
-    val density = LocalDensity.current
-
-    // One wrapper around the whole flexbox rather than per-cell placement in
-    // the view's own coordinate space: real ES-DE's BadgeComponent is a
-    // single GuiComponent whose children are laid out inside its own
-    // `mSize` box and drawn under its own transform (FlexboxComponent.cpp's
-    // `calculateLayout` positions every item relative to the component, and
-    // BadgeComponent::render multiplies by getTransform once), so `rotation`
-    // turns the grid as a unit. Per-cell offsets are now relative to this
-    // box, which is also what makes the overlay geometry below agree with
-    // ES-DE's own.
-    Box(
-        modifier = Modifier
-            .absoluteOffset(x = offsetX, y = offsetY)
-            .esDeRotation(element)
-            .size(width = width, height = height),
-    ) {
-    activeSlots.forEachIndexed { index, slot ->
-        val gx: Int
-        val gy: Int
-        if (direction == "row") {
-            gx = index % gridX
-            gy = index / gridX
-        } else {
-            gx = index / gridY
-            gy = index % gridY
-        }
-        val cellX = alignOffsetX + (cellSize + itemMarginX) * gx
-        val cellY = (cellSize + itemMarginY) * gy
-
-        val customIcon = element.valueOrNull<EsDeThemeValue.Path>("badge_$slot")?.resolved
-        if (customIcon != null) {
-            val gradient = esDeHasColorGradient(badgeColor, badgeColorEnd)
-            AsyncImage(
-                model = customIcon,
-                contentDescription = null,
-                filterQuality = filterQuality,
-                // A flat shift goes through the ColorFilter; a real
-                // two-stop one goes through the positional Modulate pass,
-                // and then the filter must NOT also multiply the colour in.
-                colorFilter = esDeImageColorFilter(
-                    shift = if (gradient) null else badgeColor,
-                    saturation = 1f,
-                    brightness = 0f,
-                    dimming = 1f,
-                ),
-                modifier = Modifier.absoluteOffset(x = cellX, y = cellY).size(cellSize)
-                    .esDeColorShiftGradient(badgeColor, badgeColorEnd, badgeGradientHorizontal)
-                    .graphicsLayer { alpha = opacity },
-            )
-        } else {
-            Text(
-                text = BADGE_GLYPHS[slot] ?: "?",
-                color = badgeColor.copy(alpha = badgeColor.alpha * opacity),
-                fontSize = with(density) { cellSize.toSp() },
-                modifier = Modifier.absoluteOffset(x = cellX, y = cellY),
-            )
-        }
-
-        // Real OVERLAY icon for the two slots that have one
-        // (BadgeComponent.cpp:454-507). The ART is the part droidtop can
-        // only get from the theme: ES-DE's own defaults for both -- the 36
-        // `:/graphics/controllers/*.svg` files and
-        // `badge_folderlink_overlay.svg` -- are Qt resources compiled into
-        // its binary, the same assets droidtop already declines to
-        // redistribute for the base badges and systemstatus icons. A theme
-        // CAN supply them, and many do: `<customControllerIcon
-        // controller="gamepad_snes">` and `customFolderLinkIcon` are real
-        // schema properties, parsed here as `controller_<shortName>` and
-        // `customFolderLinkIcon`. When the theme supplies nothing, no
-        // overlay is drawn -- which is real ES-DE's own behaviour for an
-        // overlay with no texture (FlexboxComponent.cpp:222 gates the whole
-        // placement on `getTexture() != nullptr`), not a droidtop-only
-        // shortcut. No glyph substitute here: the base badge already IS a
-        // controller glyph, and stacking a second one on it would be
-        // invented art rather than missing art.
-        val overlayIcon = when (slot) {
-            "controller" -> element.existingPathOrNull("controller_${EsDeControllers.byShortName(entry.controllerShortName).shortName}")
-            "folder" -> element.existingPathOrNull("customFolderLinkIcon")
-            else -> null
-        }
-        if (overlayIcon != null) {
-            // Real clamps, which differ per slot: BadgeComponent.cpp:480-490
-            // (folderLink) and :493-506 (controller).
-            val posProperty = if (slot == "controller") "controllerPos" else "folderLinkPos"
-            val sizeProperty = if (slot == "controller") "controllerSize" else "folderLinkSize"
-            val maxSize = if (slot == "controller") 2f else 1f
-            val pos = element.pairOrNull(posProperty)
-            val overlay = esDeBadgeOverlay(
-                baseX = cellX.value,
-                baseY = cellY.value,
-                baseWidth = cellSize.value,
-                baseHeight = cellSize.value,
-                overlayPositionX = pos?.x?.coerceIn(-1f, 2f) ?: 0.5f,
-                overlayPositionY = pos?.y?.coerceIn(-1f, 2f) ?: 0.5f,
-                overlaySize = element.floatOrNull(sizeProperty)?.coerceIn(0.1f, maxSize) ?: 0.5f,
-            )
-            val overlayIsController = slot == "controller"
-            val overlayStart = if (overlayIsController) controllerColor else badgeColor
-            val overlayEnd = if (overlayIsController) controllerColorEnd else badgeColorEnd
-            val overlayHorizontal = if (overlayIsController) controllerGradientHorizontal else badgeGradientHorizontal
-            val overlayGradient = esDeHasColorGradient(overlayStart, overlayEnd)
-            AsyncImage(
-                model = overlayIcon,
-                contentDescription = null,
-                filterQuality = filterQuality,
-                colorFilter = esDeImageColorFilter(
-                    shift = if (overlayGradient) null else overlayStart,
-                    saturation = 1f,
-                    brightness = 0f,
-                    dimming = 1f,
-                ),
-                modifier = Modifier
-                    .absoluteOffset(x = overlay.x.dp, y = overlay.y.dp)
-                    .size(overlay.size.dp)
-                    .esDeColorShiftGradient(overlayStart, overlayEnd, overlayHorizontal)
-                    .graphicsLayer { alpha = opacity },
-            )
-        }
-    }
     }
 }
 
