@@ -125,4 +125,22 @@ class EsDeImageTypesTest {
         assertEquals(emptyList(), EsDeImageTypes.gamelistLookupOrder(listOf("none", "cover")))
         assertEquals(listOf("cover"), EsDeImageTypes.gamelistLookupOrder(listOf("cover", "none")))
     }
+
+    @Test
+    fun primaryArtworkFollowsTheWidgetType() {
+        val properties = mapOf(
+            "imageType" to EsDeThemeValue.Str("cover,none"),
+            "defaultImage" to EsDeThemeValue.Path("default.png"),
+            "backgroundImage" to EsDeThemeValue.Path("background.png"),
+            "selectorImage" to EsDeThemeValue.Path("default.png"),
+            "selectorImagePath" to EsDeThemeValue.Path("cursor.png"),
+        )
+        val grid = esDePrimaryArtwork(EsDeThemeElement("grid", "main", properties))
+        assertEquals(listOf("cover", "none"), grid.imageTypes)
+        assertEquals("default.png", grid.defaultImage)
+        assertEquals(listOf("default.png", "background.png"), grid.skinImages)
+
+        val text = esDePrimaryArtwork(EsDeThemeElement("textlist", "main", properties))
+        assertEquals(EsDePrimaryArtwork(skinImages = listOf("cursor.png")), text)
+    }
 }

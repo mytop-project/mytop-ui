@@ -16,7 +16,7 @@ import dev.droidtop.library.theme.EsDeCollectionKind
 import dev.droidtop.library.theme.EsDeImageTypes
 import dev.droidtop.library.theme.EsDeLetterCase
 import dev.droidtop.library.theme.EsDeThemeElement
-import dev.droidtop.library.theme.EsDeThemeValue
+import dev.droidtop.library.theme.esDePrimaryArtwork
 import dev.droidtop.library.theme.existingPathOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -216,24 +216,15 @@ fun EsDeSystemListView(
     // gate here is the same fact expressed through the data: a system-list
     // item carries no [EsDeListItem.mediaLocator], so nothing resolves and
     // its logo is kept.
-    val imageTypes = remember(element) {
-        if (element?.type == "carousel" || element?.type == "grid") {
-            EsDeImageTypes.forPrimaryElement(element.valueOrNull<EsDeThemeValue.Str>("imageType")?.value)
-        } else {
-            emptyList()
-        }
-    }
+    val artwork = remember(element) { esDePrimaryArtwork(element) }
+    val imageTypes = artwork.imageTypes
     // Real `defaultImage` on `carousel`/`grid` -- the last link of the
     // per-entry image chain, see [esDePrimaryImage]. Real ES-DE checks the
     // file exists at theme-apply time (SystemView.cpp:615-617) and again
     // before drawing (CarouselComponent.h:343-344), so a theme pointing at
     // a missing file falls through to text rather than to a blank.
-    val defaultImage = remember(element) {
-        if (element?.type == "carousel" || element?.type == "grid") {
-            element.existingPathOrNull("defaultImage")
-        } else {
-            null
-        }
+    val defaultImage = remember(element, artwork.defaultImage) {
+        if (artwork.defaultImage != null) element?.existingPathOrNull("defaultImage") else null
     }
     // A gamelist ALWAYS runs the chain, even with no `imageType` and no
     // `defaultImage` declared, because the implicit list is `marquee`

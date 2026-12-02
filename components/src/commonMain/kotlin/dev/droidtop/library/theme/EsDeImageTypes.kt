@@ -101,3 +101,28 @@ object EsDeImageTypes {
         return types
     }
 }
+
+/** Image declarations consumed by an ES-DE primary browser, before the host resolves paths. */
+data class EsDePrimaryArtwork(
+    val imageTypes: List<String> = emptyList(),
+    val defaultImage: String? = null,
+    val skinImages: List<String> = emptyList(),
+)
+
+fun esDePrimaryArtwork(element: EsDeThemeElement?): EsDePrimaryArtwork = when (element?.type) {
+    "textlist" -> EsDePrimaryArtwork(skinImages = listOfNotNull(element.pathOrNull("selectorImagePath")))
+    "carousel", "grid" -> {
+        val defaultImage = element.pathOrNull("defaultImage")
+        val skinImages = if (element.type == "grid") {
+            listOfNotNull(defaultImage, element.pathOrNull("backgroundImage"), element.pathOrNull("selectorImage"))
+        } else {
+            listOfNotNull(defaultImage)
+        }
+        EsDePrimaryArtwork(
+            imageTypes = EsDeImageTypes.forPrimaryElement(element.strOrNull("imageType")),
+            defaultImage = defaultImage,
+            skinImages = skinImages.distinct(),
+        )
+    }
+    else -> EsDePrimaryArtwork()
+}
