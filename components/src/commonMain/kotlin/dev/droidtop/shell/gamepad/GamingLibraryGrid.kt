@@ -56,11 +56,14 @@ fun GamingLibraryEmptyState(
     actionLabel: String = "",
     onAction: (() -> Unit)? = null,
     actionModifier: Modifier = Modifier,
+    actionEnabled: Boolean = true,
+    extra: @Composable () -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Md)) {
             Text(message, color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
-            if (onAction != null) ShellChip(actionLabel, modifier = actionModifier, onClick = onAction)
+            if (onAction != null) ShellChip(actionLabel, modifier = actionModifier, enabled = actionEnabled, onClick = onAction)
+            extra()
         }
     }
 }
