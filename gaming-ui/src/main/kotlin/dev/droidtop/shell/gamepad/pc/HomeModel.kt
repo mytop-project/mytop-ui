@@ -47,7 +47,7 @@ internal sealed interface HomeCard {
 
     /** What the twelve-card cap left out. Opens Updates. */
     data class More(val count: Int) : HomeCard {
-        override val id: String get() = "more"
+        override val id: String get() = HOME_NEWS_MORE_ID
         override val title: String get() = "+$count more"
         override val line: String get() = "What's new"
     }
@@ -113,15 +113,12 @@ internal object HomeModel {
     fun randomGame(entries: List<LibraryEntry>, random: kotlin.random.Random = kotlin.random.Random.Default): LibraryEntry? =
         entries.filter { !it.hidden }.distinctBy { it.id }.randomOrNull(random)
 
-    /** What's new holds at most this many cards before "+N more" (the final design, B.2). */
-    const val WHATS_NEW_CAP = 12
-
     /** How far back an addition is news. */
     const val ADDED_WINDOW_DAYS = 14
 
     /**
      * What's new, newest first: game updates and grouped additions, interleaved by when they happened, then
-     * one card for plugin updates, then "+N more" past [WHATS_NEW_CAP], and at most one Needs attention card,
+     * one card for plugin updates, then "+N more" past [HOME_NEWS_CAP], and at most one Needs attention card,
      * always last. Chores are never news, so attention never takes a news slot.
      */
     fun whatsNew(updates: List<HomeCard.GameUpdate>, added: List<HomeCard.Added>, pluginUpdates: Int, attention: Int): List<HomeCard> {
@@ -129,7 +126,7 @@ internal object HomeModel {
             updates.map { (it.entry.lastPlayedEpochMs ?: it.entry.addedEpochMs()) to it } + added.map { it.newestAt to it }
         val ordered = news.sortedByDescending { it.first }.map { it.second } +
             listOfNotNull(HomeCard.PluginUpdates(pluginUpdates).takeIf { pluginUpdates > 0 })
-        val shown = if (ordered.size > WHATS_NEW_CAP) ordered.take(WHATS_NEW_CAP - 1) + HomeCard.More(ordered.size - (WHATS_NEW_CAP - 1)) else ordered
+        val shown = capHomeNews(ordered) { HomeCard.More(it) }
         return shown + listOfNotNull(HomeCard.Attention(attention).takeIf { attention > 0 })
     }
 

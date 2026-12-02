@@ -33,6 +33,16 @@ import dev.droidtop.shell.gamepad.focusRing
 import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.padRow
 
+const val HOME_NEWS_CAP = 12
+const val HOME_NEWS_MORE_ID = "more"
+
+/** Reserves the last visible news card for a link to the remaining updates. */
+fun <Card> capHomeNews(ordered: List<Card>, more: (Int) -> Card): List<Card> {
+    if (ordered.size <= HOME_NEWS_CAP) return ordered
+    val visible = HOME_NEWS_CAP - 1
+    return ordered.take(visible) + more(ordered.size - visible)
+}
+
 data class GamingHomeStripCard(
     val id: String,
     val title: String,

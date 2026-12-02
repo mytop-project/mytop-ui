@@ -52,8 +52,8 @@ class HomeModelTest {
 
         val many = (0 until 20).map { HomeCard.Added("Place $it", null, 1, now - it * 1000L, null, now) }
         val capped = HomeModel.whatsNew(emptyList(), many, pluginUpdates = 0, attention = 1)
-        assertEquals(HomeModel.WHATS_NEW_CAP + 1, capped.size)
-        assertEquals("+9 more", capped[HomeModel.WHATS_NEW_CAP - 1].title)
+        assertEquals(HOME_NEWS_CAP + 1, capped.size)
+        assertEquals("+9 more", capped[HOME_NEWS_CAP - 1].title)
         assertTrue(capped.last() is HomeCard.Attention)
         assertTrue(HomeModel.whatsNew(emptyList(), emptyList(), 0, 0).isEmpty())
     }
