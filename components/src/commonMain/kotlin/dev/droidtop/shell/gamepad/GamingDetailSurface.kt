@@ -25,20 +25,22 @@ fun GamingDetailSurface(
     launchContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val exitInput = if (leaving) {
-        Modifier.onPreviewKeyEvent { true }.pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                }
-            }
-        }
-    } else Modifier
-    Box(modifier.fillMaxSize().then(exitInput)) {
+    Box(modifier.fillMaxSize().blockGamingPageInput(leaving)) {
         GamingPageFlood(from, leaving, onLeft, screenOrigin, content)
         if (launchContent != null) GamingLaunchOverlay(launchContent)
     }
 }
+
+/** Keep an outgoing page visible while preventing its controls from handling more input. */
+fun Modifier.blockGamingPageInput(blocked: Boolean): Modifier = if (blocked) {
+    onPreviewKeyEvent { true }.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+    }
+} else this
 
 /** Keeps key presses away from the shell while its launch screen covers the page. */
 fun Modifier.gamingLaunchInput(
