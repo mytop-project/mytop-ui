@@ -2109,18 +2109,6 @@ internal data class DisplayChoiceRequest(
 )
 
 /**
- * The two endpoints of the view change currently on screen, so the
- * transition kind can be named the way ES-DE names it
- * (ThemeData.cpp:46-52). Deliberately not Compose state: it is written
- * and read within one composition, and making it observable would only
- * cause a second one.
- */
-internal class EsDeGroupHistory {
-    var previous: GameGroup? = null
-    var current: GameGroup? = null
-}
-
-/**
  * What the last launch left for the person (mytop-project/tracker#763: the shell body's launch state, held together).
  * [error] is the user-visible failure: a failed launch must inform, never kill. [progress] is a Windows setup's live
  * progress on the same path (mytop-project/tracker#140), kept apart from [error] because it is not a failure, and cleared

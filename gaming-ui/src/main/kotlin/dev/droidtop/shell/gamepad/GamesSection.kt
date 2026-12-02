@@ -147,10 +147,8 @@ import dev.droidtop.shell.gamepad.theme.EsDeViewLayer
 import dev.droidtop.library.theme.EsDeSystemSlide
 import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.library.theme.EsDeViewTransition
+import dev.droidtop.shell.gamepad.theme.EsDeAnimatedViews
 import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemFade
-import dev.droidtop.shell.gamepad.theme.esDeTransitionContext
-import dev.droidtop.shell.gamepad.theme.esDeTransitionKind
-import dev.droidtop.shell.gamepad.theme.esDeViewTransition
 import dev.droidtop.shell.gamepad.theme.ThemePrefs
 import dev.droidtop.ui.shared.Motion
 import kotlin.coroutines.resume
@@ -618,43 +616,7 @@ internal fun GamesSection(
         // boolean: the outgoing content has to keep rendering the group it
         // was showing while it leaves.
         val esDeTransitions = remember(ThemePrefs.version) { ThemeAssets.activeTransitions(context) }
-        // Which of ES-DE's six transitions the move currently on screen
-        // is, which is what both of the transition-time element
-        // behaviours turn on. The pair of endpoints is plain bookkeeping,
-        // not state: it is read in the same composition that changes it
-        // and never needs to trigger one of its own.
-        val groupHistory = remember { EsDeGroupHistory() }
-        if (groupHistory.current != selectedGroup) {
-            groupHistory.previous = groupHistory.current
-            groupHistory.current = selectedGroup
-        }
-        val transitionKind = esDeTransitionKind(groupHistory.previous, groupHistory.current)
-        val transitionAnimation = esDeTransitions[transitionKind] ?: EsDeTransitionAnimation.INSTANT
-        val transitionTowardsGamelist = groupHistory.previous == null && groupHistory.current != null
-        androidx.compose.animation.AnimatedContent(
-            targetState = selectedGroup,
-            // Both views are full-screen; without this the animated
-            // container would wrap its content instead of owning the
-            // screen a themed full-bleed background needs.
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = {
-                val towardsGamelist = initialState == null && targetState != null
-                val kind = esDeTransitionKind(initialState, targetState)
-                esDeViewTransition(
-                    esDeTransitions[kind] ?: EsDeTransitionAnimation.INSTANT,
-                    towardsGamelist = towardsGamelist,
-                )
-            },
-            label = "ES-DE view transition",
-        ) { group ->
-            // One context for every themed element below: what this copy
-            // of the view is doing right now. See EsDeTransitionContext.
-            val esDeTransition = esDeTransitionContext(
-                kind = transitionKind,
-                animation = transitionAnimation,
-                towardsGamelist = transitionTowardsGamelist,
-                outgoing = group != selectedGroup,
-            )
+        EsDeAnimatedViews(selectedGroup, esDeTransitions, Modifier.fillMaxSize()) { group, esDeTransition ->
             if (group == null) {
                 val continuePlaying = entries.filter { it.lastPlayedEpochMs != null }.sortedByDescending { it.lastPlayedEpochMs }
                 // NOTE: the focus request for this screen lives INSIDE the

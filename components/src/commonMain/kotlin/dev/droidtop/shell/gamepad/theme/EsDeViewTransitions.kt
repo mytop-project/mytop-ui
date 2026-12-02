@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.theme
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.droidtop.library.theme.EsDeTransitionAnimation
@@ -159,6 +161,42 @@ fun AnimatedVisibilityScope.esDeTransitionContext(
         outgoing = outgoing,
         displacement = displacement,
     )
+}
+
+/** Draw the system view and game lists with the active ES-DE transition profile. */
+@Composable
+fun <Group : Any> EsDeAnimatedViews(
+    group: Group?,
+    animations: Map<EsDeViewTransition, EsDeTransitionAnimation>,
+    modifier: Modifier = Modifier,
+    content: @Composable (Group?, EsDeTransitionContext) -> Unit,
+) {
+    val history = remember { EsDeGroupHistory<Group>(null) }
+    if (history.current != group) {
+        history.previous = history.current
+        history.current = group
+    }
+    val kind = esDeTransitionKind(history.previous, history.current)
+    val animation = animations[kind] ?: EsDeTransitionAnimation.INSTANT
+    val towardsGamelist = history.previous == null && history.current != null
+    AnimatedContent(
+        targetState = group,
+        modifier = modifier,
+        label = "ES-DE view transition",
+        transitionSpec = {
+            val targetKind = esDeTransitionKind(initialState, targetState)
+            esDeViewTransition(
+                animations[targetKind] ?: EsDeTransitionAnimation.INSTANT,
+                towardsGamelist = initialState == null && targetState != null,
+            )
+        },
+    ) { shownGroup ->
+        content(shownGroup, esDeTransitionContext(kind, animation, towardsGamelist, outgoing = shownGroup != group))
+    }
+}
+
+private class EsDeGroupHistory<Group>(var current: Group?) {
+    var previous: Group? = null
 }
 
 /**
