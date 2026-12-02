@@ -603,13 +603,11 @@ private fun EsDeThemedListElement(
     onCamOffsetChanged: ((Float) -> Unit)?,
     initialFocusIndex: Int,
 ) {
-    val (width, height) = sizeOf(element, viewWidth, viewHeight)
-    val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)
     EsDeSystemListView(
         element = element,
         items = items,
         firstItemFocus = firstItemFocus,
-        modifier = Modifier.absoluteOffset(x = offsetX, y = offsetY).size(width = width, height = height),
+        modifier = Modifier.esDePrimaryBounds(element, viewWidth, viewHeight),
         onFocusedIndexChanged = onFocusedIndexChanged,
         gamelist = gamelist,
         onCamOffsetChanged = onCamOffsetChanged,

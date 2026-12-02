@@ -1,5 +1,7 @@
 package dev.droidtop.shell.gamepad.theme
 
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -7,6 +9,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import dev.droidtop.library.theme.EsDeCollectionKind
@@ -46,9 +53,25 @@ fun EsDePrimaryList(
     fontFamily: FontFamily? = null,
     onFocusedIndexChanged: (Int) -> Unit = {},
     onCamOffsetChanged: ((Float) -> Unit)? = null,
-    spokenList: (Int) -> Modifier = { Modifier },
+    describeEntry: (EsDePrimaryEntry, Int, Int) -> String = { item, position, count ->
+        esDePrimaryAnnouncement(item, "$position of $count", "favourite")
+    },
     image: @Composable (EsDePrimaryImage) -> Unit,
 ) {
+    val spokenList: (Int) -> Modifier = { index ->
+        val item = items.getOrNull(index)
+        val announcement = item?.let { describeEntry(it, index + 1, items.size) }.orEmpty()
+        Modifier.clearAndSetSemantics {
+            contentDescription = announcement
+            liveRegion = LiveRegionMode.Polite
+            if (item != null) {
+                onClick {
+                    item.onSelect()
+                    true
+                }
+            }
+        }
+    }
     when (element?.type) {
         "grid" -> EsDeGrid(
             element, items, firstItemFocus, modifier, screenWidth, screenHeight,
@@ -77,3 +100,14 @@ fun EsDePrimaryList(
         )
     }
 }
+
+/** Places the primary browser in the theme's coordinate space. */
+fun Modifier.esDePrimaryBounds(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp): Modifier {
+    val (width, height) = sizeOf(element, viewWidth, viewHeight)
+    val (x, y) = positionOf(element, viewWidth, viewHeight, width, height)
+    return absoluteOffset(x = x, y = y).size(width, height)
+}
+
+fun esDePrimaryAnnouncement(item: EsDePrimaryEntry, position: String, favourite: String): String =
+    listOfNotNull(item.label, favourite.takeIf { item.favorite }, item.sourceSystemName, position)
+        .filter(String::isNotBlank).joinToString(", ")

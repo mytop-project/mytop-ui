@@ -302,7 +302,7 @@ fun EsDeSystemListView(
         fontFamily = element?.let { themeFontFamily(it) },
         onFocusedIndexChanged = onFocusedIndexChanged,
         onCamOffsetChanged = onCamOffsetChanged,
-        spokenList = { index -> Modifier.esDeSpokenList(displayedItems, index) },
+        describeEntry = ::describeEsDeEntry,
         image = { EsDePrimaryCoilImage(it) },
     )
 }
