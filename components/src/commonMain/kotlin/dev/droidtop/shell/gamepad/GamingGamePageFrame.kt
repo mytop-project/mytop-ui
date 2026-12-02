@@ -15,7 +15,7 @@ import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.ActionSheetItem
 import dev.droidtop.shell.gamepad.AnchorRect
 import dev.droidtop.shell.gamepad.CatalogDetailStrip
-import dev.droidtop.shell.gamepad.GamingOverviewFactRow
+import dev.droidtop.shell.gamepad.GamingDetailFactRow
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.LocalValueColumnWidth
 import dev.droidtop.shell.gamepad.rememberGamingValueColumnWidth
@@ -280,13 +280,14 @@ fun <Mark> GamingGamePageFrame(
                                         typed.onDone(text)
                                     },
                                 )
-                            } else if (fact.plainOverview) {
-                                GamingOverviewFactRow(
+                            } else if (fact.plainRow) {
+                                GamingDetailFactRow(
                                     fact,
                                     selected = zone == PageZone.CONTENT && row == index,
                                     onSelect = {
                                         zone = PageZone.CONTENT
                                         row = index
+                                        fact.onActivate?.invoke()
                                     },
                                 )
                             } else renderRow(
@@ -380,7 +381,7 @@ data class GamingPageFact<out Mark>(
     val mark: Mark? = null,
     /** A value typed in the row itself (no editor, no panel: mytop-project/tracker#954 item 12); A puts the cursor in it. */
     val typed: Typed? = null,
-    val plainOverview: Boolean = false,
+    val plainRow: Boolean = false,
 ) {
     /** What a typed fact starts from, its hint while blank, and what takes the text when the person is done. */
     class Typed(val initial: String, val hint: String, val onDone: (String) -> Unit)
@@ -389,9 +390,9 @@ data class GamingPageFact<out Mark>(
 /** Overview facts available from both library adapters. Unknown installation state has no row. */
 fun gamingOverviewFacts(description: String?, installed: Boolean?): List<GamingPageFact<Nothing>> = buildList {
     if (!description.isNullOrBlank()) {
-        add(GamingPageFact("About", subtitle = description, tab = PageTab.OVERVIEW, plainOverview = true))
+        add(GamingPageFact("About", subtitle = description, tab = PageTab.OVERVIEW, plainRow = true))
     }
     if (installed == false) {
-        add(GamingPageFact("Install state", "Not installed", tab = PageTab.OVERVIEW, plainOverview = true))
+        add(GamingPageFact("Install state", "Not installed", tab = PageTab.OVERVIEW, plainRow = true))
     }
 }

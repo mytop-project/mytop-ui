@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,8 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -108,18 +113,26 @@ fun GamingRowSubtitle(text: String, maxLines: Int) {
     )
 }
 
-/** Read-only Overview facts share the menu row, while either host can supply its own selection. */
+/** A detail fact can follow the shell cursor or use native Compose focus. */
 @Composable
-fun GamingOverviewFactRow(
+fun GamingDetailFactRow(
     fact: GamingPageFact<*>,
     selected: Boolean = false,
     onSelect: (() -> Unit)? = null,
     showFullDescription: Boolean = false,
+    useComposeFocus: Boolean = false,
 ) {
     val window = LocalShellWindow.current
+    var focused by remember { mutableStateOf(false) }
+    val highlighted = if (useComposeFocus) focused else selected
+    val interaction = when {
+        onSelect == null -> Modifier
+        useComposeFocus -> Modifier.onFocusChanged { focused = it.isFocused }.clickable(onClick = onSelect)
+        else -> Modifier.padRow(onClick = onSelect)
+    }
     Row(
-        modifier = Modifier.gamingMenuRowFrame(selected, ownScrollKeeping = onSelect != null)
-            .then(if (onSelect != null) Modifier.padRow(onClick = onSelect) else Modifier)
+        modifier = Modifier.gamingMenuRowFrame(highlighted, ownScrollKeeping = onSelect != null && !useComposeFocus)
+            .then(interaction)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(Space.Md),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,7 +150,7 @@ fun GamingOverviewFactRow(
         fact.value?.let { value ->
             val width = LocalValueColumnWidth.current
             GamingRowValue(
-                value, if (selected) MenuTokens.OnSurface else MenuTokens.Value,
+                value, if (highlighted) MenuTokens.OnSurface else MenuTokens.Value,
                 maxLines = MenuTokens.ValueMaxLines, path = false,
                 modifier = if (width == null) Modifier else Modifier.widthIn(min = width, max = width),
             )

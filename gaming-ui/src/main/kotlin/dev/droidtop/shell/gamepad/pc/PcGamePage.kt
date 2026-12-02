@@ -1100,7 +1100,7 @@ private fun pageRows(
     if (setVersion != null && onClearVersion != null) {
         add(PageFact(CLEAR_VERSION_ROW, "Use folder name", onActivate = onClearVersion, tab = PageTab.VERSIONS))
     }
-    latest?.let { add(PageFact("Latest", it, tab = PageTab.VERSIONS)) }
+    latest?.let { add(gamingVersionFact("Latest", it)) }
     // A copy a store installed outside droidtop (its marker, docs/SPEC.md 7g): the store's newer build is had
     // from the account's own library, where the installers are, never by droidtop downloading over the folder.
     val marker = entry.pcInfo?.marker
@@ -1133,7 +1133,7 @@ private fun pageRows(
         add(PageFact("DLC", "${dlc.size} installed", subtitle = "$markerStore DLC in the game's folder", tab = PageTab.DETAILS))
     }
     entry.pcInfo?.takeIf { (entry.isStoreRow() || it.marker?.buildId != null) && it.installed }?.let { pc ->
-        pc.installedVersion?.takeIf { availableVersions.isEmpty() }?.let { add(PageFact("Version", it, tab = PageTab.VERSIONS)) }
+        pc.installedVersion?.takeIf { availableVersions.isEmpty() }?.let { add(gamingVersionFact("Version", it)) }
         // A store with no way to tell droidtop says so; it is never shown as up to date.
         when {
             // Already said above, under the same row.
