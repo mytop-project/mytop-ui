@@ -407,6 +407,7 @@ internal fun GamepadShellBody(
     // the several seconds a cold emulator start takes, which reads as a
     // hang rather than as work).
     var launching by remember { mutableStateOf<LibraryEntry?>(null) }
+    var launchAttempt by remember { mutableIntStateOf(0) }
     // Idle tracking for the screensaver: every key press the shell sees
     // bumps this, and the timer below restarts from it. A launch counts
     // as activity too (the shell is not idle, it is behind a game).
@@ -657,7 +658,10 @@ internal fun GamepadShellBody(
     // The actual dispatch: unchanged for every entry, PC and engine games
     // included -- once something has decided this game IS ready, it
     // launches exactly the same way a console ROM does.
-    val dispatchLaunch: (LibraryEntry) -> Unit = { entry ->
+    val dispatchLaunch: (LibraryEntry) -> Unit = dispatch@{ entry ->
+        if (launching != null) return@dispatch
+        val attempt = ++launchAttempt
+        launching = entry
         // Real ES-DE launch sound -- played unconditionally on any game
         // launch (ViewController.cpp:1064-1066 plays LAUNCHSOUND whether
         // or not a launch transition is configured), so it lives here in
@@ -669,18 +673,20 @@ internal fun GamepadShellBody(
         EsDeNavigationSounds.play(UiSound.LAUNCH)
         scope.launch {
             launchProblems.error = null
-            launching = entry
             // The audio hand-off happens where the app is actually
             // dispatched (LaunchDisplay.startOn), after the display
             // chooser, not here (tracker#160).
             runCatching { launcher.launch(entry) }
                 .onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    if (attempt != launchAttempt) return@launch
                     android.util.Log.e("droidtop.GamepadShell", "Launching ${entry.title} failed", it)
                     launching = null
                     launchProblems.missingEmulator = it as? dev.droidtop.library.consoles.NoEmulatorInstalled
                     launchProblems.unknownProgram = it as? dev.droidtop.library.ProgramNotIdentified
                     launchProblems.missingCore = it as? dev.droidtop.library.consoles.RetroArchCores.Missing
                     launchProblems.error = LaunchFailureMessage.userMessage(entry.title, it)
+                    return@launch
                 }
             // Held briefly after the launch call returns: the call
             // returns as soon as the intent is dispatched, while the
@@ -690,7 +696,7 @@ internal fun GamepadShellBody(
             // remove. onStop clears it too, for the case where the game
             // arrives sooner.
             kotlinx.coroutines.delay(2500)
-            launching = null
+            if (attempt == launchAttempt) launching = null
         }
     }
     // What A actually decides (docs/SPEC.md 7i, redecided 2026-09-26): a
