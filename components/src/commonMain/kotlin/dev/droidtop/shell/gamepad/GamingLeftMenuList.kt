@@ -31,6 +31,10 @@ class GamingLeftMenuCursor(start: Int, private val leadingRows: () -> Int = { 0 
     var repeating by mutableStateOf(false)
         private set
 
+    internal fun settleMissingLeadingRow() {
+        if (leadingRows() == 0 && destinationIndex < 0) destinationIndex = 0
+    }
+
     fun pressRow(row: Int, press: (GamepadAction) -> Unit) {
         index = row
         press(GamepadAction.A)
@@ -65,13 +69,14 @@ class GamingLeftMenuCursor(start: Int, private val leadingRows: () -> Int = { 0 
 
 /** Keeps the selected destination stable when the running-game row comes or goes. */
 @Composable
-fun rememberGamingLeftMenuCursor(initialDestination: Int, leadingRows: Int): GamingLeftMenuCursor {
+fun rememberGamingLeftMenuCursor(initialDestination: Int?, leadingRows: Int): GamingLeftMenuCursor {
     val currentLeadingRows = rememberUpdatedState(leadingRows)
     val cursor = remember(initialDestination) {
-        GamingLeftMenuCursor(initialDestination + leadingRows) { currentLeadingRows.value }
+        val start = initialDestination?.let { it + leadingRows } ?: 0
+        GamingLeftMenuCursor(start) { currentLeadingRows.value }
     }
     // If the selected running-game row vanished, commit the fallback to the first destination.
-    if (leadingRows == 0) SideEffect { cursor.index = cursor.index }
+    if (leadingRows == 0) SideEffect { cursor.settleMissingLeadingRow() }
     return cursor
 }
 

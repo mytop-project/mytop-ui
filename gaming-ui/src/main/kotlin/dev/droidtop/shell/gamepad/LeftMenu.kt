@@ -14,7 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -156,9 +155,10 @@ internal fun LeftMenu(
         },
     ) { _, close ->
         val press = rememberGamepadTouch()
-        val cursor = remember(current, rowsAbove) {
-            GamingLeftMenuCursor(current?.let { leftMenuStartIndex(entries, it, rowsAbove) } ?: 0)
-        }
+        val cursor = rememberGamingLeftMenuCursor(
+            initialDestination = current?.let { leftMenuStartIndex(entries, it) },
+            leadingRows = rowsAbove,
+        )
         fun activate(index: Int) {
             when (val row = leftMenuRowAt(index, running)) {
                 LeftMenuRow.Resume -> onResume()

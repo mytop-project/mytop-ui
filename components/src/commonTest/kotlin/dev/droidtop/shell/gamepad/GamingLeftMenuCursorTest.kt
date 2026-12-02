@@ -7,6 +7,18 @@ import kotlin.test.assertTrue
 
 class GamingLeftMenuCursorTest {
     @Test
+    fun aRunningRowThatDisappearsDoesNotRetakeSelection() {
+        var leadingRows = 1
+        val cursor = GamingLeftMenuCursor(0) { leadingRows }
+
+        leadingRows = 0
+        assertEquals(0, cursor.index)
+        cursor.settleMissingLeadingRow()
+        leadingRows = 1
+        assertEquals(1, cursor.index)
+    }
+
+    @Test
     fun insertingARunningRowKeepsTheSelectedDestination() {
         var leadingRows = 0
         val cursor = GamingLeftMenuCursor(3) { leadingRows }
