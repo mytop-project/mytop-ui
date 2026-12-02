@@ -16,6 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.PadModality
 import dev.droidtop.shell.gamepad.input.GamepadAction
@@ -127,6 +131,10 @@ fun GamingQuickTile(
             .clip(shape)
             .background(background)
             .focusRing(ring, shape)
+            .semantics {
+                role = Role.Button
+                selected = focused
+            }
             .padRow(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
