@@ -903,7 +903,7 @@ internal fun PcGamesSection(
     // grid does not pull the cursor up onto the strip.
     OwnShoulders { step ->
         if (state.home) {
-            if (state.homeActivityCursor.selectTab(state.homeActivityCursor.tab + step, homeTabs.size, resetOnReselect = false)) {
+            if (state.homeActivityCursor.stepTab(step, homeTabs.size)) {
                 EsDeNavigationSounds.play(UiSound.TAB)
             } else {
                 EsDeNavigationSounds.play(UiSound.BUMP)

@@ -57,6 +57,9 @@ class GamingHomeStripCursor {
         return changed
     }
 
+    /** A shoulder at either end leaves both the tab and its card selected. */
+    fun stepTab(step: Int, count: Int): Boolean = selectTab(tab + step, count, resetOnReselect = false)
+
     fun stepCard(step: Int, count: Int): Boolean {
         val next = menuStep(menuStep(card, count, 0), count, step)
         val changed = next != card
