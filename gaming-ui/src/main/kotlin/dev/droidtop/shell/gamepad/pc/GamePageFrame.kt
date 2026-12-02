@@ -120,7 +120,7 @@ internal fun GamePageFrame(
         },
         anchorFor = { Modifier.anchorFor(it) },
         transientMenu = { anchor, title, rows, dismiss ->
-            AnchoredMenu(anchor, title, rows, dismiss, useGamingActionRows = title == OPTIONS)
+            AnchoredMenu(anchor, title, rows, dismiss, useGamingActionRows = title == OPTIONS || title == RUN_WITH)
         },
         renderRow = { fact, selected, activate, options ->
             MenuRow(

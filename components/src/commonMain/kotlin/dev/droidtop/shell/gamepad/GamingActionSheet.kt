@@ -221,18 +221,20 @@ fun GamingSheetActionRow(
     }
 }
 
-/** Game options use the same sheet whether the host can anchor it to a visible action or needs a dialog. */
+/** Game detail actions use the same sheet in an anchored popup or a dialog. */
 @Composable
-fun GamingGameOptions(
+fun GamingGameActionMenu(
+    title: String,
     anchor: AnchorRect?,
     actions: List<ActionRow>,
     onDismiss: () -> Unit,
     popup: @Composable (AnchorRect, @Composable () -> Unit) -> Unit,
     dialog: @Composable (@Composable () -> Unit) -> Unit,
+    summary: @Composable ColumnScope.() -> Unit = {},
 ) {
     val window = LocalShellWindow.current
     val sheet: @Composable (Modifier) -> Unit = { modifier ->
-        GamingActionSheet("Game options", actions, onDismiss = onDismiss, modifier = modifier)
+        GamingActionSheet(title, actions, onDismiss = onDismiss, modifier = modifier, summary = summary)
     }
     if (anchor != null) {
         popup(anchor) {
