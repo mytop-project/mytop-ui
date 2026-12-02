@@ -98,7 +98,8 @@ fun GamingGamePageLayout(
     ready: Boolean = true,
     leadingControl: (@Composable () -> Unit)? = null,
     actionStatus: (@Composable () -> Unit)? = null,
-    content: LazyListScope.() -> Unit,
+    unavailable: (@Composable () -> Unit)? = null,
+    tabContent: LazyListScope.(PageTab) -> Unit,
 ) {
     GamingPageList(pageState, modifier, arrangement) {
         if (leadingControl != null) item(key = "game-leading-control") { leadingControl() }
@@ -119,8 +120,10 @@ fun GamingGamePageLayout(
                 useComposeFocus = useComposeFocus,
                 actionStatus = actionStatus,
             )
+            tabContent(pageTabs.selected)
+        } else if (unavailable != null) {
+            item(key = "game-unavailable") { unavailable() }
         }
-        content()
     }
 }
 

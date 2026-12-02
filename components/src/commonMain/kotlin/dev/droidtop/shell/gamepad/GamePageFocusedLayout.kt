@@ -41,7 +41,8 @@ fun GamingFocusedGamePage(
     launchStatus: @Composable () -> Unit,
     actionStatus: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    content: LazyListScope.() -> Unit,
+    unavailable: @Composable () -> Unit,
+    tabContent: LazyListScope.(PageTab) -> Unit,
 ) {
     fun shortcut(action: GamepadAction): Boolean = actions?.shortcut(
         action,
@@ -99,6 +100,7 @@ fun GamingFocusedGamePage(
             launchStatus()
         },
         actionStatus = actionStatus,
-        content = content,
+        unavailable = unavailable,
+        tabContent = tabContent,
     )
 }

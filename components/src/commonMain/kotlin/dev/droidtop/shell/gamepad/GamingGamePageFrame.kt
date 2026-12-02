@@ -257,10 +257,10 @@ fun <Mark> GamingGamePageFrame(
                         },
                     )
                 },
-            ) {
+            ) { selectedTab ->
                 if (current.isEmpty()) {
-                    item(key = "empty:$tab") {
-                        GamingEmptyPageTab(tabs[tab], doneLabel)
+                    item(key = "empty:${selectedTab.name}") {
+                        GamingEmptyPageTab(selectedTab, doneLabel)
                     }
                 } else {
                     itemsIndexed(current, key = { index, fact -> "$tab:$index:${fact.title}" }) { index, fact ->
