@@ -27,4 +27,31 @@ class GamingQuickSectionStateTest {
         assertEquals(QuickSection.DOWNLOADS, state.selected)
         assertNull(state.preview)
     }
+
+    @Test
+    fun requestedSectionOpensOnceWhenItBecomesAvailable() {
+        val state = GamingQuickSectionState(QuickSection.SYSTEM)
+        val initial = listOf(QuickSection.SYSTEM, QuickSection.DOWNLOADS)
+        val loaded = initial + QuickSection.PLUGINS
+
+        state.reconcile(initial, QuickSection.SYSTEM, QuickSection.PLUGINS)
+        assertEquals(QuickSection.SYSTEM, state.selected)
+        state.reconcile(loaded, QuickSection.SYSTEM, QuickSection.PLUGINS)
+        assertEquals(QuickSection.PLUGINS, state.selected)
+
+        state.select(QuickSection.DOWNLOADS)
+        state.reconcile(loaded, QuickSection.SYSTEM, QuickSection.PLUGINS)
+        assertEquals(QuickSection.DOWNLOADS, state.selected)
+    }
+
+    @Test
+    fun manualNavigationCancelsAnUnavailableRequest() {
+        val state = GamingQuickSectionState(QuickSection.SYSTEM)
+        val initial = listOf(QuickSection.SYSTEM, QuickSection.DOWNLOADS)
+
+        state.reconcile(initial, QuickSection.SYSTEM, QuickSection.PLUGINS)
+        state.step(initial, 1)
+        state.reconcile(initial + QuickSection.PLUGINS, QuickSection.SYSTEM, QuickSection.PLUGINS)
+        assertEquals(QuickSection.DOWNLOADS, state.selected)
+    }
 }

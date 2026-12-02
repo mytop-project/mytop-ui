@@ -44,9 +44,8 @@ fun GamingQuickMenuContents(
     }
     val section = selection.selected
     val states = rememberSaveableStateHolder()
-    LaunchedEffect(sections, section, preferredSection) { selection.reconcile(sections, preferredSection) }
-    LaunchedEffect(startSection) {
-        startSection?.takeIf { it in sections }?.let(selection::select)
+    LaunchedEffect(sections, preferredSection, startSection) {
+        selection.reconcile(sections, preferredSection, startSection)
     }
 
     val focusManager = LocalFocusManager.current

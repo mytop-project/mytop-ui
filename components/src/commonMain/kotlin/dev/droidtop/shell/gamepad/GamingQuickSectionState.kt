@@ -11,11 +11,19 @@ class GamingQuickSectionState(initial: QuickSection) {
     var preview by mutableStateOf<QuickSection?>(null)
         private set
 
+    private var requestedSection: QuickSection? = null
+    private var pendingSection: QuickSection? = null
+
     fun preview(section: QuickSection?) {
         preview = section
     }
 
     fun select(section: QuickSection) {
+        pendingSection = null
+        show(section)
+    }
+
+    private fun show(section: QuickSection) {
         preview = null
         selected = section
     }
@@ -27,10 +35,18 @@ class GamingQuickSectionState(initial: QuickSection) {
         return changed
     }
 
-    fun reconcile(sections: List<QuickSection>, preferred: QuickSection) {
+    fun reconcile(sections: List<QuickSection>, preferred: QuickSection, requested: QuickSection? = null) {
+        if (requested != requestedSection) {
+            requestedSection = requested
+            pendingSection = requested
+        }
+        pendingSection?.takeIf { it in sections }?.let {
+            select(it)
+            return
+        }
         if (preview?.let { it !in sections } == true) preview = null
         if (selected !in sections) {
-            select(sections.firstOrNull { it == preferred } ?: sections.firstOrNull() ?: preferred)
+            show(sections.firstOrNull { it == preferred } ?: sections.firstOrNull() ?: preferred)
         }
     }
 }
