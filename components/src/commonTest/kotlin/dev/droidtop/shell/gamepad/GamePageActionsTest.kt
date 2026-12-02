@@ -1,0 +1,49 @@
+package dev.droidtop.shell.gamepad
+
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.pc.GamingPageActions
+import dev.droidtop.shell.gamepad.pc.PageButton
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class GamePageActionsTest {
+    @Test
+    fun playFavouriteAndTabShortcutsDispatchToThePageCallbacks() {
+        val actions = mutableListOf<String>()
+        val page = GamingPageActions(
+            onPrimary = { actions += "play" },
+            onFavourite = { actions += "favourite" },
+            onOptions = { actions += "options" },
+            onRunWith = { actions += "run with" },
+        )
+        val stepTab: (Int) -> Unit = { actions += "tab $it" }
+
+        page.press(PageButton.PRIMARY)
+        assertTrue(page.shortcut(GamepadAction.X, stepTab))
+        assertTrue(page.shortcut(GamepadAction.Y, stepTab))
+        assertTrue(page.shortcut(GamepadAction.L, stepTab))
+        assertTrue(page.shortcut(GamepadAction.R, stepTab))
+        assertFalse(page.shortcut(GamepadAction.A, stepTab))
+        assertEquals(listOf("play", "play", "favourite", "tab -1", "tab 1"), actions)
+    }
+
+    @Test
+    fun rowOptionsOverrideSelectAndLeaveTheGameOptionsShortcutAvailable() {
+        val actions = mutableListOf<String>()
+        val page = GamingPageActions(
+            onPrimary = {},
+            onFavourite = {},
+            onOptions = { actions += "button options" },
+            onRunWith = {},
+        )
+        val menu: () -> Unit = { actions += "game options" }
+        val row: () -> Unit = { actions += "row options" }
+
+        page.press(PageButton.OPTIONS)
+        assertTrue(page.shortcut(GamepadAction.SELECT, {}, menu, row))
+        assertTrue(page.shortcut(GamepadAction.L2, {}, menu, row))
+        assertEquals(listOf("button options", "row options", "game options"), actions)
+    }
+}
