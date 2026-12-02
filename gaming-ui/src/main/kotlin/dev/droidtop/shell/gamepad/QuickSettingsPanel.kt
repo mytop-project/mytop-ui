@@ -203,7 +203,7 @@ internal fun QuickSettingsPanel(
     fun moveTo(direction: QuickMove, repeat: Boolean) {
         confirmArmedId = null
         heldStep = repeat
-        focusIndex = QuickTiles.move(focusIndex, panel.sliders.size, panel.tiles.size, columns, direction)
+        focusIndex = gamingQuickTileMove(focusIndex, panel.sliders.size, panel.tiles.size, columns, direction)
     }
 
     val focus = remember { FocusRequester() }
@@ -230,7 +230,7 @@ internal fun QuickSettingsPanel(
             .focusable()
             // Every press is this tab's: the sheet above has already taken
             // the tabs and the close (docs/SPEC.md 6e). A slider's Left/Right
-            // is the adjustment, not a move (QuickTiles.move says so too),
+            // is the adjustment, not a move (gamingQuickTileMove says so too),
             // and holding it keeps adjusting at the cadence a held direction
             // steps at.
             .onPad { press ->

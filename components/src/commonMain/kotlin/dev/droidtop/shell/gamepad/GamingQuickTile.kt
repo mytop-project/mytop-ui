@@ -1,7 +1,6 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,26 +17,48 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadModality
-import dev.droidtop.shell.gamepad.input.onPad
 
 /** The number of tiles per row at the width available beside the Quick Menu rail. */
 fun gamingQuickTileColumns(paneWidthDp: Int): Int = when {
     paneWidthDp >= 620 -> 3
     paneWidthDp >= 300 -> 2
     else -> 1
+}
+
+enum class QuickMove { UP, DOWN, LEFT, RIGHT }
+
+/**
+ * Focus across the whole tab as one index: the sliders first (one
+ * per row), then the tiles in grid order. Left/Right inside the
+ * slider strip is an ADJUST, not a move, so it returns the same
+ * index and the caller adjusts instead.
+ */
+fun gamingQuickTileMove(index: Int, sliderCount: Int, tileCount: Int, columns: Int, direction: QuickMove): Int {
+    val total = sliderCount + tileCount
+    if (total == 0) return 0
+    val current = index.coerceIn(0, total - 1)
+    val inSliders = current < sliderCount
+    return when (direction) {
+        QuickMove.UP -> when {
+            inSliders -> (current - 1).coerceAtLeast(0)
+            current - sliderCount < columns -> if (sliderCount > 0) sliderCount - 1 else current
+            else -> current - columns
+        }
+        QuickMove.DOWN -> when {
+            inSliders && current < sliderCount - 1 -> current + 1
+            inSliders -> if (tileCount > 0) sliderCount else current
+            else -> (current + columns).coerceAtMost(total - 1)
+        }
+        QuickMove.LEFT -> if (inSliders) current else (current - 1).coerceAtLeast(sliderCount)
+        QuickMove.RIGHT -> if (inSliders) current else (current + 1).coerceAtMost(total - 1)
+    }
 }
 
 @Composable
@@ -67,28 +88,17 @@ fun GamingQuickTile(
     label: String,
     glyph: QuickGlyph,
     modifier: Modifier = Modifier,
-    focused: Boolean? = null,
+    focused: Boolean,
     on: Boolean? = null,
     opens: Boolean = false,
     confirmArmed: Boolean = false,
     detail: String? = null,
     onClick: () -> Unit,
 ) {
-    var nativeFocused by remember { mutableStateOf(false) }
-    val selected = focused ?: nativeFocused
-    val input = if (focused == null) {
-        Modifier.onFocusChanged { nativeFocused = it.isFocused }
-            .onPad { press ->
-                if (press.action != GamepadAction.A) return@onPad false
-                onClick()
-                true
-            }
-            .focusable()
-    } else Modifier
     val lit = on == true
     val shape = Corners.Plate
     // The selection is drawn only while a pad drives (docs/SPEC.md 6e).
-    val ring = selected && PadModality.showsFocus
+    val ring = focused && PadModality.showsFocus
     val background = when {
         confirmArmed -> MenuTokens.NoticeDanger.copy(alpha = 0.22f)
         lit -> MenuTokens.Accent.copy(alpha = 0.24f)
@@ -101,7 +111,7 @@ fun GamingQuickTile(
         else -> MenuTokens.Value
     }
     Column(
-        modifier = modifier.then(input)
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 104.dp)
             .clip(shape)
@@ -125,18 +135,18 @@ fun GamingQuickTile(
             color = if (confirmArmed) MenuTokens.NoticeDanger else MenuTokens.OnSurface,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            maxLines = if (selected) 1 else 2,
+            maxLines = if (focused) 1 else 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.focusMarquee(selected),
+            modifier = Modifier.focusMarquee(focused),
         )
         if (detail != null) {
             Text(
                 detail,
                 color = MenuTokens.OnSurfaceMuted,
                 style = MaterialTheme.typography.labelMedium,
-                maxLines = if (selected) 1 else 3,
+                maxLines = if (focused) 1 else 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.focusMarquee(selected),
+                modifier = Modifier.focusMarquee(focused),
             )
         }
     }

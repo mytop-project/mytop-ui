@@ -57,7 +57,6 @@ data class QuickPanel(val sliders: List<SliderItem>, val tiles: List<QuickTile>)
 }
 
 /** D-pad directions, named so the movement rules can be tested. */
-enum class QuickMove { UP, DOWN, LEFT, RIGHT }
 
 /** A Now playing tile's press, carried to the media session (QuickTiles.withNowPlaying). */
 enum class MediaPress { PLAY_PAUSE, NEXT, PREVIOUS }
@@ -327,33 +326,6 @@ object QuickTiles {
      * still moves one notch at a time.
      */
     fun sliderStep(item: SliderItem): Int = ((item.max - item.min) / 20).coerceAtLeast(1)
-
-    /**
-     * Focus across the whole tab as one index: the sliders first (one
-     * per row), then the tiles in grid order. Left/Right inside the
-     * slider strip is an ADJUST, not a move, so it returns the same
-     * index and the caller adjusts instead.
-     */
-    fun move(index: Int, sliderCount: Int, tileCount: Int, columns: Int, direction: QuickMove): Int {
-        val total = sliderCount + tileCount
-        if (total == 0) return 0
-        val current = index.coerceIn(0, total - 1)
-        val inSliders = current < sliderCount
-        return when (direction) {
-            QuickMove.UP -> when {
-                inSliders -> (current - 1).coerceAtLeast(0)
-                current - sliderCount < columns -> if (sliderCount > 0) sliderCount - 1 else current
-                else -> current - columns
-            }
-            QuickMove.DOWN -> when {
-                inSliders && current < sliderCount - 1 -> current + 1
-                inSliders -> if (tileCount > 0) sliderCount else current
-                else -> (current + columns).coerceAtMost(total - 1)
-            }
-            QuickMove.LEFT -> if (inSliders) current else (current - 1).coerceAtLeast(sliderCount)
-            QuickMove.RIGHT -> if (inSliders) current else (current + 1).coerceAtMost(total - 1)
-        }
-    }
 
     /**
      * What a tile press does, as a value the view switches on -- so the
