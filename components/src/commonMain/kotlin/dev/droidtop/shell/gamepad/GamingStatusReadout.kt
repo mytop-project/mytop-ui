@@ -31,6 +31,7 @@ data class GamingStatus(
     val wifiLevel: Int?,
     val batteryPercent: Int?,
     val charging: Boolean,
+    val networkValidationKnown: Boolean = true,
 )
 
 /** Draws the same device status from whichever host supplies it. */
@@ -87,10 +88,10 @@ private fun statusDescription(clock: String, status: GamingStatus?, showNetworkS
     if (clock.isNotEmpty()) parts += clock
     if (status != null) {
         if (showNetworkStatus) parts += when (status.network) {
-            GamingNetwork.WIFI -> if (status.validated) "Wi-Fi connected" else "Wi-Fi without internet"
+            GamingNetwork.WIFI -> if (status.validated || !status.networkValidationKnown) "Wi-Fi connected" else "Wi-Fi without internet"
             GamingNetwork.ETHERNET -> "Wired network connected"
             GamingNetwork.CELLULAR -> "Mobile data connected"
-            GamingNetwork.NONE -> "No network"
+            GamingNetwork.NONE -> if (status.networkValidationKnown) "No network" else "No default network route"
         }
         status.batteryPercent?.let { parts += "Battery $it percent" + if (status.charging) ", charging" else "" }
     }
@@ -114,7 +115,7 @@ fun GamingNetworkGlyph(status: GamingStatus, normal: Color = MenuTokens.OnSurfac
         level == null -> 3
         else -> ((level * 3 + 3) / 4).coerceIn(1, 3)
     }
-    val tint = if (kind == GamingNetwork.NONE || !status.validated) attention else normal
+    val tint = if (kind == GamingNetwork.NONE || (status.networkValidationKnown && !status.validated)) attention else normal
     Canvas(Modifier.size(width = height * 18f / 14f, height = height)) {
         val dim = normal.copy(alpha = 0.3f)
         if (kind == GamingNetwork.WIFI || kind == GamingNetwork.NONE) {
