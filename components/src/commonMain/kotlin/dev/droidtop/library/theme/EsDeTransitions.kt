@@ -83,6 +83,15 @@ fun esDeTransitionAnimations(
     return baseline
 }
 
+/** Resolve a profile from the capabilities declared by the active theme. */
+fun EsDeThemeCapabilities?.resolveTransitions(
+    setting: String? = null,
+): Map<EsDeViewTransition, EsDeTransitionAnimation> = esDeTransitionAnimations(
+    profiles = this?.transitions.orEmpty(),
+    setting = setting,
+    suppressedProfiles = this?.suppressedTransitionProfiles.orEmpty(),
+)
+
 /** Parses one `<...>instant|slide|fade</...>` value; anything else is INSTANT, as ES-DE's own unmatched case is. */
 fun esDeTransitionAnimation(value: String?): EsDeTransitionAnimation = when (value?.trim()) {
     "slide" -> EsDeTransitionAnimation.SLIDE
