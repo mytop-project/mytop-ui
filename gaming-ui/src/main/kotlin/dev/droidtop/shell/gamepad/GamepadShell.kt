@@ -1039,10 +1039,7 @@ internal fun GamepadShellBody(
     // declares no <helpsystem>, a stale claim from a screen that has left
     // -- leaves the row to the shell.
     val helpRowClaim = helpRowClaimant?.takeIf { it.first == currentScreenKey }?.second ?: HelpRowClaim.NONE
-    // ES-DE's own default help place until the themed screen on top says
-    // otherwise -- never a strip of droidtop's own below the canvas.
     val helpRowSlot = helpRowSlotReport?.takeIf { it.first == currentScreenKey }?.second
-        ?: EsDeHelpRowSlot.esDeDefault(vertical = shellWindow.heightDp > shellWindow.widthDp)
     // ONE answer to "who draws the help row", read by every side of it:
     // the shell's own button bar is drawn exactly when this says SHELL,
     // a screen's own bar exactly when it says SCREEN, and the themed

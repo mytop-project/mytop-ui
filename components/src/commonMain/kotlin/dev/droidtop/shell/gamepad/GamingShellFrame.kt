@@ -29,7 +29,7 @@ fun ColumnScope.GamingShellFrame(
     focusAnchor: FocusRequester,
     helpOwner: HelpRowOwner,
     helpClaim: HelpRowClaim,
-    helpSlot: EsDeHelpRowSlot,
+    helpSlot: EsDeHelpRowSlot?,
     helpRow: @Composable (Color) -> Unit,
     status: @Composable (Modifier) -> Unit,
     animateScreenChanges: Boolean = true,
@@ -38,6 +38,7 @@ fun ColumnScope.GamingShellFrame(
     shoulderStrips: ShoulderStripRegistry? = LocalShoulderStrips.current,
     screen: @Composable (String) -> Unit,
 ) {
+    val portrait = LocalShellWindow.current.portrait
     Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
         // Keep shell-level pad actions available before any page has focus.
         Spacer(Modifier.size(0.dp).focusRequester(focusAnchor).focusable())
@@ -62,13 +63,14 @@ fun ColumnScope.GamingShellFrame(
         status(Modifier.align(Alignment.TopEnd))
         if (helpOwner == HelpRowOwner.THEME) themedHelpRow?.invoke()
         if (helpOwner == HelpRowOwner.SHELL && helpClaim == HelpRowClaim.THEME) {
+            val slot = helpSlot ?: EsDeHelpRowSlot.esDeDefault(vertical = portrait)
             // Position the row relative to the anchor specified by the ES-DE theme.
             Box(
                 modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints.copy(minHeight = 0))
                     val height = constraints.maxHeight
                     layout(constraints.maxWidth, height) {
-                        val y = helpSlot.posY * height - helpSlot.originY * placeable.height
+                        val y = slot.posY * height - slot.originY * placeable.height
                         placeable.place(0, y.toInt().coerceIn(0, (height - placeable.height).coerceAtLeast(0)))
                     }
                 },
