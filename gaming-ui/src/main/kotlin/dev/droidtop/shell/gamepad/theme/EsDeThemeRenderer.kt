@@ -80,8 +80,6 @@ import com.github.penfeizhou.animation.gif.GifDrawable
 import com.github.penfeizhou.animation.loader.FileLoader
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.theme.EsDeImageTypes
-import dev.droidtop.library.theme.EsDeStationaryMode
-import dev.droidtop.library.theme.EsDeTransitionBehaviour
 import dev.droidtop.library.theme.EsDeLetterCase
 import dev.droidtop.library.theme.EsDeAnimationDirection
 import dev.droidtop.library.theme.esDeAnimationFrame
@@ -340,28 +338,9 @@ fun EsDeThemedView(
             layers.windowElements(backgroundDimmed)
         } else layers.elements(layer)
         visibleElements.forEach { element ->
-            // ES-DE's two transition-time behaviours, both decided per
-            // rendered child (GamelistView.cpp:526-562, SystemView.cpp:
-            // 1673-1740) and both no-ops whenever no transition is
-            // running.
-            val stationary = transition != null && transition.running &&
-                EsDeTransitionBehaviour.isStationary(
-                    EsDeStationaryMode.parse(element.strOrNull("stationary")),
-                    transition.kind,
-                    transition.animation,
-                )
-            // A stationary element is drawn ONCE, by the view being moved
-            // TO -- ES-DE skips the other one outright
-            // (GamelistView.cpp:550-551, the `getSystem() != mRoot->
-            // getSystem()` continue).
-            val skippedAsOutgoingCopy = stationary && transition!!.outgoing
-            val hiddenForThisTransition = transition != null && transition.running &&
-                !EsDeTransitionBehaviour.rendersDuringTransition(
-                    element.valueOrNull<EsDeThemeValue.Bool>("renderDuringTransitions")?.value ?: true,
-                    transition.kind,
-                    transition.animation,
-                )
-            if (skippedAsOutgoingCopy || hiddenForThisTransition) return@forEach
+            val motion = element.motionIn(transition)
+            if (motion == EsDeLayerMotion.HIDDEN) return@forEach
+            val stationary = motion == EsDeLayerMotion.STATIONARY
             val fadingAbovePrimary = element !== primaryElement &&
                 zIndexOf(element) > primaryZIndex && fadeAbovePrimary
             val fadingBelowPrimary = element !== primaryElement &&

@@ -29,6 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import dev.droidtop.library.theme.EsDeStationaryMode
+import dev.droidtop.library.theme.EsDeThemeElement
+import dev.droidtop.library.theme.EsDeTransitionBehaviour
+import dev.droidtop.library.theme.boolOrNull
+import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.library.theme.EsDeTransitionAnimation
 import dev.droidtop.library.theme.EsDeViewTransition
 
@@ -122,6 +127,23 @@ data class EsDeTransitionContext(
     val outgoing: Boolean,
     val displacement: Float,
 )
+
+enum class EsDeLayerMotion { MOVING, STATIONARY, HIDDEN }
+
+/** Resolve how one themed layer participates in the current transition. */
+fun EsDeThemeElement.motionIn(transition: EsDeTransitionContext?): EsDeLayerMotion {
+    if (transition?.running != true) return EsDeLayerMotion.MOVING
+    val (kind, animation) = transition
+    if (!EsDeTransitionBehaviour.rendersDuringTransition(
+            boolOrNull("renderDuringTransitions") ?: true, kind, animation,
+        )
+    ) return EsDeLayerMotion.HIDDEN
+    val stationary = EsDeTransitionBehaviour.isStationary(
+        EsDeStationaryMode.parse(strOrNull("stationary")), kind, animation,
+    )
+    if (!stationary) return EsDeLayerMotion.MOVING
+    return if (transition.outgoing) EsDeLayerMotion.HIDDEN else EsDeLayerMotion.STATIONARY
+}
 
 /**
  * The transition context for the content currently being composed inside
