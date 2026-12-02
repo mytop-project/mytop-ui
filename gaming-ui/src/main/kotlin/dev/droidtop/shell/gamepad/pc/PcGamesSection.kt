@@ -1315,6 +1315,7 @@ internal fun PcGamesSection(
                         GamingLibraryEmptyState(
                             message = stringResource(R.string.no_games_match_view),
                             actionLabel = clearFiltersLabel,
+                            actionSelected = onClearEmptyView,
                             onAction = if (canClearEmptyView) ::clearViewFilters else null,
                         )
                     } else {

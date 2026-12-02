@@ -60,12 +60,21 @@ fun GamingLibraryEmptyState(
     onAction: (() -> Unit)? = null,
     actionModifier: Modifier = Modifier,
     actionEnabled: Boolean = true,
+    actionSelected: Boolean? = null,
     extra: @Composable () -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Md)) {
             Text(message, color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
-            if (onAction != null) ShellChip(actionLabel, modifier = actionModifier, enabled = actionEnabled, onClick = onAction)
+            if (onAction != null) {
+                ShellChip(
+                    actionLabel,
+                    modifier = actionModifier,
+                    enabled = actionEnabled,
+                    selected = actionSelected,
+                    onClick = onAction,
+                )
+            }
             extra()
         }
     }
