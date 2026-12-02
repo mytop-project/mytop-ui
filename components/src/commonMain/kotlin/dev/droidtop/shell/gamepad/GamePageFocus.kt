@@ -61,6 +61,7 @@ fun rememberGamingPageFocus(
     positions: GamingPagePositions,
     pageReady: Boolean,
     primaryAvailable: Boolean,
+    runWithAvailable: Boolean,
     preferPrimary: Boolean,
     restoreAllowed: Boolean,
 ): GamingPageFocus {
@@ -75,7 +76,7 @@ fun rememberGamingPageFocus(
             }
         }
     }
-    LaunchedEffect(focus, pending, pageReady, primaryAvailable, restoreAllowed) {
+    LaunchedEffect(focus, pending, pageReady, primaryAvailable, runWithAvailable, restoreAllowed) {
         if (pending == null || !restoreAllowed) return@LaunchedEffect
         withFrameNanos {}
         if (!pageReady) {
@@ -84,7 +85,7 @@ fun rememberGamingPageFocus(
         } else {
             val (requester, coordinates) = when {
                 pending == PageButton.PRIMARY && primaryAvailable -> focus.primary to focus.primaryCoordinates
-                pending == PageButton.RUN_WITH -> focus.runWith to focus.runWithCoordinates
+                pending == PageButton.RUN_WITH && runWithAvailable -> focus.runWith to focus.runWithCoordinates
                 else -> focus.options to focus.optionsCoordinates
             }
             val bounds = coordinates?.takeIf { it.isAttached }?.boundsInWindow()
