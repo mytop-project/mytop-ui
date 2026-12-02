@@ -9,6 +9,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import dev.droidtop.library.theme.EsDeSystemSlide
+import dev.droidtop.library.theme.EsDeThemeElement
+import dev.droidtop.library.theme.EsDeTransitionAnimation
+import dev.droidtop.library.theme.strOrNull
 
 /** Start the backdrop camera on the same system as the restored primary focus. */
 @Composable
@@ -19,6 +22,13 @@ fun rememberEsDeSystemCamera(initialIndex: Int): MutableFloatState =
 fun MutableFloatState.onEsDeSystemFocused(primaryType: String?, index: Int) {
     if (primaryType != "carousel") floatValue = index.toFloat()
 }
+
+fun slidesBetweenEsDeSystems(animation: EsDeTransitionAnimation, systemCount: Int): Boolean =
+    animation == EsDeTransitionAnimation.SLIDE && systemCount > 1
+
+/** The same primary orientation drives both the carousel and its traveling backdrops. */
+fun esDeSystemSlideHorizontal(primary: EsDeThemeElement?): Boolean =
+    EsDeSystemSlide.slidesHorizontally(primary?.type, primary.strOrNull("type"))
 
 /**
  * One half of the system view's element layer -- the elements below the

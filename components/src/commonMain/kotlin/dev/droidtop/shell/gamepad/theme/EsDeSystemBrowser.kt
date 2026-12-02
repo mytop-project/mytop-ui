@@ -21,7 +21,6 @@ import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeTransitionAnimation
 import dev.droidtop.library.theme.EsDeViewTransition
 import dev.droidtop.library.theme.boolOrNull
-import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 
 /** The system browser's layer order. Window-owned elements are always drawn last. */
@@ -59,9 +58,9 @@ fun <Layer> EsDeSystemBrowser(
     val fade = rememberEsDeSystemFade(selected, animation)
     val camera = rememberEsDeSystemCamera(selected)
     val cameraMoving by remember(camera) { derivedStateOf { EsDeSystemSlide.animating(camera.floatValue) } }
-    val slide = animation == EsDeTransitionAnimation.SLIDE
+    val slide = slidesBetweenEsDeSystems(animation, items.size)
     val splitStationary = slide && cameraMoving
-    val horizontal = EsDeSystemSlide.slidesHorizontally(primary.type, primary.strOrNull("type"))
+    val horizontal = esDeSystemSlideHorizontal(primary)
     val fadeAbovePrimary = primary.boolOrNull("fadeAbovePrimary") == true
     val slideContext = EsDeTransitionContext(
         EsDeViewTransition.SYSTEM_TO_SYSTEM, animation,

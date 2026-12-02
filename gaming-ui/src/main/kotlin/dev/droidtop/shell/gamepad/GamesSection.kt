@@ -143,10 +143,11 @@ import dev.droidtop.shell.gamepad.theme.EsDeThemedView
 import dev.droidtop.shell.gamepad.theme.EsDeSystemElementLayer
 import dev.droidtop.shell.gamepad.theme.EsDeSystemSlot
 import dev.droidtop.shell.gamepad.theme.EsDeSystemViewPasses
+import dev.droidtop.shell.gamepad.theme.esDeSystemSlideHorizontal
+import dev.droidtop.shell.gamepad.theme.slidesBetweenEsDeSystems
 import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemCamera
 import dev.droidtop.shell.gamepad.theme.onEsDeSystemFocused
 import dev.droidtop.shell.gamepad.theme.EsDeViewLayer
-import dev.droidtop.library.theme.EsDeSystemSlide
 import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.library.theme.EsDeViewTransition
 import dev.droidtop.shell.gamepad.theme.EsDeAnimatedViews
@@ -857,12 +858,9 @@ internal fun GamesSection(
                             // the view drawn in separate passes, which is the
                             // one shape this branch has that the others do
                             // not.
-                            val slidingSystems = systemToSystem == EsDeTransitionAnimation.SLIDE &&
-                                orderedGroups.size > 1
+                            val slidingSystems = slidesBetweenEsDeSystems(systemToSystem, orderedGroups.size)
                             val camOffset = rememberEsDeSystemCamera(restoredSystemIndex)
-                            val slideHorizontal = remember(listElement) {
-                                EsDeSystemSlide.slidesHorizontally(listElement?.type, listElement.strOrNull("type"))
-                            }
+                            val slideHorizontal = esDeSystemSlideHorizontal(listElement)
                             val systemSlot: @Composable (Int) -> EsDeSystemSlot? = { index ->
                                 val slotGroup = orderedGroups.getOrNull(index)
                                 rememberEsDeSystemSlot(
