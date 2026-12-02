@@ -55,3 +55,14 @@ fun GamingGameNotes(
         }
     }
 }
+
+/** A store or source link and the action available for it. */
+fun gamingSourceLinkFact(
+    title: String,
+    value: String? = null,
+    subtitle: String? = null,
+    tip: String? = null,
+    onActivate: (() -> Unit)? = null,
+) = GamingPageFact<Nothing>(
+    title, value, subtitle, onActivate, tip = tip, tab = PageTab.THREAD, plainRow = true,
+)

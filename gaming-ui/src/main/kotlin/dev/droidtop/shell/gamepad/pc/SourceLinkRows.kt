@@ -67,13 +67,12 @@ internal fun sourceRows(
         ),
         link?.answer?.url?.let { url ->
             linkHost(url)?.let { host ->
-                PageFact(
+                gamingSourceLinkFact(
                     VIEW_THREAD_ROW,
                     value = host,
                     subtitle = source.label.takeIf { sources.size > 1 },
                     onActivate = { onOpen(source, url) },
                     tip = url,
-                    tab = PageTab.THREAD,
                 )
             }
         },
