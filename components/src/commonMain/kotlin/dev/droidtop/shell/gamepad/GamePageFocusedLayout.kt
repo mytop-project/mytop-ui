@@ -113,15 +113,17 @@ fun LazyListScope.gamingFocusedDetailFacts(
     tab: PageTab,
     facts: List<GamingPageFact<*>>,
     showFullDescription: Boolean = false,
+    rowModifier: (Int) -> Modifier = { Modifier },
 ) {
     if (facts.isEmpty()) {
         item(key = "empty:${tab.name}") { GamingEmptyPageTab(tab) }
     } else {
-        itemsIndexed(facts, key = { index, fact -> "${tab.name}:$index:${fact.title}" }) { _, fact ->
+        itemsIndexed(facts, key = { index, fact -> "${tab.name}:$index:${fact.title}" }) { index, fact ->
             GamingDetailFactRow(
                 fact,
                 onSelect = fact.onActivate,
                 showFullDescription = showFullDescription,
+                modifier = rowModifier(index),
                 useComposeFocus = true,
             )
         }

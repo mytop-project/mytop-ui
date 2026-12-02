@@ -120,6 +120,7 @@ fun GamingDetailFactRow(
     onSelect: (() -> Unit)? = null,
     showFullDescription: Boolean = false,
     useComposeFocus: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val window = LocalShellWindow.current
     var focused by remember { mutableStateOf(false) }
@@ -130,7 +131,7 @@ fun GamingDetailFactRow(
         else -> Modifier.padRow(onClick = onSelect)
     }
     Row(
-        modifier = Modifier.gamingMenuRowFrame(highlighted, ownScrollKeeping = onSelect != null && !useComposeFocus)
+        modifier = modifier.gamingMenuRowFrame(highlighted, ownScrollKeeping = onSelect != null && !useComposeFocus)
             .then(interaction)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(Space.Md),
