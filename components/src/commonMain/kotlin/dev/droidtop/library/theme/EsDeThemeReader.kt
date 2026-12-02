@@ -395,8 +395,10 @@ class EsDeThemeReader(
         // honoured when the theme declares that ratio, otherwise the
         // theme's front() default, which is always "automatic".
         aspectRatioOverride: String? = null,
+        onCapabilities: ((EsDeThemeCapabilities) -> Unit)? = null,
     ): EsDeTheme {
         val capabilities = parseCapabilities((themeRootDir ?: themeFile.parent).resolve("capabilities.xml"))
+        onCapabilities?.invoke(capabilities)
         val resolvedAspectRatio = EsDeAspectRatio.select(
             capabilities = capabilities.aspectRatios,
             setting = aspectRatioOverride,
