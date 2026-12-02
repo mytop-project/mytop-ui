@@ -3113,31 +3113,6 @@ private fun strftimeToJavaPattern(format: String): String {
  */
 
 
-/**
- * Where the one help row goes on this view: every declared
- * `<helpsystem>` merged in document order (a theme commonly declares
- * several, scope-gated), `posDimmed` winning while a menu is open, and
- * ES-DE's own component default (HelpComponent.cpp:23-27) when the theme
- * styles none. One answer for the renderer's own bar and for the shell's
- * bar drawn over a themed view (GamepadShell's help-row slot report).
- */
-internal fun EsDeThemeView.helpRowSlot(vertical: Boolean, dimmed: Boolean = false): dev.droidtop.shell.gamepad.EsDeHelpRowSlot {
-    val merged = EsDeThemeElement(
-        type = "helpsystem",
-        key = "helpsystem_slot",
-        properties = elements.values
-            .filter { it.type == "helpsystem" }
-            .fold(emptyMap()) { acc, element -> acc + element.properties },
-    )
-    val pos = (if (dimmed) merged.pairOrNull("posDimmed") else null) ?: merged.pairOrNull("pos")
-    val origin = merged.pairOrNull("origin")
-    val default = dev.droidtop.shell.gamepad.EsDeHelpRowSlot.esDeDefault(vertical)
-    return dev.droidtop.shell.gamepad.EsDeHelpRowSlot(
-        posY = pos?.y ?: default.posY,
-        originY = origin?.y ?: default.originY,
-    )
-}
-
 // `fontPath` (every text-bearing element type declares it: see
 // EsDeTheme.kt's own schema) is loaded and applied here, so a themed
 // screen draws in the font file the theme bundles (decaffe alone ships 8
@@ -3566,5 +3541,3 @@ private fun esDeResampledTile(
 }
 
 private const val ES_DE_MAX_TILE_PX = 4096
-
-/** The theme `playtime` text: real time when known, "Played" when launches are recorded without a duration. */
