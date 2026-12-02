@@ -98,6 +98,13 @@ data class EsDeThemeElement(
 fun EsDeThemeView.primaryListElement(): EsDeThemeElement? =
     elements.values.firstOrNull { it.type in ES_DE_PRIMARY_LIST_TYPES }
 
+/** Candidate artwork for one system, from its already-resolved theme. */
+fun EsDeTheme.systemLogoPaths(): List<String> =
+    views["system"]?.primaryListElement()?.let { primary ->
+        listOfNotNull(primary.pathOrNull("staticImage"), primary.pathOrNull("path"), primary.pathOrNull("defaultImage"))
+            .distinct()
+    }.orEmpty()
+
 /*
  * Typed property accessors over a NULLABLE element.
  *
