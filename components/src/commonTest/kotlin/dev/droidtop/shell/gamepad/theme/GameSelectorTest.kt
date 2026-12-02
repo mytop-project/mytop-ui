@@ -1,10 +1,8 @@
 package dev.droidtop.shell.gamepad.theme
 
-import dev.droidtop.library.LibraryEntry
-import dev.droidtop.library.LibraryEntryKind
 import kotlin.random.Random
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /**
  * Checks for the real `<gameselector>` `selection` port. Expected values
@@ -16,24 +14,30 @@ import org.junit.Test
  */
 class GameSelectorTest {
 
-    private fun entry(id: String, lastPlayed: Long?, playCount: Int) = LibraryEntry(
-        id = id,
-        title = id,
-        kind = LibraryEntryKind.CONSOLE_ROM,
-        lastPlayedEpochMs = lastPlayed,
-        playCount = playCount,
+    private data class PreviewGame(val id: String, val lastPlayed: Long?, val playCount: Long)
+
+    private fun select(
+        entries: List<PreviewGame>,
+        gameCount: Int,
+        allowDuplicates: Boolean,
+        selection: EsDeGameSelection = EsDeGameSelection.RANDOM,
+        random: Random = Random.Default,
+    ) = GameSelector.select(
+        entries, gameCount, allowDuplicates, selection, random,
+        lastPlayed = PreviewGame::lastPlayed,
+        playCount = PreviewGame::playCount,
     )
 
     private val games = listOf(
-        entry("never", lastPlayed = null, playCount = 0),
-        entry("old", lastPlayed = 100L, playCount = 3),
-        entry("recent", lastPlayed = 900L, playCount = 1),
-        entry("middle", lastPlayed = 500L, playCount = 7),
+        PreviewGame("never", lastPlayed = null, playCount = 0),
+        PreviewGame("old", lastPlayed = 100L, playCount = 3),
+        PreviewGame("recent", lastPlayed = 900L, playCount = 1),
+        PreviewGame("middle", lastPlayed = 500L, playCount = 7),
     )
 
     /** GameSelectorComponent.h:144-165 -- three real values, everything else is random. */
     @Test
-    fun `selection parsing covers exactly the three real values`() {
+    fun selectionParsingCoversExactlyTheThreeRealValues() {
         assertEquals(EsDeGameSelection.RANDOM, EsDeGameSelection.parse("random"))
         assertEquals(EsDeGameSelection.LAST_PLAYED, EsDeGameSelection.parse("lastplayed"))
         assertEquals(EsDeGameSelection.MOST_PLAYED, EsDeGameSelection.parse("mostplayed"))
@@ -48,22 +52,22 @@ class GameSelectorTest {
      * entirely rather than sorted to the bottom.
      */
     @Test
-    fun `lastplayed orders by recency and drops never-played games`() {
-        val selected = GameSelector.select(games, gameCount = 4, allowDuplicates = false, selection = EsDeGameSelection.LAST_PLAYED)
+    fun lastplayedOrdersByRecencyAndDropsNeverPlayedGames() {
+        val selected = select(games, gameCount = 4, allowDuplicates = false, selection = EsDeGameSelection.LAST_PLAYED)
         assertEquals(listOf("recent", "middle", "old"), selected.map { it.id })
     }
 
     /** GameSelectorComponent.h:114-128 -- descending by play count, zero-count games skipped. */
     @Test
-    fun `mostplayed orders by play count and drops unplayed games`() {
-        val selected = GameSelector.select(games, gameCount = 4, allowDuplicates = false, selection = EsDeGameSelection.MOST_PLAYED)
+    fun mostplayedOrdersByPlayCountAndDropsUnplayedGames() {
+        val selected = select(games, gameCount = 4, allowDuplicates = false, selection = EsDeGameSelection.MOST_PLAYED)
         assertEquals(listOf("middle", "old", "recent"), selected.map { it.id })
     }
 
     /** GameSelectorComponent.h:110-111 -- the list is cut at gameCount. */
     @Test
-    fun `ordered selections respect gameCount`() {
-        val selected = GameSelector.select(games, gameCount = 2, allowDuplicates = false, selection = EsDeGameSelection.MOST_PLAYED)
+    fun orderedSelectionsRespectGamecount() {
+        val selected = select(games, gameCount = 2, allowDuplicates = false, selection = EsDeGameSelection.MOST_PLAYED)
         assertEquals(listOf("middle", "old"), selected.map { it.id })
     }
 
@@ -74,25 +78,25 @@ class GameSelectorTest {
      * used to pad here.
      */
     @Test
-    fun `random without duplicates never repeats and never pads`() {
-        val selected = GameSelector.select(games, gameCount = 10, allowDuplicates = false, random = Random(1))
+    fun randomWithoutDuplicatesNeverRepeatsAndNeverPads() {
+        val selected = select(games, gameCount = 10, allowDuplicates = false, random = Random(1))
         assertEquals(4, selected.size)
         assertEquals(4, selected.map { it.id }.toSet().size)
     }
 
     /** GameSelectorComponent.h:88-90 -- allowDuplicates lets the same game fill several slots. */
     @Test
-    fun `random with duplicates fills every requested slot`() {
-        val selected = GameSelector.select(games, gameCount = 10, allowDuplicates = true, random = Random(1))
+    fun randomWithDuplicatesFillsEveryRequestedSlot() {
+        val selected = select(games, gameCount = 10, allowDuplicates = true, random = Random(1))
         assertEquals(10, selected.size)
     }
 
     /** An empty system yields nothing at all, in every mode. */
     @Test
-    fun `an empty library selects nothing`() {
+    fun anEmptyLibrarySelectsNothing() {
         for (mode in EsDeGameSelection.entries) {
-            assertEquals(emptyList<LibraryEntry>(), GameSelector.select(emptyList(), 5, false, mode))
+            assertEquals(emptyList<PreviewGame>(), select(emptyList(), 5, false, mode))
         }
-        assertEquals(emptyList<LibraryEntry>(), GameSelector.select(games, 0, false))
+        assertEquals(emptyList<PreviewGame>(), select(games, 0, false))
     }
 }

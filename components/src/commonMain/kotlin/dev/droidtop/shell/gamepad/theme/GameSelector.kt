@@ -1,6 +1,9 @@
 package dev.droidtop.shell.gamepad.theme
 
-import dev.droidtop.library.LibraryEntry
+import dev.droidtop.library.theme.EsDeThemeView
+import dev.droidtop.library.theme.boolOrNull
+import dev.droidtop.library.theme.strOrNull
+import dev.droidtop.library.theme.uintOrNull
 import kotlin.random.Random
 
 /**
@@ -29,6 +32,21 @@ enum class EsDeGameSelection {
     }
 }
 
+data class EsDeGameSelectorSpec(
+    val selection: EsDeGameSelection = EsDeGameSelection.RANDOM,
+    val gameCount: Int = 1,
+    val allowDuplicates: Boolean = false,
+)
+
+fun EsDeThemeView.gameSelectorSpec(): EsDeGameSelectorSpec? {
+    val selector = elements.values.firstOrNull { it.type == "gameselector" } ?: return null
+    return EsDeGameSelectorSpec(
+        selection = EsDeGameSelection.parse(selector.strOrNull("selection")),
+        gameCount = (selector.uintOrNull("gameCount") ?: 1L).coerceIn(1, 30).toInt(),
+        allowDuplicates = selector.boolOrNull("allowDuplicates") ?: false,
+    )
+}
+
 /**
  * Real implementation of ES-DE's `<gameselector>` element: picks
  * [gameCount] games from [entries] for other elements' own
@@ -47,7 +65,7 @@ enum class EsDeGameSelection {
  *    system's mosaic showed the same game several times.
  *  * `lastplayed` -- descending by last-played time, skipping games never
  *    played at all (`lastplayed == "0"`, GameSelectorComponent.h:107-108;
- *    droidtop's equivalent is a null [LibraryEntry.lastPlayedEpochMs]).
+ *    droidtop's equivalent is a null last-played timestamp).
  *  * `mostplayed` -- descending by play count, skipping games with a zero
  *    count (GameSelectorComponent.h:122-123).
  *
@@ -57,8 +75,7 @@ enum class EsDeGameSelection {
  *
  * Kid-mode filtering (GameSelectorComponent.h:105/120) is deliberately not
  * ported: droidtop has no UI-mode setting for it, so there is no real
- * state to read. [LibraryEntry.kidGame] is modeled and would be the input
- * if such a setting is ever added.
+ * state to read.
  *
  * Callers are responsible for only re-invoking this when the focused
  * system actually changes (e.g. `remember(entries)` in Compose) -- calling
@@ -67,24 +84,26 @@ enum class EsDeGameSelection {
  * until you move to a different platform).
  */
 object GameSelector {
-    fun select(
-        entries: List<LibraryEntry>,
+    fun <T> select(
+        entries: List<T>,
         gameCount: Int,
         allowDuplicates: Boolean,
         selection: EsDeGameSelection = EsDeGameSelection.RANDOM,
         random: Random = Random.Default,
-    ): List<LibraryEntry> {
+        lastPlayed: (T) -> Long?,
+        playCount: (T) -> Long,
+    ): List<T> {
         if (entries.isEmpty() || gameCount <= 0) return emptyList()
         return when (selection) {
             // GameSelectorComponent.h:99-113.
             EsDeGameSelection.LAST_PLAYED ->
-                entries.filter { it.lastPlayedEpochMs != null }
-                    .sortedByDescending { it.lastPlayedEpochMs }
+                entries.filter { lastPlayed(it) != null }
+                    .sortedByDescending(lastPlayed)
                     .take(gameCount)
             // GameSelectorComponent.h:114-128.
             EsDeGameSelection.MOST_PLAYED ->
-                entries.filter { it.playCount > 0 }
-                    .sortedByDescending { it.playCount }
+                entries.filter { playCount(it) > 0 }
+                    .sortedByDescending(playCount)
                     .take(gameCount)
             // GameSelectorComponent.h:67-97.
             EsDeGameSelection.RANDOM ->

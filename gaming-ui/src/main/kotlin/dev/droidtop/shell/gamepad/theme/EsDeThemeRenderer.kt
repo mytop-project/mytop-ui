@@ -320,23 +320,17 @@ fun EsDeThemedView(
         // one), not re-randomized every frame -- see GameSelector's own
         // doc comment for why that distinction matters for a real
         // "stable until you change platform" game-preview collage.
-        val gameSelector = view.elements.values.firstOrNull { it.type == "gameselector" }
-        // Real clamp and real defaults, GameSelectorComponent.h:24-25 and
-        // :167-171. `allowDuplicates` defaults to FALSE in ES-DE; droidtop
-        // defaulted it to true, so a theme that never set it got a mosaic
-        // allowed to repeat the same game in several tiles.
-        val gameCount = (gameSelector.uintOrNull("gameCount")?.toInt() ?: 1).coerceIn(1, 30)
-        val allowDuplicates = gameSelector.boolOrNull("allowDuplicates") ?: false
-        // Real `selection` (GameSelectorComponent.h:144-165), see
-        // [EsDeGameSelection].
-        val selection = remember(gameSelector) {
-            EsDeGameSelection.parse(gameSelector.strOrNull("selection"))
-        }
+        val gameSelector = remember(view) { view.gameSelectorSpec() }
         val gameSelection = if (gameSelector == null && focusedGameIndex != null) {
             listOfNotNull(focusedSystemEntries.getOrNull(focusedGameIndex))
         } else {
-            remember(focusedSystemEntries, selection, gameCount, allowDuplicates) {
-                GameSelector.select(focusedSystemEntries, gameCount, allowDuplicates, selection)
+            val spec = gameSelector ?: EsDeGameSelectorSpec()
+            remember(focusedSystemEntries, spec) {
+                GameSelector.select(
+                    focusedSystemEntries, spec.gameCount, spec.allowDuplicates, spec.selection,
+                    lastPlayed = LibraryEntry::lastPlayedEpochMs,
+                    playCount = { it.playCount.toLong() },
+                )
             }
         }
         // SystemView.cpp:1570 and :1695-1725: the primary component's own
