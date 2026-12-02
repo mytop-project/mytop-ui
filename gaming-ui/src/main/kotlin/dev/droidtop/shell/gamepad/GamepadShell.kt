@@ -209,23 +209,21 @@ fun GamepadShell(
 ) {
     // The whole Gaming shell, its overlays and its dialogs draw in the
     // active ES-DE theme (docs/SPEC.md "Gaming theming").
-    GamingTheme {
-        AndroidGamingShellRoot {
-            GamepadShellBody(
-                library = library,
-                onFocusedEntryChanged = onFocusedEntryChanged,
-                onEntriesChanged = onEntriesChanged,
-                onHomeActivityChanged = onHomeActivityChanged,
-                deepLinkToken = deepLinkToken,
-                startSectionName = startSectionName,
-                openQuickMenu = openQuickMenu,
-                triggerRescan = triggerRescan,
-                triggerBrowseThemes = triggerBrowseThemes,
-                homePress = homePress,
-                launcher = launcher,
-                libraryFeed = libraryFeed,
-            )
-        }
+    AndroidGamingMode {
+        GamepadShellBody(
+            library = library,
+            onFocusedEntryChanged = onFocusedEntryChanged,
+            onEntriesChanged = onEntriesChanged,
+            onHomeActivityChanged = onHomeActivityChanged,
+            deepLinkToken = deepLinkToken,
+            startSectionName = startSectionName,
+            openQuickMenu = openQuickMenu,
+            triggerRescan = triggerRescan,
+            triggerBrowseThemes = triggerBrowseThemes,
+            homePress = homePress,
+            launcher = launcher,
+            libraryFeed = libraryFeed,
+        )
     }
 }
 

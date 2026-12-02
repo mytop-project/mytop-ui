@@ -23,11 +23,16 @@ fun PadFocusHolder(modifier: Modifier = Modifier, content: @Composable () -> Uni
 }
 
 @Composable
-fun AndroidGamingShellRoot(content: @Composable () -> Unit) {
-    GamingShellRoot(
-        currentShellWindow(),
-        rememberAndroidFocusRecoverySignal(),
-        hintLabels = GamepadKeyMap::labelFor,
+fun AndroidGamingMode(content: @Composable () -> Unit) {
+    GamingMode(
+        theme = { body -> GamingTheme(content = body) },
+        window = {
+            GamingModeWindow(
+                geometry = currentShellWindow(),
+                focusRecoverySignal = rememberAndroidFocusRecoverySignal(),
+                hintLabels = GamepadKeyMap::labelFor,
+            )
+        },
         content = content,
     )
 }

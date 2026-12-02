@@ -21,3 +21,30 @@ fun GamingShellRoot(
         }
     }
 }
+
+/** Platform window and controller state needed by the shared Gaming Mode root. */
+data class GamingModeWindow(
+    val geometry: ShellWindow,
+    val focusRecoverySignal: Int = 0,
+    val recoveryEnabled: Boolean = true,
+    val hintLabels: ((GamepadAction) -> String)? = null,
+)
+
+/** Hosts Gaming Mode inside the platform's theme and window adapters. */
+@Composable
+fun GamingMode(
+    theme: @Composable (@Composable () -> Unit) -> Unit,
+    window: @Composable () -> GamingModeWindow,
+    content: @Composable () -> Unit,
+) {
+    theme {
+        val state = window()
+        GamingShellRoot(
+            state.geometry,
+            state.focusRecoverySignal,
+            state.recoveryEnabled,
+            state.hintLabels,
+            content,
+        )
+    }
+}
