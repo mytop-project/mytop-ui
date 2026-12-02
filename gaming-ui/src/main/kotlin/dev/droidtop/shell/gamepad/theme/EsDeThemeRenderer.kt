@@ -455,7 +455,14 @@ fun EsDeThemedView(
                 "datetime" -> EsDeThemedDateTime(element, viewWidth, viewHeight, gameSelection)
                 // Bound the same way to LibraryEntry.rating (0.0-1.0, the
                 // convention ES-DE's own MD_RATING uses).
-                "rating" -> EsDeThemedRating(element, viewWidth, viewHeight, gameSelection)
+                "rating" -> {
+                    val index = element.uintOrNull("gameselectorEntry")?.toInt() ?: 0
+                    gameSelection.getOrNull(index)?.rating?.let { rating ->
+                        EsDeThemedRating(element, viewWidth, viewHeight, rating) { path, quality, modifier ->
+                            AsyncImage(path, null, modifier = modifier, filterQuality = quality, contentScale = ContentScale.Fit)
+                        }
+                    }
+                }
                 // Positioned/sized like any other themed element (see
                 // EsDeThemedView's doc comment), using the EsDeCarousel/
                 // EsDeGrid/EsDeTextList composables that read the theme's
@@ -2299,143 +2306,6 @@ private fun AndroidThemedSystemStatus(element: EsDeThemeElement, viewWidth: Dp, 
             modifier = modifier,
         )
         exists
-    }
-}
-
-/**
- * Real `rating` rendering -- [LibraryEntry.rating] (0.0-1.0, the same
- * real convention real ES-DE's own scrapers already normalize to, see
- * that field's own doc comment) drives a real 5-star row. Real ES-DE's
- * own RatingComponent geometry. When the theme declares `filledPath`/`unfilledPath`
- * this now renders real ES-DE's own CONTINUOUS clip geometry (a 0.7
- * rating really is three and a half stars) and honors `overlay` and
- * `interpolation` -- see the geometry citations inline. Falls back to a
- * plain unicode star string when the theme ships no star art, which can
- * only show whole stars; that fallback is an honest simplification, not a
- * full per-theme custom-star-shape renderer.
- */
-@Composable
-private fun EsDeThemedRating(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp, gameSelection: List<LibraryEntry>) {
-    // Real `gameselectorEntry` (GuiComponent.cpp:407-412): `rating` is a
-    // gameselector-driven element like `image` and `video`, and which
-    // entry of the selector it binds to is the theme's choice. droidtop
-    // read entry 0 unconditionally, so a theme pairing several ratings
-    // with a mosaic of games showed the same stars under every tile.
-    val gameselectorEntry = element.valueOrNull<EsDeThemeValue.UInt>("gameselectorEntry")?.value?.toInt() ?: 0
-    val rating = gameSelection.getOrNull(gameselectorEntry)?.rating ?: return
-    val hideIfZero = element.valueOrNull<EsDeThemeValue.Bool>("hideIfZero")?.value ?: false
-    if (hideIfZero && rating <= 0f) return
-    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f)
-    val (width, height) = sizeOf(element, viewWidth, viewHeight)
-    val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)
-    val filledPath = element.valueOrNull<EsDeThemeValue.Path>("filledPath")?.resolved
-    val unfilledPath = element.valueOrNull<EsDeThemeValue.Path>("unfilledPath")?.resolved
-    val filterQuality = esDeFilterQuality(element) ?: FilterQuality.Low
-
-    if (filledPath != null && unfilledPath != null) {
-        // Real RatingComponent geometry (RatingComponent.cpp:79-83 and the
-        // identical block at :160-163): the icons are ONE tiled image row
-        // spanning the element's whole width, and the rating clips the
-        // filled row at round(width * value) -- a CONTINUOUS clip, so a
-        // 0.7 rating renders three and a half stars, never a count
-        // rounded to whole stars.
-        //
-        // Real `overlay` (RatingComponent.cpp:294-295, default true at
-        // :24): with overlay ON the unfilled row is drawn full width and
-        // the filled row painted over it; with overlay OFF the unfilled
-        // row is ALSO clipped, to start exactly where the filled row ends
-        // (RatingComponent.cpp:81-82), so the two abut instead of
-        // overlapping. That matters for semi-transparent icon art, where
-        // overlapping doubles the alpha.
-        val overlay = element.valueOrNull<EsDeThemeValue.Bool>("overlay")?.value ?: true
-        val filledWidth = width * rating.coerceIn(0f, 1f)
-        Box(
-            modifier = Modifier
-                .absoluteOffset(x = offsetX, y = offsetY)
-                .esDeRotation(element)
-                .size(width = width, height = height)
-                .graphicsLayer { alpha = opacity },
-        ) {
-            Box(
-                modifier = Modifier
-                    .absoluteOffset(x = if (overlay) 0.dp else filledWidth)
-                    .size(width = if (overlay) width else width - filledWidth, height = height)
-                    .clipToBounds(),
-            ) {
-                EsDeRatingIconRow(
-                    path = unfilledPath,
-                    rowWidth = width,
-                    height = height,
-                    // The unfilled row is always drawn from the row's own
-                    // left edge; when it is clipped it is the BOX that
-                    // moves, not the icons inside it.
-                    shiftX = if (overlay) 0.dp else -filledWidth,
-                    filterQuality = filterQuality,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(width = filledWidth, height = height)
-                    .clipToBounds(),
-            ) {
-                EsDeRatingIconRow(
-                    path = filledPath,
-                    rowWidth = width,
-                    height = height,
-                    shiftX = 0.dp,
-                    filterQuality = filterQuality,
-                )
-            }
-        }
-    } else {
-        // No theme-supplied star art: the same honest unicode fallback as
-        // before, which can only show whole stars.
-        val filledStars = kotlin.math.round(rating * 5).toInt().coerceIn(0, 5)
-        val color = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) } ?: Color.White
-        Text(
-            text = "★".repeat(filledStars) + "☆".repeat(5 - filledStars),
-            color = color.copy(alpha = color.alpha * opacity),
-            fontSize = with(LocalDensity.current) { height.toSp() },
-            modifier = Modifier
-                .absoluteOffset(x = offsetX, y = offsetY)
-                .esDeRotation(element),
-        )
-    }
-}
-
-/**
- * One full-width row of five identical rating icons -- real ES-DE tiles a
- * single icon texture NUM_RATING_STARS times across the element
- * (RatingComponent.cpp's own mIconFilled/mIconUnfilled are tiled images
- * the width of the whole component), which is what makes the fractional
- * clip above land inside a star rather than between two.
- */
-@Composable
-private fun EsDeRatingIconRow(
-    path: String,
-    rowWidth: Dp,
-    height: Dp,
-    shiftX: Dp,
-    filterQuality: FilterQuality,
-) {
-    Row(
-        modifier = Modifier
-            .absoluteOffset(x = shiftX)
-            // requiredSize, not size: this row is deliberately wider than
-            // the clipping Box it sits inside, and plain size() would be
-            // clamped by that Box's constraints -- which is exactly the
-            // clip the fractional geometry depends on.
-            .requiredSize(width = rowWidth, height = height),
-    ) {
-        repeat(5) {
-            AsyncImage(
-                model = path,
-                contentDescription = null,
-                filterQuality = filterQuality,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.requiredSize(width = rowWidth / 5, height = height),
-            )
-        }
     }
 }
 
