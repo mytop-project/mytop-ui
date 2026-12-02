@@ -23,14 +23,14 @@ class EsDeViewSlide {
     var running by mutableStateOf(false)
         private set
 
-    suspend fun swap(towardsGamelist: Boolean, capture: suspend () -> ImageBitmap?, changeView: () -> Unit) {
-        if (running) return
+    suspend fun swap(towardsGamelist: Boolean, capture: suspend () -> ImageBitmap?, changeView: () -> Unit): Boolean {
+        if (running) return false
         running = true
         try {
             val frame = capture()
             if (frame == null) {
                 changeView()
-                return
+                return false
             }
             progress.snapTo(0f)
             direction = if (towardsGamelist) 1f else -1f
@@ -38,6 +38,7 @@ class EsDeViewSlide {
             changeView()
             withFrameNanos { }
             progress.animateTo(1f, tween(SLIDE_DURATION_MS, easing = EaseOutCubic))
+            return true
         } finally {
             outgoing = null
             running = false
@@ -53,8 +54,8 @@ class EsDeViewSlide {
             val distance = direction * size.height
             val moved = progress.value * distance
             clipRect {
-                translate(top = moved) { drawImage(frame) }
-                translate(top = moved - distance) { drawLayer(captureLayer) }
+                translate(left = 0f, top = moved) { drawImage(frame) }
+                translate(left = 0f, top = moved - distance) { drawLayer(captureLayer) }
             }
         }
     }
