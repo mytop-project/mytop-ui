@@ -20,6 +20,14 @@ class GridPadTargetTest {
     private val count = 20
 
     @Test
+    fun aPartialLastRowStillMovesUpByTheFullWidth() {
+        val last = 9
+        val inferredColumns = gridColumnsAt(index = last, row = 2, column = 1)
+        assertEquals(4, inferredColumns)
+        assertEquals(5, gridPadTarget(last, 10, inferredColumns, FocusDirection.Up))
+    }
+
+    @Test
     fun upFromTheMiddleOfALongListMovesToThePreviousRowSameColumn() {
         // Row 1, column 2 (index 6) -- Up lands on row 0, column 2 (index 2).
         assertEquals(2, gridPadTarget(at = 6, count = count, cols = cols, direction = FocusDirection.Up))

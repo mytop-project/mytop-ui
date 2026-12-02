@@ -2,6 +2,7 @@ package dev.droidtop.shell.gamepad
 
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
@@ -44,6 +45,22 @@ fun gridPadTarget(at: Int, count: Int, cols: Int, direction: FocusDirection): In
     }
 }
 
+/**
+ * The width of an equal-card grid, even when only a partial last row is visible.
+ * Optional trailing full-width rows are excluded by [cardCount].
+ */
+fun LazyGridLayoutInfo.gamingGridColumns(cardCount: Int = totalItemsCount): Int {
+    var columns = 1
+    for (item in visibleItemsInfo) {
+        if (item.index >= cardCount || item.row < 0 || item.column < 0) continue
+        columns = maxOf(columns, gridColumnsAt(item.index, item.row, item.column))
+    }
+    return columns
+}
+
+internal fun gridColumnsAt(index: Int, row: Int, column: Int): Int =
+    if (row > 0) maxOf(column + 1, (index - column) / row) else column + 1
+
 /** The grid direction a pad action moves in, or null when it is not a direction. */
 fun gridDirection(action: GamepadAction): FocusDirection? = when (action) {
     GamepadAction.UP -> FocusDirection.Up
@@ -80,7 +97,7 @@ class GridPad(val state: LazyGridState, private val scope: CoroutineScope) {
     fun requester(index: Int): FocusRequester = requesters.getOrPut(index) { FocusRequester() }
 
     /** Columns as the grid is laid out now; a grid of equal cards fills its rows in order. */
-    private fun columns(): Int = (state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.column } ?: 0) + 1
+    private fun columns(): Int = state.layoutInfo.gamingGridColumns()
 
     /** Whether the focused card is in the grid's first row. */
     val onTopRow: Boolean get() = focused in 0 until columns()

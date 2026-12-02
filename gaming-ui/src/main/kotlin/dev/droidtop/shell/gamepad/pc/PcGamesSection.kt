@@ -67,6 +67,7 @@ import dev.droidtop.shell.gamepad.StatusClusterRoom
 import dev.droidtop.shell.gamepad.ViewStrip
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
+import dev.droidtop.shell.gamepad.gamingGridColumns
 import dev.droidtop.shell.gamepad.gridPadTarget
 import dev.droidtop.shell.gamepad.focusRing
 import dev.droidtop.shell.gamepad.input.GamepadAction
@@ -968,7 +969,7 @@ internal fun PcGamesSection(
     val stripState = rememberLazyListState()
     val rowStates = remember { mutableMapOf<String, LazyListState>() }
     fun rowState(id: String) = rowStates.getOrPut(id) { LazyListState() }
-    fun gridColumns(): Int = (gridState.layoutInfo.visibleItemsInfo.maxOfOrNull { it.column } ?: 0) + 1
+    fun gridColumns(): Int = gridState.layoutInfo.gamingGridColumns(grid.size)
     // On the shelves the ones above and below too, and in the grid the rows above and below (mytop-project/tracker#782).
     PreloadBackdrops(
         remember(currentList, shelves, state.onShelves, state.shelfIndex, state.itemIndex) {
