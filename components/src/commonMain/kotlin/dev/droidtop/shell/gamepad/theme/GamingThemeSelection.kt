@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -18,6 +19,23 @@ import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.pressableRow
 import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.Space
+
+/** Keeps repeated requests for the same theme from running concurrently. */
+class GamingThemeOperations<Key> {
+    private val active = mutableStateMapOf<Key, Unit>()
+
+    fun isRunning(key: Key): Boolean = key in active
+
+    suspend fun run(key: Key, action: suspend () -> Unit) {
+        if (isRunning(key)) return
+        active[key] = Unit
+        try {
+            action()
+        } finally {
+            active.remove(key)
+        }
+    }
+}
 
 /** The theme selection controls. The host provides access to its theme files. */
 @Composable

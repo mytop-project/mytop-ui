@@ -84,6 +84,7 @@ import kotlinx.coroutines.withContext
 fun ThemeBrowserScreen(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val downloads = remember { GamingThemeOperations<String>() }
     var entries by remember { mutableStateOf<List<ThemeDownloader.ThemeDownloadEntry>>(emptyList()) }
     var installedDirNames by remember { mutableStateOf<Set<String>>(emptySet()) }
     var statusByDirName by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -274,32 +275,34 @@ fun ThemeBrowserScreen(onDismiss: () -> Unit) {
                             screenshotUrl = screenshotUrl,
                             modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
                             onDownload = {
-                                statusByDirName = statusByDirName + (dirName to "Downloading…")
                                 coroutineScope.launch {
-                                    val result = ThemeDownloader.withStallWatchdog(onProgress = { task, completed, total ->
-                                        val text = if (total > 0) "$task… $completed/$total" else "$task…"
-                                        statusByDirName = statusByDirName + (dirName to text)
-                                    }) { progress, isCancelled ->
-                                        ThemeDownloader.downloadOrUpdateTheme(ThemeAssets.userThemesDir(context), entry, progress = progress, isCancelled = isCancelled)
+                                    downloads.run(dirName) {
+                                        statusByDirName = statusByDirName + (dirName to "Downloading…")
+                                        val result = ThemeDownloader.withStallWatchdog(onProgress = { task, completed, total ->
+                                            val text = if (total > 0) "$task… $completed/$total" else "$task…"
+                                            statusByDirName = statusByDirName + (dirName to text)
+                                        }) { progress, isCancelled ->
+                                            ThemeDownloader.downloadOrUpdateTheme(ThemeAssets.userThemesDir(context), entry, progress = progress, isCancelled = isCancelled)
+                                        }
+                                        statusByDirName = statusByDirName + (dirName to when (result.status) {
+                                            ThemeDownloader.ThemeSyncStatus.CLONED -> "Downloaded"
+                                            ThemeDownloader.ThemeSyncStatus.UPDATED -> "Updated"
+                                            ThemeDownloader.ThemeSyncStatus.UP_TO_DATE -> "Already up to date"
+                                            ThemeDownloader.ThemeSyncStatus.DIVERGED -> "Not updated: your copy has local changes"
+                                            ThemeDownloader.ThemeSyncStatus.FAILED -> "Couldn't download. Check the connection and select it again."
+                                            ThemeDownloader.ThemeSyncStatus.CANCELLED -> "Timed out. Check the connection and select it again."
+                                        })
+                                        // A theme UPDATED in place keeps its name -- the
+                                        // name-keyed parse cache would silently keep
+                                        // serving the old version without this (see
+                                        // ThemeAssets' own change-listener doc comment).
+                                        if (result.status == ThemeDownloader.ThemeSyncStatus.CLONED ||
+                                            result.status == ThemeDownloader.ThemeSyncStatus.UPDATED
+                                        ) {
+                                            dev.droidtop.library.theme.ThemePrefs.notifyThemesChanged()
+                                        }
+                                        refresh()
                                     }
-                                    statusByDirName = statusByDirName + (dirName to when (result.status) {
-                                        ThemeDownloader.ThemeSyncStatus.CLONED -> "Downloaded"
-                                        ThemeDownloader.ThemeSyncStatus.UPDATED -> "Updated"
-                                        ThemeDownloader.ThemeSyncStatus.UP_TO_DATE -> "Already up to date"
-                                        ThemeDownloader.ThemeSyncStatus.DIVERGED -> "Not updated: your copy has local changes"
-                                        ThemeDownloader.ThemeSyncStatus.FAILED -> "Couldn't download. Check the connection and select it again."
-                                        ThemeDownloader.ThemeSyncStatus.CANCELLED -> "Timed out. Check the connection and select it again."
-                                    })
-                                    // A theme UPDATED in place keeps its name -- the
-                                    // name-keyed parse cache would silently keep
-                                    // serving the old version without this (see
-                                    // ThemeAssets' own change-listener doc comment).
-                                    if (result.status == ThemeDownloader.ThemeSyncStatus.CLONED ||
-                                        result.status == ThemeDownloader.ThemeSyncStatus.UPDATED
-                                    ) {
-                                        dev.droidtop.library.theme.ThemePrefs.notifyThemesChanged()
-                                    }
-                                    refresh()
                                 }
                             },
                         )
