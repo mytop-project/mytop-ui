@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -67,10 +68,22 @@ fun GamingQuickMenuContents(
     }
     val panelInput = if (capturePanelFocus) {
         val focus = remember { FocusRequester() }
+        var hasPanelFocus by remember { mutableStateOf(false) }
+        var hadPanelFocus by remember { mutableStateOf(false) }
         LaunchedEffect(section) { requestFocusWhenAttached(focus, "Quick Menu") }
+        LaunchedEffect(hasPanelFocus) {
+            if (!hasPanelFocus && hadPanelFocus) {
+                withFrameNanos { }
+                if (!hasPanelFocus) requestFocusWhenAttached(focus, "Quick Menu after row removal")
+            }
+        }
         input
             .focusRequester(focus)
-            .onFocusChanged { panelFocused = it.isFocused }
+            .onFocusChanged {
+                panelFocused = it.isFocused
+                hasPanelFocus = it.hasFocus
+                hadPanelFocus = hadPanelFocus || it.hasFocus
+            }
             // A panel hosted in the current window must not send focus to the page behind it.
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusable()
