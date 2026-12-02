@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -123,6 +124,27 @@ fun LazyListScope.gamingFocusedDetailFacts(
                 showFullDescription = showFullDescription,
                 useComposeFocus = true,
             )
+        }
+    }
+}
+
+/** The detail shell stays open while an adapter loads or recovers the selected game. */
+@Composable
+fun GamingGamePageUnavailable(
+    title: String?,
+    loading: Boolean,
+    removed: Boolean,
+    onRetry: () -> Unit,
+    loadingIndicator: @Composable (String) -> Unit,
+    errorMessage: @Composable () -> Unit,
+) {
+    title?.let { Text(it, style = MaterialTheme.typography.headlineMedium) }
+    when {
+        loading -> loadingIndicator("Loading game details…")
+        removed -> Text("This game is no longer in your library.")
+        else -> {
+            errorMessage()
+            TextButton(onClick = onRetry) { Text("Try again") }
         }
     }
 }
