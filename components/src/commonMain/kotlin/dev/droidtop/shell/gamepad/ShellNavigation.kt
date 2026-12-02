@@ -47,6 +47,14 @@ sealed interface ShellPlace {
     }
 }
 
+/** Finds the next system in carousel order when a game list yields a horizontal press. */
+fun <T> adjacentGamingGroup(groups: List<T>, current: T, direction: Int): T? {
+    val index = groups.indexOf(current)
+    if (index < 0 || groups.size < 2 || direction == 0) return null
+    val step = if (direction < 0) -1 else 1
+    return groups[(index + step + groups.size) % groups.size]
+}
+
 /**
  * Where the shell is, and where it came from -- the one answer to "what
  * does B do here" and "what was I looking at".

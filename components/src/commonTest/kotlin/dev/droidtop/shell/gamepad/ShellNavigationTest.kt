@@ -245,4 +245,13 @@ class ShellNavigationTest {
         assertFalse(restored.optionsOpen)
         assertNull(restored.focusIn(ShellPlace.Group("system:pc")))
     }
+
+    @Test
+    fun adjacentGroupWrapsInBothDirections() {
+        val groups = listOf("all", "pc", "nes")
+        assertEquals("nes", adjacentGamingGroup(groups, "all", -1))
+        assertEquals("all", adjacentGamingGroup(groups, "nes", 1))
+        assertEquals(null, adjacentGamingGroup(groups, "removed", 1))
+        assertEquals(null, adjacentGamingGroup(listOf("all"), "all", 1))
+    }
 }

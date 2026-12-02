@@ -576,11 +576,11 @@ internal fun GamesSection(
                     // 728). The shoulders mean switch section everywhere
                     // (owner, 2026-09-27), so they fall through to the root.
                     GamepadAction.LEFT, GamepadAction.RIGHT -> {
-                        if (group == null || orderedGroups.size <= 1) return@onPad false
-                        EsDeNavigationSounds.play(UiSound.TAB)
-                        val index = orderedGroups.indexOf(group)
+                        if (group == null) return@onPad false
                         val step = if (press.action == GamepadAction.LEFT) -1 else 1
-                        selectGroup(orderedGroups[(index + step + orderedGroups.size) % orderedGroups.size])
+                        val next = adjacentGamingGroup(orderedGroups, group, step) ?: return@onPad false
+                        EsDeNavigationSounds.play(UiSound.TAB)
+                        selectGroup(next)
                         true
                     }
                     // Headless per-game navigation, only when the theme's
