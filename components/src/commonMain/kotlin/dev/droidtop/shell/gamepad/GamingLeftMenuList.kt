@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import dev.droidtop.shell.gamepad.input.GamepadAction
@@ -111,6 +112,51 @@ fun GamingLeftMenuList(
             contentPadding = PaddingValues(vertical = if (rowCount == 0) Space.Hair else Space.Lg),
         ) {
             items(rowCount, key = rowKey) { index -> row(index) }
+        }
+    }
+}
+
+/** Shows the active game above the host's destinations with one row selection path. */
+@Composable
+fun <Destination> GamingMainMenuList(
+    cursor: GamingLeftMenuCursor,
+    destinations: List<Destination>,
+    runningTitle: String?,
+    runningLabel: String,
+    destinationKey: (Destination) -> String,
+    destinationLabel: (Destination) -> String,
+    isCurrent: (Destination) -> Boolean,
+    bindInput: (Modifier) -> Modifier,
+    press: (GamepadAction) -> Unit,
+    icon: (@Composable (Destination, Color, Modifier) -> Unit)? = null,
+    badge: @Composable (Destination) -> Unit = {},
+) {
+    val leading = if (runningTitle == null) 0 else 1
+    GamingLeftMenuList(
+        cursor = cursor,
+        rowCount = destinations.size + leading,
+        rowKey = { index -> if (index < leading) "active-game" else "destination:" + destinationKey(destinations[index - leading]) },
+        bindInput = bindInput,
+    ) { index ->
+        val selected = cursor.index == index
+        val click = { cursor.pressRow(index, press) }
+        val hover = { cursor.index = index }
+        if (index == 0 && runningTitle != null) {
+            GamingRunningGameRow(runningLabel, runningTitle, selected, click, hover)
+        } else {
+            val destination = destinations[index - leading]
+            val rowIcon: (@Composable (Color, Modifier) -> Unit)? = if (icon == null) null else {
+                { color, modifier -> icon(destination, color, modifier) }
+            }
+            GamingLeftMenuRow(
+                label = destinationLabel(destination),
+                isCurrent = isCurrent(destination),
+                selected = selected,
+                onClick = click,
+                onHover = hover,
+                icon = rowIcon,
+                badge = { badge(destination) },
+            )
         }
     }
 }

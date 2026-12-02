@@ -165,53 +165,41 @@ internal fun LeftMenu(
                 is LeftMenuRow.Destination -> entries.getOrNull(row.index)?.let(onSelect)
             }
         }
-        GamingLeftMenuList(
+        GamingMainMenuList(
             cursor = cursor,
-            rowCount = rowCount,
-            rowKey = { if (running && it == 0) "resume" else entries[it - rowsAbove].key },
+            destinations = entries,
+            runningTitle = runningTitle,
+            runningLabel = stringResource(R.string.resume),
+            destinationKey = { it.key },
+            destinationLabel = { it.label },
+            isCurrent = { current != null && it.isAt(current) },
             bindInput = { modifier ->
                 modifier.onPad(preview = true) { p ->
                     cursor.handle(p.action, p.repeat, rowCount, running, ::activate, close, onOpenQuickMenu, ::moveCue)
                 }
             },
-        ) { index ->
-            val selected = index == cursor.index
-            val click = { cursor.pressRow(index, press) }
-            val hover = { cursor.index = index }
-            if (runningTitle != null && index == 0) {
-                GamingRunningGameRow(stringResource(R.string.resume), runningTitle, selected, click, hover)
-            } else {
-                val entry = entries[index - rowsAbove]
-                SideMenuRow(entry, current != null && entry.isAt(current), attention[entry.section], selected, click, hover)
-            }
-        }
+            press = press,
+            icon = { entry, tint, modifier -> Icon(entry.glyph(), contentDescription = null, tint = tint, modifier = modifier) },
+            badge = { entry -> MainMenuAttention(attention[entry.section]) },
+        )
     }
 }
 
 @Composable
-private fun SideMenuRow(entry: LeftMenuEntry, isCurrent: Boolean, waiting: Attention?, selected: Boolean, onClick: () -> Unit, onHover: () -> Unit) {
-    GamingLeftMenuRow(
-        label = entry.label,
-        isCurrent = isCurrent,
-        selected = selected,
-        onClick = onClick,
-        onHover = onHover,
-        icon = { tint, modifier -> Icon(entry.glyph(), contentDescription = null, tint = tint, modifier = modifier) },
-    ) {
-        when (waiting) {
-            null -> Unit
-            Attention.Dot -> {
-                Spacer(Modifier.width(Space.Sm))
-                Box(Modifier.size(SideMenu.AttentionDot).background(MenuTokens.Accent, Corners.Pill))
-            }
-            is Attention.Ring -> {
-                Spacer(Modifier.width(Space.Sm))
-                dev.droidtop.ui.shared.JobRing(
-                    waiting.fraction,
-                    dev.droidtop.library.settings.JobLook.of(waiting.fraction)!!,
-                    shellJobColors(),
-                )
-            }
+private fun MainMenuAttention(waiting: Attention?) {
+    when (waiting) {
+        null -> Unit
+        Attention.Dot -> {
+            Spacer(Modifier.width(Space.Sm))
+            Box(Modifier.size(SideMenu.AttentionDot).background(MenuTokens.Accent, Corners.Pill))
+        }
+        is Attention.Ring -> {
+            Spacer(Modifier.width(Space.Sm))
+            dev.droidtop.ui.shared.JobRing(
+                waiting.fraction,
+                dev.droidtop.library.settings.JobLook.of(waiting.fraction)!!,
+                shellJobColors(),
+            )
         }
     }
 }
