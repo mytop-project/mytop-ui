@@ -77,11 +77,17 @@ internal fun pageActionLabel(button: PageButton, primaryVerb: String): String = 
 
 data class StripFact(val label: String, val value: String, val note: String? = null)
 
+data class GamingPrimaryAction(
+    val verb: String,
+    val detailText: String,
+    val pressable: Boolean,
+    val progress: Float? = null,
+    val look: dev.droidtop.library.settings.JobLook? = null,
+)
+
 @Composable
 fun GamingPageActionBand(
-    verb: String,
-    detailText: String,
-    pressable: Boolean,
+    primaryAction: GamingPrimaryAction,
     favourite: Boolean,
     buttons: List<PageButton>,
     selectedButton: PageButton?,
@@ -95,13 +101,12 @@ fun GamingPageActionBand(
     optionsModifier: Modifier = Modifier,
     runWithModifier: Modifier = Modifier,
     onPress: (PageButton) -> Unit,
-    progress: Float? = null,
-    look: dev.droidtop.library.settings.JobLook? = null,
     secondaryEnabled: Boolean = true,
     optionsMenu: @Composable () -> Unit = {},
     runWithMenu: @Composable () -> Unit = {},
     useComposeFocus: Boolean = false,
 ) {
+    val (verb, detailText, pressable, progress, look) = primaryAction
     fun selectionFor(button: PageButton): Boolean? =
         if (useComposeFocus) null else selectedButton == button
 

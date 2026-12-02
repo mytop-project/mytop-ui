@@ -349,11 +349,13 @@ internal fun GamePageFrame(
                     hero = { PageHero(entry, statuses) },
                     actions = {
                         GamingPageActionBand(
-                            verb = play.verb,
-                            detailText = play.detail,
-                            pressable = play.pressable,
-                            progress = play.progress,
-                            look = play.look,
+                            primaryAction = GamingPrimaryAction(
+                                verb = play.verb,
+                                detailText = play.detail,
+                                pressable = play.pressable,
+                                progress = play.progress,
+                                look = play.look,
+                            ),
                             favourite = entry.favorite,
                             buttons = buttons,
                             selectedButton = if (zone == PageZone.ACTIONS) selectedButton else null,
