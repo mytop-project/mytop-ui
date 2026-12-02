@@ -149,14 +149,6 @@ class LeftMenuTest {
     }
 
     @Test
-    fun `a row index says what the row is`() {
-        assertTrue(leftMenuRowAt(0, running = true) is LeftMenuRow.Resume)
-        assertEquals(0, (leftMenuRowAt(1, running = true) as LeftMenuRow.Destination).index)
-        assertEquals(0, (leftMenuRowAt(0, running = false) as LeftMenuRow.Destination).index)
-        assertEquals(3, (leftMenuRowAt(4, running = true) as LeftMenuRow.Destination).index)
-    }
-
-    @Test
     fun `a screen that is no place, or a place the mode hides, stays a nested screen`() {
         assertEquals(null, placeForScreen("android_settings", UiMode.FULL))
         assertEquals(null, placeForScreen(PLACE_UPDATES_SCREEN_ID, UiMode.KIOSK))

@@ -7,6 +7,39 @@ import kotlin.test.assertTrue
 
 class GamingLeftMenuCursorTest {
     @Test
+    fun `a row index says what the row is`() {
+        assertTrue(leftMenuRowAt(0, running = true) is LeftMenuRow.Resume)
+        assertEquals(0, (leftMenuRowAt(1, running = true) as LeftMenuRow.Destination).index)
+        assertEquals(0, (leftMenuRowAt(0, running = false) as LeftMenuRow.Destination).index)
+        assertEquals(3, (leftMenuRowAt(4, running = true) as LeftMenuRow.Destination).index)
+    }
+
+    @Test
+    fun controllerActivatesRunningGameAndDestinationsThroughTheSameMenu() {
+        val cursor = GamingLeftMenuCursor(0) { 1 }
+        val calls = mutableListOf<String>()
+        fun press(action: GamepadAction, running: Boolean = true) = cursor.handleMainMenu(
+            action = action,
+            repeat = false,
+            destinations = listOf("Home", "Library"),
+            running = running,
+            allowResumeShortcut = true,
+            onRunningGame = { calls += "Running" },
+            onDestination = { calls += it },
+            close = { calls += "Close" },
+            quickMenu = null,
+            closeOnActivation = true,
+        )
+
+        press(GamepadAction.X, running = false)
+        assertEquals(emptyList(), calls)
+        press(GamepadAction.X)
+        press(GamepadAction.DOWN)
+        press(GamepadAction.A)
+        assertEquals(listOf("Running", "Close", "Home", "Close"), calls)
+    }
+
+    @Test
     fun aRunningRowThatDisappearsDoesNotRetakeSelection() {
         var leadingRows = 1
         val cursor = GamingLeftMenuCursor(0) { leadingRows }

@@ -111,7 +111,7 @@ fun <Destination> GamingLeftMenuCursor.handleMainMenu(
     moveCue: (Boolean, Boolean) -> Unit = { _, _ -> },
     closeOnActivation: Boolean = false,
 ): Boolean = handle(
-    action, repeat, destinations.size + leftMenuRowsAbove(running), allowResumeShortcut,
+    action, repeat, destinations.size + leftMenuRowsAbove(running), running && allowResumeShortcut,
     activate = { index ->
         when (val row = leftMenuRowAt(index, running)) {
             LeftMenuRow.Resume -> onRunningGame()
