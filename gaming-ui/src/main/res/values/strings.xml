@@ -6,6 +6,8 @@
 <resources>
     <string name="collections_title">Collections</string>
     <string name="loading">Loading…</string>
+    <string name="gaming_reading_library">Reading your library…</string>
+    <string name="gaming_reading_apps">Reading your apps…</string>
     <string name="collection_name">Collection name</string>
     <string name="emulator_for_game">Emulator for this game</string>
     <string name="edit_metadata">Edit metadata</string>

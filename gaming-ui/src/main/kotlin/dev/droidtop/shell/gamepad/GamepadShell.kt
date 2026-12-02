@@ -1463,8 +1463,10 @@ internal fun GamepadShellBody(
                         // longer has anything to do with whether Apps is ready, and
                         // vice versa.
                         (shownSection == GamingSection.GAMES || shownSection == GamingSection.PC_GAMES || shownSection == GamingSection.HOME) &&
-                            (gameEntries == null || foldedGameEntries == null) -> ShellLoading()
-                        shownSection == GamingSection.APPS && appEntries == null -> ShellLoading()
+                            (gameEntries == null || foldedGameEntries == null) ->
+                                GamingLoadingStatus(stringResource(R.string.gaming_reading_library))
+                        shownSection == GamingSection.APPS && appEntries == null ->
+                            GamingLoadingStatus(stringResource(R.string.gaming_reading_apps))
                         else -> when (shownSection) {
                             // Retro Games: the console systems, themed.
                             // Every PC and engine game is on the PC Games

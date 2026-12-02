@@ -8,15 +8,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.droidtop.ui.shared.Motion
 
@@ -102,6 +106,22 @@ fun ShellLoading(modifier: Modifier = Modifier.width(ProgressLook.LoadingWidth))
     ShellProgressBar(-1f, modifier.semantics {
         progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
     })
+}
+
+/** Indeterminate work with a visible label and polite accessibility announcement. */
+@Composable
+fun GamingLoadingStatus(label: String = "Working…", modifier: Modifier = Modifier) {
+    Row(
+        modifier.semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            stateDescription = label
+        },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShellLoading()
+        Text(label, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
 }
 
 /** Gaming's colours for a job's bar and mark. */

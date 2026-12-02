@@ -281,7 +281,7 @@ internal fun AppsSection(
     val list = shown
     if (list == null || !queryLoaded) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            ShellLoading()
+            GamingLoadingStatus(stringResource(R.string.gaming_reading_apps))
         }
         return
     }
