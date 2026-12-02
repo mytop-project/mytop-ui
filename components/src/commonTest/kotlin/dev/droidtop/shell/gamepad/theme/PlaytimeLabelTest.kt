@@ -1,7 +1,7 @@
 package dev.droidtop.shell.gamepad.theme
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class PlaytimeLabelTest {
     @Test fun `a launched game with no tracked duration is Played, not Never played`() {

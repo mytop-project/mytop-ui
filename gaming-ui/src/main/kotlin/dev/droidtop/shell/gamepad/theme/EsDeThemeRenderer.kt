@@ -1077,7 +1077,7 @@ private fun EsDeThemedText(
         // but not session length, so playtime stays 0 for a game that has
         // been launched: that reads "Played", never "Never played"
         // (mytop-project/tracker#82 console pass).
-        "playtime" -> selectedGame?.let { playtimeLabel(it.playtimeSeconds, it.lastPlayedEpochMs, it.playCount) }
+        "playtime" -> selectedGame?.let { playtimeLabel(it.playtimeSeconds, it.lastPlayedEpochMs, it.playCount.toLong()) }
         else -> null
     }
     // Real `systemdata` binding, transcribed from SystemView.cpp:913-947
@@ -3568,8 +3568,3 @@ private fun esDeResampledTile(
 private const val ES_DE_MAX_TILE_PX = 4096
 
 /** The theme `playtime` text: real time when known, "Played" when launches are recorded without a duration. */
-internal fun playtimeLabel(seconds: Long, lastPlayedEpochMs: Long?, playCount: Int): String = when {
-    seconds > 0 -> dev.droidtop.lib.ui.format.ValueFormat.duration(seconds)
-    lastPlayedEpochMs != null || playCount > 0 -> "Played"
-    else -> "Never played"
-}

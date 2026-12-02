@@ -423,3 +423,10 @@ fun EsDeClockFace(
         background = background,
     )
 }
+
+/** Uses launch history when a game has no measured play duration. */
+fun playtimeLabel(seconds: Long, lastPlayedEpochMs: Long?, playCount: Long): String = when {
+    seconds > 0 -> dev.droidtop.lib.ui.format.ValueFormat.duration(seconds)
+    lastPlayedEpochMs != null || playCount > 0 -> "Played"
+    else -> "Never played"
+}
