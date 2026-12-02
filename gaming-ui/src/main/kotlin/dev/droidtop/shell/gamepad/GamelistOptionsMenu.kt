@@ -128,7 +128,8 @@ internal fun GamelistOptionsMenu(
     // The letter list replaces the action list in place: a menu that
     // pushes a second dialog on a handheld is a menu you get lost in.
     val letterTargets = remember(games) { gamingLibraryLetterTargets(games) { it.title } }
-    val letters = letterTargets.map { it.first }
+    val letterActions = jumpMenu.letterActions(letterTargets, onJumpTo, onDismiss)
+    val gameJumpActions = jumpMenu.gameActions(games.size, onJumpTo, onDismiss).associateBy(ActionRow::title)
 
     // Orphaned media is one row with a two-step confirm: the first A
     // finds and reports, the second deletes (recomputed, never the report
@@ -177,10 +178,7 @@ internal fun GamelistOptionsMenu(
             if (onOpenSort != null) add(SORT_BY)
             if (onOpenFilter != null) add(FILTER)
             if (onSearchTextChange != null && systemId != PC_SYSTEM_ID) add(searchRowLabel)
-            if (games.isNotEmpty()) {
-                add("Jump to letter")
-                add("Random game")
-            }
+            addAll(gameJumpActions.keys)
             // A console system's own rows. The PC Games tab is not a console
             // system (docs/SPEC.md 7i): its games have no system folder to
             // import a gamelist.xml from or a Console systems page to open,
@@ -217,12 +215,6 @@ internal fun GamelistOptionsMenu(
             .map { (folder, _) -> folder }
     }
 
-    fun jumpToLetter(index: Int) {
-        val target = letterTargets.getOrNull(index)?.second ?: return
-        onJumpTo(target)
-        onDismiss()
-    }
-
     // The scrape is a job (docs/SPEC.md 12a "Jobs"): this only starts it, or finds it already
     // running or paused. Its progress, Pause, Resume and Cancel live under Downloads and installs.
     fun startScrapeJob(title: String, systemId: String?, pcOnly: Boolean = false, pcIds: List<String>? = null) {
@@ -238,7 +230,12 @@ internal fun GamelistOptionsMenu(
             choosingMatches = true
             return
         }
-        when (actions[index]) {
+        val label = actions[index]
+        gameJumpActions[label]?.onSelect?.let { jump ->
+            jump()
+            return
+        }
+        when (label) {
             "Rescan library" -> {
                 // Says it started and what it found, like the settings row
                 // it is the same action as (LibraryRescan).
@@ -335,13 +332,6 @@ internal fun GamelistOptionsMenu(
                 systemId?.let { dev.droidtop.library.LaunchScreenMemory.setSystemChoice(context, it, next) }
             }
             searchRowLabel -> searchOpen = true
-            "Jump to letter" -> jumpMenu.openLetters()
-            "Random game" -> {
-                if (games.isNotEmpty()) {
-                    onJumpTo(games.indices.random())
-                    onDismiss()
-                }
-            }
             // One label for two lists (SCRAPE_PC_GAMES is the same text): a console system scrapes its
             // folders; the PC Games tab and a collection run the library job scoped to the PC and engine
             // games on screen. Until now the first arm took both, and the PC tab asked for a console system "pc".
@@ -420,8 +410,8 @@ internal fun GamelistOptionsMenu(
         GatePadInThisDialog()
         GamingActionSheetBody(
             focus = jumpMenu.focus,
-            count = if (jumpMenu.pickingLetter) letters.size else actions.size,
-            onChoose = { if (jumpMenu.pickingLetter) jumpToLetter(it) else activate(it) },
+            count = if (jumpMenu.pickingLetter) letterActions.size else actions.size,
+            onChoose = { if (jumpMenu.pickingLetter) letterActions.getOrNull(it)?.onSelect?.invoke() else activate(it) },
             onBack = goBack,
             onDismiss = goBack,
             move = { index, count, press ->
@@ -446,7 +436,7 @@ internal fun GamelistOptionsMenu(
                 color = MenuTokens.OnSurface,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             )
-            val labels = if (jumpMenu.pickingLetter) letters.map(Char::toString) else actions
+            val labels = if (jumpMenu.pickingLetter) letterActions.map(ActionRow::title) else actions
             labels.forEachIndexed { index, label ->
                 val option = if (jumpMenu.pickingLetter) null else listOptions.firstOrNull { it.label == label }
                 val switchModifier = option?.on?.let { on ->
@@ -464,7 +454,7 @@ internal fun GamelistOptionsMenu(
                     onSelect = {
                         if (focusIndex != index) orphansArmed = false
                         focusIndex = index
-                        if (jumpMenu.pickingLetter) jumpToLetter(index) else activate(index)
+                        if (jumpMenu.pickingLetter) letterActions[index].onSelect?.invoke() else activate(index)
                     },
                 )
                 GamingSheetActionRow(
