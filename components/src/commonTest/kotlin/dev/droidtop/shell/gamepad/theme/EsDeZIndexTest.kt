@@ -1,7 +1,10 @@
 package dev.droidtop.shell.gamepad.theme
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import dev.droidtop.library.theme.EsDeThemeElement
+import dev.droidtop.library.theme.EsDeThemeValue
+import dev.droidtop.library.theme.EsDeThemeView
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /**
  * Pins ES-DE's own per-element-type default zIndex values, the ones each
@@ -58,5 +61,19 @@ class EsDeZIndexTest {
         // labels were painted under the art; at ES-DE's own 40 they are not.
         assertEquals(true, defaultZIndexOf("text") > 3f)
         assertEquals(true, defaultZIndexOf("rating") > 3f)
+    }
+
+    @Test
+    fun visibleElementsAreSplitAroundThePrimaryAndWindowLayers() {
+        val background = EsDeThemeElement("image", "background", emptyMap())
+        val primary = EsDeThemeElement("carousel", "carousel", mapOf("zIndex" to EsDeThemeValue.FloatValue(31f)))
+        val label = EsDeThemeElement("text", "label", emptyMap())
+        val window = EsDeThemeElement("clock", "clock", emptyMap())
+        val hidden = EsDeThemeElement("video", "hidden", mapOf("visible" to EsDeThemeValue.Bool(false)))
+        val layers = EsDeViewLayers(EsDeThemeView(listOf(label, hidden, primary, window, background).associateBy { it.key }))
+        assertEquals(listOf(background), layers.elements(EsDeViewLayer.BELOW_PRIMARY))
+        assertEquals(listOf(primary), layers.elements(EsDeViewLayer.PRIMARY))
+        assertEquals(listOf(label), layers.elements(EsDeViewLayer.ABOVE_PRIMARY))
+        assertEquals(listOf(window), layers.elements(EsDeViewLayer.WINDOW))
     }
 }
