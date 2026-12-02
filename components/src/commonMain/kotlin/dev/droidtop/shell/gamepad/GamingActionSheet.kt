@@ -3,7 +3,9 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -72,13 +74,13 @@ fun GamingActionSheetBody(
 @Composable
 fun GamingActionSheet(
     title: String,
-    actions: List<Pair<String, () -> Unit>>,
+    actions: List<ActionRow>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focus = remember(title) { mutableIntStateOf(0) }
     fun choose(index: Int) {
-        actions.getOrNull(index)?.second?.invoke()
+        actions.getOrNull(index)?.onSelect?.invoke()
     }
     GamingActionSheetBody(
         focus = focus,
@@ -90,21 +92,32 @@ fun GamingActionSheet(
             GamingMenuPanel(modifier, title, title, onPad, content)
         },
     ) { selected ->
-        actions.forEachIndexed { index, (label, _) ->
+        actions.forEachIndexed { index, action ->
             val interaction = remember { MutableInteractionSource() }
             LaunchedEffect(interaction, index) {
                 interaction.interactions.collect { if (it is HoverInteraction.Enter) focus.intValue = index }
             }
             val window = LocalShellWindow.current
-            Box(
-                contentAlignment = Alignment.CenterStart,
+            val click = if (action.onSelect == null) Modifier else {
+                Modifier.padRow(silent = true, interactionSource = interaction) { choose(index) }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.Md),
                 modifier = Modifier
                     .gamingMenuRowFrame(selected = index == selected)
                     .hoverable(interaction)
-                    .padRow(silent = true, interactionSource = interaction) { choose(index) }
+                    .then(click)
                     .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
             ) {
-                GamingRowTitle(label)
+                Column(Modifier.weight(1f)) {
+                    GamingRowTitle(action.title, danger = action.danger)
+                    action.detail?.takeIf(String::isNotBlank)?.let { GamingRowSubtitle(it, Int.MAX_VALUE) }
+                    val progress = action.progress
+                    val look = action.look
+                    if (progress != null && look != null) GamingJobProgress(progress, look)
+                }
+                action.switchOn?.let { ShellSwitch(it) }
             }
         }
     }
