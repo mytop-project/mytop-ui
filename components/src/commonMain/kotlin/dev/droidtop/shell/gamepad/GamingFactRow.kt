@@ -1,10 +1,13 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import dev.droidtop.shell.gamepad.pc.GamingPageFact
 
 /** The content-sized width shared by the value cells in one list. */
 val LocalValueColumnWidth = compositionLocalOf<Dp?> { null }
@@ -102,4 +106,41 @@ fun GamingRowSubtitle(text: String, maxLines: Int) {
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Read-only Overview facts share the menu row, while either host can supply its own selection. */
+@Composable
+fun GamingOverviewFactRow(
+    fact: GamingPageFact<*>,
+    selected: Boolean = false,
+    onSelect: (() -> Unit)? = null,
+    showFullDescription: Boolean = false,
+) {
+    val window = LocalShellWindow.current
+    Row(
+        modifier = Modifier.gamingMenuRowFrame(selected, ownScrollKeeping = onSelect != null)
+            .then(if (onSelect != null) Modifier.padRow(onClick = onSelect) else Modifier)
+            .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(Space.Md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Hair)) {
+            GamingRowTitle(fact.title)
+            fact.subtitle?.let { description ->
+                if (showFullDescription) {
+                    SelectionContainer { GamingRowSubtitle(description, maxLines = Int.MAX_VALUE) }
+                } else {
+                    GamingRowSubtitle(description, maxLines = 2)
+                }
+            }
+        }
+        fact.value?.let { value ->
+            val width = LocalValueColumnWidth.current
+            GamingRowValue(
+                value, if (selected) MenuTokens.OnSurface else MenuTokens.Value,
+                maxLines = MenuTokens.ValueMaxLines, path = false,
+                modifier = if (width == null) Modifier else Modifier.widthIn(min = width, max = width),
+            )
+        }
+    }
 }
