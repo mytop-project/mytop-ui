@@ -1,5 +1,7 @@
 package dev.droidtop.shell.gamepad
 
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.PadPress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -49,5 +51,24 @@ class GamingQuickTileTest {
     @Test
     fun emptyGridKeepsCursorAtStart() {
         assertEquals(0, gamingQuickTileMove(0, 0, 0, 2, QuickMove.DOWN))
+    }
+
+    @Test
+    fun routesSliderAdjustmentSeparatelyFromTileActivation() {
+        val events = mutableListOf<String>()
+        fun press(action: GamepadAction, selected: Int, repeat: Boolean = false) {
+            handleGamingQuickTilePress(
+                PadPress(action, repeat), selected, sliderCount = 1, tileCount = 2, columns = 2,
+                onMove = { index, held -> events.add("move $index $held") },
+                onActivate = { events.add("activate $it") },
+                onAdjust = { index, step -> events.add("adjust $index $step") },
+            )
+        }
+
+        press(GamepadAction.LEFT, selected = 0)
+        press(GamepadAction.A, selected = 0)
+        press(GamepadAction.DOWN, selected = 0, repeat = true)
+        press(GamepadAction.A, selected = 2)
+        assertEquals(listOf("adjust 0 -1", "move 1 true", "activate 1"), events)
     }
 }

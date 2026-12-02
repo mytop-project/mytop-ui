@@ -200,12 +200,6 @@ internal fun QuickSettingsPanel(
     // A held direction follows the cursor without animating each step.
     var heldStep by remember { mutableStateOf(false) }
 
-    fun moveTo(direction: QuickMove, repeat: Boolean) {
-        confirmArmedId = null
-        heldStep = repeat
-        focusIndex = gamingQuickTileMove(focusIndex, panel.sliders.size, panel.tiles.size, columns, direction)
-    }
-
     val focus = remember { FocusRequester() }
     val gridState = rememberLazyGridState()
     LaunchedEffect(Unit) { requestFocusWhenAttached(focus, "Quick settings") }
@@ -234,24 +228,20 @@ internal fun QuickSettingsPanel(
             // and holding it keeps adjusting at the cadence a held direction
             // steps at.
             .onPad { press ->
-                val slider = panel.sliders.getOrNull(focusIndex)
-                when (press.action) {
-                    GamepadAction.UP -> moveTo(QuickMove.UP, press.repeat)
-                    GamepadAction.DOWN -> moveTo(QuickMove.DOWN, press.repeat)
-                    GamepadAction.LEFT, GamepadAction.RIGHT -> {
-                        val step = if (press.action == GamepadAction.LEFT) -1 else +1
-                        if (slider != null) {
-                            if (adjustCatalogItem(context, slider, step * QuickTiles.sliderStep(slider))) refresh()
-                        } else {
-                            moveTo(if (step < 0) QuickMove.LEFT else QuickMove.RIGHT, press.repeat)
-                        }
-                    }
-                    GamepadAction.A -> if (slider == null) {
-                        panel.tiles.getOrNull(focusIndex - panel.sliders.size)?.let { activate(it.item) }
-                    }
-                    GamepadAction.B -> onDismiss()
-                    else -> Unit
-                }
+                if (press.action == GamepadAction.B) onDismiss()
+                else handleGamingQuickTilePress(
+                    press, focusIndex, panel.sliders.size, panel.tiles.size, columns,
+                    onMove = { index, repeat ->
+                        confirmArmedId = null
+                        heldStep = repeat
+                        focusIndex = index
+                    },
+                    onActivate = { activate(panel.tiles[it].item) },
+                    onAdjust = { index, step ->
+                        val slider = panel.sliders[index]
+                        if (adjustCatalogItem(context, slider, step * QuickTiles.sliderStep(slider))) refresh()
+                    },
+                )
                 true
             },
     ) {

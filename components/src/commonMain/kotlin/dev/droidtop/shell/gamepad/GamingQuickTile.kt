@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.PadModality
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.PadPress
 
 /** The number of tiles per row at the width available beside the Quick Menu rail. */
 fun gamingQuickTileColumns(paneWidthDp: Int): Int = when {
@@ -32,7 +34,7 @@ fun gamingQuickTileColumns(paneWidthDp: Int): Int = when {
     else -> 1
 }
 
-enum class QuickMove { UP, DOWN, LEFT, RIGHT }
+internal enum class QuickMove { UP, DOWN, LEFT, RIGHT }
 
 /**
  * Focus across the whole tab as one index: the sliders first (one
@@ -40,7 +42,7 @@ enum class QuickMove { UP, DOWN, LEFT, RIGHT }
  * slider strip is an ADJUST, not a move, so it returns the same
  * index and the caller adjusts instead.
  */
-fun gamingQuickTileMove(index: Int, sliderCount: Int, tileCount: Int, columns: Int, direction: QuickMove): Int {
+internal fun gamingQuickTileMove(index: Int, sliderCount: Int, tileCount: Int, columns: Int, direction: QuickMove): Int {
     val total = sliderCount + tileCount
     if (total == 0) return 0
     val current = index.coerceIn(0, total - 1)
@@ -59,6 +61,37 @@ fun gamingQuickTileMove(index: Int, sliderCount: Int, tileCount: Int, columns: I
         QuickMove.LEFT -> if (inSliders) current else (current - 1).coerceAtLeast(sliderCount)
         QuickMove.RIGHT -> if (inSliders) current else (current + 1).coerceAtMost(total - 1)
     }
+}
+
+/** Routes directions and confirm within a Quick Menu panel. The host owns its settings actions. */
+fun handleGamingQuickTilePress(
+    press: PadPress,
+    selected: Int,
+    sliderCount: Int,
+    tileCount: Int,
+    columns: Int,
+    onMove: (index: Int, repeat: Boolean) -> Unit,
+    onActivate: (tileIndex: Int) -> Unit,
+    onAdjust: (sliderIndex: Int, step: Int) -> Unit = { _, _ -> },
+): Boolean {
+    val direction = when (press.action) {
+        GamepadAction.UP -> QuickMove.UP
+        GamepadAction.DOWN -> QuickMove.DOWN
+        GamepadAction.LEFT -> QuickMove.LEFT
+        GamepadAction.RIGHT -> QuickMove.RIGHT
+        GamepadAction.A -> {
+            val tile = selected - sliderCount
+            if (tile in 0 until tileCount) onActivate(tile)
+            return true
+        }
+        else -> return false
+    }
+    if (selected in 0 until sliderCount && (direction == QuickMove.LEFT || direction == QuickMove.RIGHT)) {
+        onAdjust(selected, if (direction == QuickMove.LEFT) -1 else 1)
+    } else {
+        onMove(gamingQuickTileMove(selected, sliderCount, tileCount, columns, direction), press.repeat)
+    }
+    return true
 }
 
 @Composable
