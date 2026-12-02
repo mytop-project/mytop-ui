@@ -128,7 +128,7 @@ import dev.droidtop.shell.gamepad.input.FocusedHintRow
 import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
-import dev.droidtop.shell.gamepad.input.ShellMenuHints
+import dev.droidtop.shell.gamepad.input.themedGameListHints
 import dev.droidtop.shell.gamepad.input.SystemBrowserHints
 import dev.droidtop.shell.gamepad.input.ShellMenus
 import dev.droidtop.shell.gamepad.input.declaresHints
@@ -1014,18 +1014,7 @@ internal fun GamesSection(
                     initialFocusIndex = focusedGameIndex,
                     focusedSystemEntries = systemGamesForGroup,
                     focusedGameIndex = focusedGameIndex,
-                    hints = rememberHintList(
-                        listOf(
-                            HintBinding(GamepadAction.A, "Launch") { gameUnderCursor },
-                            HintBinding(GamepadAction.Y, "Info") { gameUnderCursor },
-                            HintBinding(GamepadAction.X, "Favorite") { gameUnderCursor },
-                            // Sort by and Filter live in the list options on Select, as on PC Games: named here so a
-                            // themed view shows its way to them, and a tap on the hint opens them (mytop-project/tracker#260,
-                            // rig 2778: "no X Filter and no Y Sort ... and no other on-screen route").
-                            HintBinding(GamepadAction.SELECT, "List options"),
-                            HintBinding(GamepadAction.B, "Back"),
-                        ) + ShellMenuHints
-                    ),
+                    hints = rememberHintList(themedGameListHints(gameUnderCursor = { gameUnderCursor })),
                     systemContext = dev.droidtop.shell.gamepad.theme.EsDeSystemContext(
                         name = selectedGroupLabel,
                         gameCount = systemGamesForGroup.size,
