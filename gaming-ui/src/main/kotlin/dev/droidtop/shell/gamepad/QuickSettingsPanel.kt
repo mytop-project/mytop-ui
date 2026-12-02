@@ -3,7 +3,6 @@ package dev.droidtop.shell.gamepad
 import dev.droidtop.runtime.FailureText
 import dev.droidtop.shell.gamepad.input.PressWords
 import android.text.format.DateFormat
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,7 +44,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.droidtop.library.settings.ActionItem
 import dev.droidtop.library.settings.AsyncActionItem
@@ -282,11 +279,15 @@ internal fun QuickSettingsPanel(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(panel.tiles, key = { _, tile -> tile.item.id }) { index, tile ->
-                QuickTileView(
-                    tile = tile,
+                val armed = confirmArmedId == tile.item.id
+                GamingQuickTile(
+                    label = if (armed) "${tile.label}: ${PressWords.again}" else tile.label,
+                    glyph = tile.glyph,
                     focused = focusIndex == panel.sliders.size + index,
-                    confirmArmed = confirmArmedId == tile.item.id,
-                    status = statusById[tile.item.id],
+                    on = tile.on,
+                    opens = tile.opens,
+                    confirmArmed = armed,
+                    detail = statusById[tile.item.id] ?: tile.value,
                     onClick = {
                         if (focusIndex != panel.sliders.size + index) confirmArmedId = null
                         focusIndex = panel.sliders.size + index
@@ -397,77 +398,6 @@ private fun QuickSliderRow(item: SliderItem, focused: Boolean, onSet: (Int) -> U
         }
         // The one slider look, Settings' too (ShellSlider).
         ShellSlider(fraction, focused, Modifier.fillMaxWidth().padding(top = 8.dp))
-    }
-}
-
-/**
- * One tile. Lit means on (a toggle that is on); dim means off or "this
- * is a value, not a switch" -- the quick-settings cue, kept literal so a
- * glance answers "what is on right now" without reading a word.
- */
-@Composable
-private fun QuickTileView(
-    tile: QuickTile,
-    focused: Boolean,
-    confirmArmed: Boolean,
-    status: String?,
-    onClick: () -> Unit,
-) {
-    val lit = tile.on == true
-    val shape = Corners.Plate
-    // The selection is drawn only while a pad drives (docs/SPEC.md 6e).
-    val ring = focused && dev.droidtop.shell.gamepad.input.PadModality.showsFocus
-    val background = when {
-        confirmArmed -> MenuTokens.NoticeDanger.copy(alpha = 0.22f)
-        lit -> MenuTokens.Accent.copy(alpha = 0.24f)
-        ring -> MenuTokens.SurfaceSelected
-        else -> MenuTokens.Surface
-    }
-    val tint = when {
-        confirmArmed -> MenuTokens.NoticeDanger
-        lit -> MenuTokens.Accent
-        else -> MenuTokens.Value
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 104.dp)
-            .clip(shape)
-            .background(background)
-            .focusRing(ring, shape)
-            .padRow(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            QuickGlyphIcon(glyph = tile.glyph, tint = tint, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.weight(1f))
-            when {
-                // The one switch look, Settings' too (ShellSwitch); a flip is one A, as before.
-                tile.on != null -> ShellSwitch(tile.on)
-                tile.opens -> Text("›", color = MenuTokens.Placeholder, style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Text(
-            if (confirmArmed) "${tile.label}: ${PressWords.again}" else tile.label,
-            color = if (confirmArmed) MenuTokens.NoticeDanger else MenuTokens.OnSurface,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            maxLines = if (focused) 1 else 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.focusMarquee(focused),
-        )
-        val second = status ?: tile.value
-        if (second != null) {
-            Text(
-                second,
-                color = MenuTokens.OnSurfaceMuted,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = if (focused) 1 else 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.focusMarquee(focused),
-            )
-        }
     }
 }
 
