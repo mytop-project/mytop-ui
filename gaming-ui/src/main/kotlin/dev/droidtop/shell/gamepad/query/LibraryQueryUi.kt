@@ -251,22 +251,15 @@ internal fun LibraryFilterSheet(
         }
     }
     val rows = entries.filterIsInstance<FilterEntry.Row>()
-    // The row list shrinks when a filter or a view goes away; the cursor
-    // never points past the end it is drawn against.
-    LaunchedEffect(rows.size) {
-        navigation.index = navigation.index.coerceIn(0, (rows.size - 1).coerceAtLeast(0))
-    }
+    val selectedIndex = navigation.indexFor(rows.size)
 
     ShellDialog(onDismissRequest = onDismiss) {
         GatePadInThisDialog()
         GamingLibraryFilterPanel(
-            current = navigation.index,
+            navigation = navigation,
             rowCount = rows.size,
             inputEnabled = naming == null,
-            onMove = { index, repeat ->
-                moveCue(index != navigation.index, repeat)
-                navigation.index = index
-            },
+            onMove = { index, repeat -> moveCue(index != selectedIndex, repeat) },
             onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
             onBack = { navigation.back(onDismiss) },
             onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
@@ -277,7 +270,7 @@ internal fun LibraryFilterSheet(
                     focusLabel = "Filter",
                     title = openFacet?.label ?: "Filter",
                     hints = listOf(
-                        HintBinding(GamepadAction.A, rows.getOrNull(navigation.index)?.hint ?: "Select"),
+                        HintBinding(GamepadAction.A, rows.getOrNull(selectedIndex)?.hint ?: "Select"),
                         HintBinding(GamepadAction.X, "Clear") { !query.isEmpty },
                         HintBinding(GamepadAction.B, if (openFacet != null) "Back" else "Close"),
                     ),
@@ -309,7 +302,7 @@ internal fun LibraryFilterSheet(
                             },
                         )
                     } else if (entry.subtitle == null && !entry.chevron && !entry.danger && entry.onLongClick == null) {
-                        GamingLibraryChoiceRow(entry.title, entry.value, rows.indexOf(entry) == navigation.index, entry.onClick ?: {})
+                        GamingLibraryChoiceRow(entry.title, entry.value, rows.indexOf(entry) == selectedIndex, entry.onClick ?: {})
                     } else {
                         MenuRow(
                             title = entry.title,
@@ -317,7 +310,7 @@ internal fun LibraryFilterSheet(
                             subtitle = entry.subtitle,
                             chevron = entry.chevron,
                             danger = entry.danger,
-                            selected = rows.indexOf(entry) == navigation.index,
+                            selected = rows.indexOf(entry) == selectedIndex,
                             onLongClick = entry.onLongClick,
                             onClick = entry.onClick ?: {},
                         )

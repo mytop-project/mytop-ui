@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -42,13 +43,12 @@ fun GamingLibraryFilters(
             FilterRow(label, if (enabled) "On" else "Off", toggle)
         } + FilterRow("Clear filters", null, onClear)
     }
-    val current = navigation.index.coerceIn(0, rows.lastIndex.coerceAtLeast(0))
+    val current = navigation.indexFor(rows.size)
     fun goBack() = navigation.back(onDismiss)
     dialog(::goBack) {
         GamingLibraryFilterPanel(
-            current = current,
+            navigation = navigation,
             rowCount = rows.size,
-            onMove = { index, _ -> navigation.index = index },
             onActivate = { rows[it].action() },
             onBack = ::goBack,
             onClear = onClear,
@@ -78,10 +78,10 @@ private data class FilterRow(val title: String, val value: String?, val action: 
 /** One filter panel input path with room for each platform's dialog and hints. */
 @Composable
 fun GamingLibraryFilterPanel(
-    current: Int,
+    navigation: GamingFilterNavigation<*>,
     rowCount: Int,
     inputEnabled: Boolean = true,
-    onMove: (Int, Boolean) -> Unit,
+    onMove: (Int, Boolean) -> Unit = { _, _ -> },
     onActivate: (Int) -> Unit,
     onBack: () -> Unit,
     onClear: () -> Unit,
@@ -89,11 +89,16 @@ fun GamingLibraryFilterPanel(
     panel: @Composable (Modifier, (PadPress) -> Boolean, @Composable ColumnScope.() -> Unit) -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val current = navigation.indexFor(rowCount)
+    LaunchedEffect(navigation, rowCount) { navigation.reconcile(rowCount) }
     val modifier = Modifier.width(LocalShellWindow.current.panelWidth(560.dp))
     panel(modifier, { press ->
         inputEnabled && handleGamingLibraryFilterPress(
             press, current, rowCount,
-            onMove = { onMove(it, press.repeat) },
+            onMove = {
+                onMove(it, press.repeat)
+                navigation.index = it
+            },
             onActivate = onActivate,
             onBack = onBack,
             onClear = onClear,

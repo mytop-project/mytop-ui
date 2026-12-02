@@ -36,6 +36,12 @@ class GamingFilterNavigation<Facet> {
         private set
     private var parentIndex = 0
 
+    fun indexFor(rowCount: Int): Int = index.coerceIn(0, (rowCount - 1).coerceAtLeast(0))
+
+    fun reconcile(rowCount: Int) {
+        index = indexFor(rowCount)
+    }
+
     fun open(facet: Facet) {
         parentIndex = index
         this.facet = facet
