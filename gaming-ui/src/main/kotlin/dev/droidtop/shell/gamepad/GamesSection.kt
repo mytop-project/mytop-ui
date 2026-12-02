@@ -39,7 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -144,6 +143,8 @@ import dev.droidtop.shell.gamepad.theme.EsDeThemedView
 import dev.droidtop.shell.gamepad.theme.EsDeSystemElementLayer
 import dev.droidtop.shell.gamepad.theme.EsDeSystemSlot
 import dev.droidtop.shell.gamepad.theme.EsDeSystemViewPasses
+import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemCamera
+import dev.droidtop.shell.gamepad.theme.onEsDeSystemFocused
 import dev.droidtop.shell.gamepad.theme.EsDeViewLayer
 import dev.droidtop.library.theme.EsDeSystemSlide
 import dev.droidtop.library.theme.strOrNull
@@ -858,7 +859,7 @@ internal fun GamesSection(
                             // not.
                             val slidingSystems = systemToSystem == EsDeTransitionAnimation.SLIDE &&
                                 orderedGroups.size > 1
-                            val camOffset = remember { mutableFloatStateOf(0f) }
+                            val camOffset = rememberEsDeSystemCamera(restoredSystemIndex)
                             val slideHorizontal = remember(listElement) {
                                 EsDeSystemSlide.slidesHorizontally(listElement?.type, listElement.strOrNull("type"))
                             }
@@ -878,7 +879,10 @@ internal fun GamesSection(
                                             items = items,
                                             firstItemFocus = firstFocus,
                                             modifier = Modifier.fillMaxSize(),
-                                            onFocusedIndexChanged = onSystemFocused,
+                                            onFocusedIndexChanged = { index ->
+                                                camOffset.onEsDeSystemFocused(listElement?.type, index)
+                                                onSystemFocused(index)
+                                            },
                                             initialFocusIndex = restoredSystemIndex,
                                             focusedSystemEntries = focusedSystemEntries,
                                             systemContext = systemContext,

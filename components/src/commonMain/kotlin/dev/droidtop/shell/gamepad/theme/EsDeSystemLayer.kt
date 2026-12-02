@@ -1,12 +1,24 @@
 package dev.droidtop.shell.gamepad.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import dev.droidtop.library.theme.EsDeSystemSlide
+
+/** Start the backdrop camera on the same system as the restored primary focus. */
+@Composable
+fun rememberEsDeSystemCamera(initialIndex: Int): MutableFloatState =
+    remember { mutableFloatStateOf(initialIndex.toFloat()) }
+
+/** Grid and text-list themes report focus without a continuous carousel camera. */
+fun MutableFloatState.onEsDeSystemFocused(primaryType: String?, index: Int) {
+    if (primaryType != "carousel") floatValue = index.toFloat()
+}
 
 /**
  * One half of the system view's element layer -- the elements below the

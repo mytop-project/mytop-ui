@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -57,7 +56,7 @@ fun <Layer> EsDeSystemBrowser(
     val focus = remember { FocusRequester() }
     val selected = focusedIndex.coerceIn(items.indices)
     val fade = rememberEsDeSystemFade(selected, animation)
-    val camera = remember { mutableFloatStateOf(selected.toFloat()) }
+    val camera = rememberEsDeSystemCamera(selected)
     val cameraMoving by remember(camera) { derivedStateOf { EsDeSystemSlide.animating(camera.floatValue) } }
     val slide = animation == EsDeTransitionAnimation.SLIDE
     val splitStationary = slide && cameraMoving
@@ -107,7 +106,7 @@ fun <Layer> EsDeSystemBrowser(
                     initialFocusIndex = selected,
                     fontFamily = fontFamily,
                     onFocusedIndexChanged = { index ->
-                        if (primary.type != "carousel") camera.floatValue = index.toFloat()
+                        camera.onEsDeSystemFocused(primary.type, index)
                         onFocus(index)
                     },
                     onCamOffsetChanged = { camera.floatValue = it },
