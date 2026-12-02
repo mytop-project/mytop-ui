@@ -1134,13 +1134,13 @@ internal fun LibrarySearchDialog(
                     imeAction = ImeAction.Search,
                     showKeyboardOnFocus = dev.droidtop.shell.gamepad.raisesKeyboardWithFocus,
                 ),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                    onSearch = {
-                        keyboard?.hide()
-                        typing = false
-                        focusKey = firstResult?.key
-                    },
-                ),
+                onSubmit = {
+                    keyboard?.hide()
+                    typing = false
+                    focusKey = firstResult?.key
+                },
+                // The search panel uses gamepad confirm to start typing or pick a result.
+                submitWithConfirm = false,
                 modifier = Modifier
                     .padding(top = 12.dp)
                     // A tap on the field is choosing to type.

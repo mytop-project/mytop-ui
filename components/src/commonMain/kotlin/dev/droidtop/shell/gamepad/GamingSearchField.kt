@@ -31,8 +31,8 @@ fun GamingSearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
     onSubmit: (() -> Unit)? = null,
+    submitWithConfirm: Boolean = true,
 ) {
     val style = MaterialTheme.typography.bodyLarge
     var focused by remember { mutableStateOf(false) }
@@ -41,7 +41,7 @@ fun GamingSearchField(
         onValueChange = onValueChange,
         singleLine = true,
         keyboardOptions = keyboardOptions,
-        keyboardActions = if (onSubmit == null) keyboardActions else KeyboardActions(onSearch = { onSubmit() }),
+        keyboardActions = if (onSubmit == null) KeyboardActions.Default else KeyboardActions(onSearch = { onSubmit() }),
         textStyle = style.copy(color = MenuTokens.OnSurface),
         cursorBrush = SolidColor(MenuTokens.Accent),
         decorationBox = { inner ->
@@ -51,7 +51,7 @@ fun GamingSearchField(
             }
         },
         modifier = Modifier.fillMaxWidth().then(modifier)
-            .then(if (onSubmit == null) Modifier else Modifier.onPad(preview = true) { press ->
+            .then(if (onSubmit == null || !submitWithConfirm) Modifier else Modifier.onPad(preview = true) { press ->
                 if (press.action != GamepadAction.A) return@onPad false
                 onSubmit()
                 true
