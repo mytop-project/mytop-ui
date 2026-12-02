@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +45,7 @@ fun GamingPadFocusHolder(
             }
         }
     }
-    Box(modifier.onFocusChanged { inside = it.hasFocus }) { content() }
+    Box(modifier.onFocusChanged { inside = it.hasFocus }.focusGroup()) { content() }
 }
 
 /** When the holder tries to place the focus. Pure. */
