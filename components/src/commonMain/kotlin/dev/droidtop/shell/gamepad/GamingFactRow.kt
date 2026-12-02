@@ -1,6 +1,7 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,10 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,6 +124,9 @@ fun GamingDetailFactRow(
     showFullDescription: Boolean = false,
     useComposeFocus: Boolean = false,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    uniformSummaryLines: Int? = null,
+    titleAdornment: (@Composable () -> Unit)? = null,
 ) {
     val window = LocalShellWindow.current
     var focused by remember { mutableStateOf(false) }
@@ -128,22 +134,35 @@ fun GamingDetailFactRow(
     val interaction = when {
         onSelect == null -> Modifier
         useComposeFocus -> Modifier.padSelectable(onFocus = { focused = it }, onPress = onSelect)
-        else -> Modifier.padRow(onClick = onSelect)
+        else -> Modifier.padRow(onClick = onSelect, onLongClick = onLongClick)
     }
     Row(
-        modifier = modifier.gamingMenuRowFrame(highlighted, ownScrollKeeping = onSelect != null && !useComposeFocus)
-            .then(interaction)
+        modifier = modifier.gamingMenuRowFrame(
+            highlighted,
+            minHeight = uniformSummaryLines?.let { uniformRowHeight(it) },
+            ownScrollKeeping = onSelect != null && !useComposeFocus,
+        ).then(interaction)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(Space.Md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Hair)) {
-            GamingRowTitle(fact.title)
-            fact.subtitle?.let { description ->
+            if (titleAdornment == null) {
+                GamingRowTitle(fact.title)
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.Sm),
+                ) {
+                    GamingRowTitle(fact.title, Modifier.weight(1f, fill = false))
+                    titleAdornment()
+                }
+            }
+            fact.subtitle?.takeIf { uniformSummaryLines != 0 }?.let { description ->
                 if (showFullDescription) {
                     SelectionContainer { GamingRowSubtitle(description, maxLines = Int.MAX_VALUE) }
                 } else {
-                    GamingRowSubtitle(description, maxLines = 2)
+                    GamingRowSubtitle(description, maxLines = uniformSummaryLines ?: 2)
                 }
             }
         }
@@ -151,9 +170,56 @@ fun GamingDetailFactRow(
             val width = LocalValueColumnWidth.current
             GamingRowValue(
                 value, if (highlighted) MenuTokens.OnSurface else MenuTokens.Value,
-                maxLines = MenuTokens.ValueMaxLines, path = false,
-                modifier = if (width == null) Modifier else Modifier.widthIn(min = width, max = width),
+                maxLines = if (uniformSummaryLines == null) MenuTokens.ValueMaxLines else MenuTokens.UniformValueMaxLines,
+                path = fact.path,
+                modifier = Modifier.valueShare().widthIn(
+                    min = width ?: MenuTokens.ValueColumnMinWidth,
+                    max = MenuTokens.ValueColumnMaxWidth,
+                ),
             )
         }
+        fact.on?.let { on ->
+            Box(contentAlignment = Alignment.CenterEnd) { ShellSwitch(on) }
+        }
+        if (fact.onActivate != null || fact.typed != null) {
+            Text("›", color = MenuTokens.Placeholder, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+/**
+ * A row's value column never takes more than [MenuTokens.ValueMaxShare] of the width left to it. The shared value
+ * column is up to [MenuTokens.ValueColumnMaxWidth] wide, and the Quick Menu's pane is about as wide as that, so a
+ * long value pushed the title to zero width and an info row read as a bare value (rig, build 1715, Quick Menu >
+ * Plugins > Sample, mytop-project/tracker#316). Capping the outer constraint leaves the inner width modifiers to settle
+ * inside it, so it must come FIRST in the chain: after a fixed width it capped that width instead of the row's, and
+ * a touch row's arrows (two 48 dp targets) left its value one letter wide ("A", "B" on a plugin's Permissions
+ * screen at 1920x1080, rig, build 1768).
+ */
+fun Modifier.valueShare(): Modifier = layout { measurable, constraints ->
+    val cap = if (constraints.hasBoundedWidth) (constraints.maxWidth * MenuTokens.ValueMaxShare).toInt() else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, cap), maxWidth = cap))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/**
+ * The least height of a [uniformHeight] row: one title line plus
+ * [summaryLines] lines of summary plus the row's padding, derived from the
+ * CURRENT type scale (sp through the font scale the Text size setting
+ * drives), so it grows with the setting. It used to make room for two title
+ * lines on every row, which left single-line rows twice their height and
+ * three rows to a page (mytop-project/tracker#664); a wrapped title now grows its
+ * own row.
+ */
+@Composable
+fun uniformRowHeight(summaryLines: Int = 2): androidx.compose.ui.unit.Dp {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val padding = LocalShellWindow.current.rowVerticalPadding
+    val title = MaterialTheme.typography.bodyLarge
+    val summary = MaterialTheme.typography.bodySmall
+    return with(density) {
+        fun line(style: androidx.compose.ui.text.TextStyle) =
+            (if (style.lineHeight.isSpecified) style.lineHeight else style.fontSize * 1.4f).toDp()
+        maxOf(MenuTokens.ListRowMinHeight, line(title) + line(summary) * summaryLines + padding * 2)
     }
 }

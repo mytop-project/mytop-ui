@@ -27,14 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.droidtop.ui.shared.tabularFigures
-import androidx.compose.ui.unit.isSpecified
 import dev.droidtop.library.settings.CatalogIcon
 import dev.droidtop.library.settings.NoticeTone
 import dev.droidtop.ui.shared.LocalNoticePalette
@@ -462,21 +460,6 @@ fun MenuRow(
 }
 
 /**
- * A row's value column never takes more than [MenuTokens.ValueMaxShare] of the width left to it. The shared value
- * column is up to [MenuTokens.ValueColumnMaxWidth] wide, and the Quick Menu's pane is about as wide as that, so a
- * long value pushed the title to zero width and an info row read as a bare value (rig, build 1715, Quick Menu >
- * Plugins > Sample, mytop-project/tracker#316). Capping the outer constraint leaves the inner width modifiers to settle
- * inside it, so it must come FIRST in the chain: after a fixed width it capped that width instead of the row's, and
- * a touch row's arrows (two 48 dp targets) left its value one letter wide ("A", "B" on a plugin's Permissions
- * screen at 1920x1080, rig, build 1768).
- */
-private fun Modifier.valueShare(): Modifier = layout { measurable, constraints ->
-    val cap = if (constraints.hasBoundedWidth) (constraints.maxWidth * MenuTokens.ValueMaxShare).toInt() else constraints.maxWidth
-    val placeable = measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, cap), maxWidth = cap))
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-}
-
-/**
  * The shell's one status chip (DroidDeck's Chip, ui/FrontEndWidgets.kt at 9310d19): a fact in
  * small capitals on a pill of [fill] with a hairline of its own [ink], so it reads over art and
  * over a page alike. A capsule's corner marks and a place's header facts are both this chip.
@@ -533,25 +516,3 @@ private fun AdjustArrow(glyph: String, label: String, onPress: () -> Unit) {
 
 /** The widest a row's tag ([MenuRow]'s chip) may draw: room for "Anti-features" at the label size, never more. */
 private val ROW_TAG_MAX_WIDTH = 120.dp
-
-/**
- * The least height of a [uniformHeight] row: one title line plus
- * [summaryLines] lines of summary plus the row's padding, derived from the
- * CURRENT type scale (sp through the font scale the Text size setting
- * drives), so it grows with the setting. It used to make room for two title
- * lines on every row, which left single-line rows twice their height and
- * three rows to a page (mytop-project/tracker#664); a wrapped title now grows its
- * own row.
- */
-@Composable
-internal fun uniformRowHeight(summaryLines: Int = 2): androidx.compose.ui.unit.Dp {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val padding = LocalShellWindow.current.rowVerticalPadding
-    val title = MaterialTheme.typography.bodyLarge
-    val summary = MaterialTheme.typography.bodySmall
-    return with(density) {
-        fun line(style: androidx.compose.ui.text.TextStyle) =
-            (if (style.lineHeight.isSpecified) style.lineHeight else style.fontSize * 1.4f).toDp()
-        maxOf(MenuTokens.ListRowMinHeight, line(title) + line(summary) * summaryLines + padding * 2)
-    }
-}

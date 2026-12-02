@@ -18,7 +18,15 @@ import dev.droidtop.library.LibraryEntryKind
 import dev.droidtop.library.isUnscraped
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.AnchoredMenu
-import dev.droidtop.shell.gamepad.MenuRow
+import dev.droidtop.shell.gamepad.GamingDetailFactRow
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import dev.droidtop.ui.shared.R as SharedR
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.QuickGlyph
 import dev.droidtop.shell.gamepad.anchorFor
@@ -45,7 +53,7 @@ import dev.droidtop.shell.gamepad.theme.UiSound
  *   ([AnchoredMenu]) with the rows the page gives.
  * - **The tab strip** ([GamingPageTabStrip]): every [PageTab], always drawn, owning L1/R1 while the page is open (the
  *   "nearest strip takes them" rule, docs/SPEC.md 7j, "Gaming controls").
- * - **The tab's rows** ([rowsByTab]): Settings' rows ([MenuRow]), an empty tab saying its [PageTab.emptyLine], and
+ * - **The tab's rows** ([rowsByTab]): shared detail rows ([GamingDetailFactRow]), an empty tab saying its [PageTab.emptyLine], and
  *   while the cursor is in them the selected row's full text in the detail strip under the list.
  *
  * Every word the frame draws itself (each tab's empty line, the status row's labels, the L2 hint, the shared Options
@@ -123,20 +131,24 @@ internal fun GamePageFrame(
             AnchoredMenu(anchor, title, rows, dismiss, useGamingActionRows = title == OPTIONS || title == RUN_WITH)
         },
         renderRow = { fact, selected, activate, options ->
-            MenuRow(
-                title = fact.title,
-                subtitle = fact.subtitle,
-                value = fact.value,
-                switchOn = fact.on,
-                valuePath = fact.path,
-                statusMark = fact.mark,
-                chevron = fact.onActivate != null || fact.typed != null,
+            val switchModifier = fact.on?.let { on ->
+                val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
+                Modifier.semantics {
+                    stateDescription = spoken
+                    role = Role.Switch
+                    toggleableState = ToggleableState(on)
+                }
+            } ?: Modifier
+            GamingDetailFactRow(
+                fact = fact,
                 selected = selected,
-                uniformHeight = true,
-                uniformSummaryLines = if (fact.subtitle != null) 2 else 0,
-                ownScrollKeeping = true,
-                onClick = activate,
+                onSelect = activate,
                 onLongClick = options,
+                uniformSummaryLines = if (fact.subtitle != null) 2 else 0,
+                modifier = switchModifier,
+                titleAdornment = fact.mark?.let { mark ->
+                    { dev.droidtop.ui.shared.StatusGlyph(mark, MenuTokens.Accent) }
+                },
             )
         },
         editField = { initial, hint, title, done ->
