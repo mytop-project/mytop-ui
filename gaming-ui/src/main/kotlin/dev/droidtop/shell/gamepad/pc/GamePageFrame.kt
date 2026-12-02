@@ -677,16 +677,14 @@ internal fun pageStatuses(
     update: String? = entry.availableUpdate,
 ): List<PageStatus> {
     val kind = PageKind.of(entry)
+    val readiness = gamingPageReadiness(
+        ready = play.ready,
+        verb = kind.verb,
+        runner = runsWith,
+        reason = play.detail.ifBlank { play.verb },
+    )
     return listOfNotNull(
-        if (play.ready) {
-            PageStatus(
-                PageStatusKind.READY,
-                runsWith?.takeIf { it.isNotBlank() }?.let { "Ready to ${kind.verb} with $it" } ?: "Ready to ${kind.verb}",
-                PageStatusTone.GOOD,
-            )
-        } else {
-            PageStatus(PageStatusKind.READY, "Not ready to ${kind.verb}: " + play.detail.ifBlank { play.verb }, PageStatusTone.WAITING)
-        },
+        PageStatus(PageStatusKind.READY, readiness.label, readiness.tone),
         update?.let { PageStatus(PageStatusKind.UPDATE, "Update: " + GameUpdates.line(it), PageStatusTone.GOOD) },
         cloudSaves?.let { (line, mark) ->
             PageStatus(

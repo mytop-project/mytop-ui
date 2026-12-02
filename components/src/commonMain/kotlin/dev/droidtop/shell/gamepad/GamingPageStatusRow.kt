@@ -17,6 +17,26 @@ import dev.droidtop.shell.gamepad.Space
 
 enum class PageStatusTone { GOOD, PLAIN, WAITING }
 
+data class GamingPageReadiness(val label: String, val tone: PageStatusTone)
+
+fun gamingPageReadiness(
+    ready: Boolean,
+    verb: String = "play",
+    runner: String? = null,
+    reason: String? = null,
+    running: Boolean = false,
+): GamingPageReadiness = when {
+    running -> GamingPageReadiness("Running", PageStatusTone.GOOD)
+    ready -> {
+        val withRunner = runner?.takeIf(String::isNotBlank)?.let { " with $it" }.orEmpty()
+        GamingPageReadiness("Ready to $verb$withRunner", PageStatusTone.GOOD)
+    }
+    else -> {
+        val detail = reason?.takeIf(String::isNotBlank)?.let { ": $it" }.orEmpty()
+        GamingPageReadiness("Not ready to $verb$detail", PageStatusTone.WAITING)
+    }
+}
+
 data class GamingPageStatus(
     val label: String,
     val tone: PageStatusTone,
