@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad.input
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.key.Key
@@ -137,8 +138,11 @@ private val clock = TimeSource.Monotonic.markNow()
 
 private fun nowMs(): Long = clock.elapsedNow().inWholeMilliseconds
 
-internal fun defaultPadAction(event: KeyEvent): GamepadAction? =
+private fun defaultPadAction(event: KeyEvent): GamepadAction? =
     PadKeyMap.actionFor(event.key, event.isShiftPressed)
+
+/** Host key translation used by all shared surfaces in this Gaming Mode window. */
+val LocalGamingPadAction = staticCompositionLocalOf<(KeyEvent) -> GamepadAction?> { ::defaultPadAction }
 
 /**
  * How a screen takes the pad: [handler] gets every [PadPress] that reaches this node and answers whether it used it
@@ -148,12 +152,12 @@ internal fun defaultPadAction(event: KeyEvent): GamepadAction? =
 fun Modifier.onPad(
     cadence: PadCadence = PadCadence.CHROME,
     preview: Boolean = false,
-    mapAction: (KeyEvent) -> GamepadAction? = ::defaultPadAction,
+    mapAction: ((KeyEvent) -> GamepadAction?)? = null,
     handler: (PadPress) -> Boolean,
 ): Modifier = composed {
     val edges = remember(cadence) { PadEdges(cadence) }
     val current by rememberUpdatedState(handler)
-    val currentMap by rememberUpdatedState(mapAction)
+    val currentMap by rememberUpdatedState(mapAction ?: LocalGamingPadAction.current)
     if (preview) {
         onPreviewKeyEvent { event -> edges.dispatch(event, preview = true, mapAction = currentMap) { current(it) } }
     } else {
