@@ -3,6 +3,8 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -209,4 +211,27 @@ fun GamingActionSheet(
             }
         },
     )
+}
+
+/** Game options use the same sheet whether the host can anchor it to a visible action or needs a dialog. */
+@Composable
+fun GamingGameOptions(
+    anchor: AnchorRect?,
+    actions: List<ActionRow>,
+    onDismiss: () -> Unit,
+    popup: @Composable (AnchorRect, @Composable () -> Unit) -> Unit,
+    dialog: @Composable (@Composable () -> Unit) -> Unit,
+) {
+    val window = LocalShellWindow.current
+    val sheet: @Composable (Modifier) -> Unit = { modifier ->
+        GamingActionSheet("Game options", actions, onDismiss = onDismiss, modifier = modifier)
+    }
+    if (anchor != null) {
+        popup(anchor) {
+            sheet(Modifier.width(window.panelWidth(GamingAnchoredMenuSize.width))
+                .heightIn(max = GamingAnchoredMenuSize.maxHeight(window.pressTarget, MenuTokens.RowSpacing)))
+        }
+    } else {
+        dialog { sheet(Modifier.width(window.panelWidth(480.dp))) }
+    }
 }
