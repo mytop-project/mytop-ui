@@ -55,7 +55,7 @@ import dev.droidtop.library.theme.EsDeViewTransition
  */
 private const val FADE_DURATION_MS = 120
 private const val FADE_WAIT_MS = 200
-private const val SLIDE_DURATION_MS = 400
+internal const val SLIDE_DURATION_MS = 400
 
 /** Fade a single mounted view through black before the host switches its active route. */
 class EsDeViewFade {
