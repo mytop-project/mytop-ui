@@ -7,6 +7,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.KeyframesSpec
 import androidx.compose.animation.core.animateFloat
@@ -17,6 +18,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import dev.droidtop.library.theme.EsDeTransitionAnimation
 import dev.droidtop.library.theme.EsDeViewTransition
 
@@ -194,4 +203,24 @@ fun esDeSystemFadeSpec(startFade: Float = 0f): KeyframesSpec<Float> {
         0.667f at 365
         0f at 468
     }
+}
+
+data class EsDeSystemFade(val elementIndex: Int, val opacity: State<Float>)
+
+/** The carousel advances immediately, while a fade replaces the surrounding elements at black. */
+@Composable
+fun rememberEsDeSystemFade(focusedIndex: Int, animation: EsDeTransitionAnimation): EsDeSystemFade {
+    var elementIndex by remember { mutableIntStateOf(focusedIndex) }
+    val opacity = remember { Animatable(0f) }
+    LaunchedEffect(focusedIndex, animation) {
+        if (animation == EsDeTransitionAnimation.FADE && elementIndex != focusedIndex) {
+            launch { opacity.animateTo(0f, esDeSystemFadeSpec(opacity.value)) }
+            delay(ES_DE_SYSTEM_FADE_MS / 2)
+            elementIndex = focusedIndex
+        } else {
+            elementIndex = focusedIndex
+            opacity.snapTo(0f)
+        }
+    }
+    return EsDeSystemFade(elementIndex, opacity.asState())
 }

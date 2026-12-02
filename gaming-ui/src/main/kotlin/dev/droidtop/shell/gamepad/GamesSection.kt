@@ -146,10 +146,8 @@ import dev.droidtop.shell.gamepad.theme.EsDeSystemSlot
 import dev.droidtop.shell.gamepad.theme.EsDeViewLayer
 import dev.droidtop.library.theme.EsDeSystemSlide
 import dev.droidtop.library.theme.strOrNull
-import androidx.compose.animation.core.Animatable
 import dev.droidtop.library.theme.EsDeViewTransition
-import dev.droidtop.shell.gamepad.theme.ES_DE_SYSTEM_FADE_MS
-import dev.droidtop.shell.gamepad.theme.esDeSystemFadeSpec
+import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemFade
 import dev.droidtop.shell.gamepad.theme.esDeTransitionContext
 import dev.droidtop.shell.gamepad.theme.esDeTransitionKind
 import dev.droidtop.shell.gamepad.theme.esDeViewTransition
@@ -157,9 +155,7 @@ import dev.droidtop.shell.gamepad.theme.ThemePrefs
 import dev.droidtop.ui.shared.Motion
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -731,25 +727,8 @@ internal fun GamesSection(
                         // always has.
                         val systemToSystem = esDeTransitions[EsDeViewTransition.SYSTEM_TO_SYSTEM]
                             ?: EsDeTransitionAnimation.INSTANT
-                        var elementSystemIndex by remember { mutableStateOf(focusedSystemIndex) }
-                        val systemFadeOpacity = remember { Animatable(0f) }
-                        LaunchedEffect(focusedSystemIndex, systemToSystem) {
-                            if (systemToSystem != EsDeTransitionAnimation.FADE ||
-                                elementSystemIndex == focusedSystemIndex
-                            ) {
-                                elementSystemIndex = focusedSystemIndex
-                                systemFadeOpacity.snapTo(0f)
-                            } else {
-                                launch {
-                                    systemFadeOpacity.animateTo(
-                                        0f,
-                                        esDeSystemFadeSpec(systemFadeOpacity.value),
-                                    )
-                                }
-                                delay(ES_DE_SYSTEM_FADE_MS / 2)
-                                elementSystemIndex = focusedSystemIndex
-                            }
-                        }
+                        val systemFade = rememberEsDeSystemFade(focusedSystemIndex, systemToSystem)
+                        val elementSystemIndex = systemFade.elementIndex
                         val focusedGroup = orderedGroups.getOrNull(elementSystemIndex)
                         val focusedGroupLabel = focusedGroup?.label
                         val theme = rememberActiveTheme(focusedGroup)
@@ -996,7 +975,7 @@ internal fun GamesSection(
                                     // is open. See EsDeThemedHelpSystem.
                                     backgroundDimmed = gamelistOptionsOpen,
                                     transition = esDeTransition,
-                                    systemFadeOpacity = systemFadeOpacity.value,
+                                    systemFadeOpacity = systemFade.opacity.value,
                                 )
                             }
                             // NO droidtop chrome over a themed screen: the
