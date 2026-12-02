@@ -65,7 +65,7 @@ fun NetworkGlyph(status: SystemStatusSnapshot, normal: Color = MenuTokens.OnSurf
     GamingNetworkGlyph(status.gamingStatus(), normal, height)
 }
 
-private fun SystemStatusSnapshot.gamingStatus(): GamingStatus = GamingStatus(
+fun SystemStatusSnapshot.gamingStatus(): GamingStatus = GamingStatus(
     network = when (network) {
         NetworkKind.WIFI -> GamingNetwork.WIFI
         NetworkKind.ETHERNET -> GamingNetwork.ETHERNET
