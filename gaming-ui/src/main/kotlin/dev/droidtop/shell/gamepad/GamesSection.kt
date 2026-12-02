@@ -114,12 +114,12 @@ import dev.droidtop.library.integrations.IntegrationStore
 import dev.droidtop.library.integrations.OpenWithTarget
 import dev.droidtop.library.integrations.openWithChipLabel
 import dev.droidtop.library.integrations.openWithTargetsFor
+import dev.droidtop.library.theme.esDeGamelistTitles
 import dev.droidtop.library.theme.SystemThemeColors
 import dev.droidtop.library.theme.EsDeCollectionKind
 import dev.droidtop.library.theme.ThemeAssets
 import dev.droidtop.library.scanFollowingGamesRoots
 import dev.droidtop.library.theme.EsDeTransitionAnimation
-import dev.droidtop.library.theme.boolOrNull
 import dev.droidtop.library.theme.primaryListElement
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.ControllerLayouts
@@ -435,16 +435,13 @@ internal fun GamesSection(
     val inCollectionGamelist = selectedGroup is GameGroup.Collection
     // A theme whose list does not name the source system (its own `systemNameSuffix` off, or no list
     // widget at all) would show the same title for two systems as two identical rows (tracker#497).
-    val themeNamesSystem = gamelistView?.primaryListElement()?.let { it.boolOrNull("systemNameSuffix") ?: true } ?: false
-    val gamelistWidgetItems = remember(systemGamesForGroup, inCollectionGamelist, themeNamesSystem) {
-        val labels = if (inCollectionGamelist && !themeNamesSystem) {
-            dev.droidtop.library.theme.esDeDisambiguatedTitles(
-                systemGamesForGroup.map { it.title },
-                systemGamesForGroup.map { it.systemId },
-            )
-        } else {
-            systemGamesForGroup.map { it.title }
-        }
+    val gamelistPrimary = gamelistView?.primaryListElement()
+    val gamelistWidgetItems = remember(systemGamesForGroup, inCollectionGamelist, gamelistPrimary) {
+        val labels = esDeGamelistTitles(
+            gamelistPrimary, inCollectionGamelist,
+            systemGamesForGroup.map { it.title },
+            systemGamesForGroup.map { it.systemId },
+        )
         systemGamesForGroup.mapIndexed { index, entry ->
             EsDeListItem(
                 key = entry.id,

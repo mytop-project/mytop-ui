@@ -77,3 +77,14 @@ fun esDeDisambiguatedTitles(titles: List<String>, systems: List<String?>): List<
         if (system.isNullOrEmpty() || (counts[title.lowercase()] ?: 0) < 2) title else "$title (${system.uppercase()})"
     }
 }
+
+/** Collection rows only need explicit disambiguation when the theme will not draw the system suffix. */
+fun esDeGamelistTitles(
+    primary: EsDeThemeElement?,
+    inCollection: Boolean,
+    titles: List<String>,
+    systems: List<String?>,
+): List<String> =
+    if (inCollection && (primary == null || primary.boolOrNull("systemNameSuffix") == false)) {
+        esDeDisambiguatedTitles(titles, systems)
+    } else titles
