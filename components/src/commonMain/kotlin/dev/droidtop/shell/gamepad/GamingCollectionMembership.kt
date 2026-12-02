@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +45,20 @@ fun GamingCollectionMembershipEditor(
     enabled: Boolean = true,
     canClose: Boolean = true,
     status: @Composable () -> Unit = {},
+    createCollection: ((String, () -> Unit) -> Unit)? = null,
+    nameField: @Composable (String, (String) -> Unit, Boolean) -> Unit = { name, change, editable ->
+        OutlinedTextField(
+            value = name,
+            onValueChange = change,
+            label = { Text("Collection name") },
+            enabled = editable,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    },
     additionalRows: LazyListScope.() -> Unit = {},
 ) {
+    var draft by remember { mutableStateOf<String?>(null) }
     val back = remember { FocusRequester() }
     LaunchedEffect(back, canClose) {
         if (canClose) requestFocusWhenAttached(back, "Collections Back")
@@ -78,6 +91,22 @@ fun GamingCollectionMembershipEditor(
             item(key = "status") { status() }
             gamingCollectionMembershipRows(rows, enabled, onToggle)
             additionalRows()
+            if (createCollection != null) item(key = "new-collection") {
+                val name = draft
+                if (name == null) {
+                    ShellChip("+ New collection", enabled = enabled, onClick = { draft = "" })
+                } else {
+                    Column(Modifier.padding(vertical = 8.dp)) {
+                        nameField(name, { draft = it }, enabled)
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ShellChip("Create", primary = true, enabled = enabled && name.isNotBlank(), onClick = {
+                                createCollection(name.trim()) { draft = null }
+                            })
+                            ShellChip("Cancel", enabled = canClose, onClick = { draft = null })
+                        }
+                    }
+                }
+            }
         }
         ShellChip(
             "Back",

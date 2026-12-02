@@ -1,9 +1,6 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -48,8 +45,7 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
     var membership by remember { mutableStateOf<Set<String>>(emptySet()) }
     var loaded by remember { mutableStateOf(false) }
     var reloadToken by remember { mutableIntStateOf(0) }
-    var creatingNew by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf(false) }
 
     LaunchedEffect(reloadToken) {
         collections = library.getCollections()
@@ -62,7 +58,7 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
         gameTitle = entry.title,
         rows = collections.map { GamingCollectionMembership(it.id, it.name, it.id in membership) },
         background = Modifier.groundBackground(),
-        enabled = loaded,
+        enabled = loaded && !creating,
         onClose = onDismiss,
         onToggle = { collection ->
             scope.launch {
@@ -73,6 +69,40 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
         },
         status = {
             if (!loaded) GamingLoadingStatus(stringResource(R.string.loading))
+        },
+        createCollection = { name, created ->
+            if (!creating) {
+                creating = true
+                scope.launch {
+                    try {
+                        val collection = library.createCollection(name) ?: return@launch
+                        library.toggleCollectionMembership(collection.id, entry)
+                        created()
+                        reloadToken++
+                        CollectionsRefresh.bump()
+                    } finally {
+                        creating = false
+                    }
+                }
+            }
+        },
+        nameField = { name, change, editable ->
+            OutlinedTextField(
+                value = name,
+                onValueChange = change,
+                enabled = editable,
+                label = { Text(stringResource(R.string.collection_name)) },
+                singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(showKeyboardOnFocus = raisesKeyboardWithFocus),
+                colors = TextFieldDefaults.colors(
+                    focusedTextColor = MenuTokens.OnSurface,
+                    unfocusedTextColor = MenuTokens.OnSurface,
+                    focusedLabelColor = MenuTokens.OnSurface,
+                    unfocusedLabelColor = MenuTokens.OnSurfaceMuted,
+                ),
+                modifier = Modifier.fillMaxWidth().opensFocused("Collection name"),
+            )
+            OwnFieldKeyboard()
         },
     ) {
         if (!loaded) return@GamingCollectionMembershipEditor
@@ -86,46 +116,7 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
                 }
             }
         }
-        item {
-            if (creatingNew) {
-                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    OutlinedTextField(
-                        value = newName,
-                        onValueChange = { newName = it },
-                        label = { Text(stringResource(R.string.collection_name)) },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(showKeyboardOnFocus = raisesKeyboardWithFocus),
-                        colors = TextFieldDefaults.colors(
-                            focusedTextColor = MenuTokens.OnSurface,
-                            unfocusedTextColor = MenuTokens.OnSurface,
-                            focusedLabelColor = MenuTokens.OnSurface,
-                            unfocusedLabelColor = MenuTokens.OnSurfaceMuted,
-                        ),
-                        modifier = Modifier.fillMaxWidth().opensFocused("Collection name"),
-                    )
-                    // On a screen Android draws no keyboard on (the add-on display), droidtop's own (SPEC 4c, tracker#314).
-                    OwnFieldKeyboard()
-                    Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ShellChip("Create", primary = true, onClick = {
-                            val name = newName.trim()
-                            if (name.isNotEmpty()) {
-                                scope.launch {
-                                    val created = library.createCollection(name) ?: return@launch
-                                    library.toggleCollectionMembership(created.id, entry)
-                                    newName = ""
-                                    creatingNew = false
-                                    reloadToken++
-                                    CollectionsRefresh.bump()
-                                }
-                            }
-                        })
-                        ShellChip("Cancel", onClick = { creatingNew = false; newName = "" })
-                    }
-                }
-            } else {
-                CollectionActionRow("+ New collection") { creatingNew = true }
-            }
-        }
+
     }
 }
 
