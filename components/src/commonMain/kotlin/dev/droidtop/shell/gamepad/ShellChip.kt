@@ -76,6 +76,8 @@ fun ShellChip(
     onLongClick: (() -> Unit)? = null,
     // False where the strip draws the chosen tab's plate itself, gliding between tabs ([ViewStrip]).
     plate: Boolean = true,
+    // A launch may disable the focused button while its result is pending.
+    retainFocusWhenDisabled: Boolean = false,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -126,7 +128,7 @@ fun ShellChip(
                             }
                         }
                         .onFocusChanged { focused = it.isFocused }
-                        .focusable(enabled = enabled)
+                        .focusable(enabled = enabled || (retainFocusWhenDisabled && focused))
                         .then(press)
                 } else {
                     // The caller's cursor is the selection; a tap is still the press ([padRow]).

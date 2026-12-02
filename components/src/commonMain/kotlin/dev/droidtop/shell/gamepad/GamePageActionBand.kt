@@ -130,6 +130,7 @@ fun GamingPageActionBand(
                 primary = true,
                 large = true,
                 enabled = pressable,
+                retainFocusWhenDisabled = useComposeFocus,
                 selected = selectionFor(PageButton.PRIMARY),
                 onClick = { onPress(PageButton.PRIMARY) },
             )
