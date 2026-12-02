@@ -39,4 +39,20 @@ class GamingLibraryJumpMenuTest {
         menu.back(dismiss)
         assertEquals(1, dismissed)
     }
+
+    @Test
+    fun refreshKeepsHighlightedLetterAndLeavesAnEmptyPicker() {
+        val menu = GamingLibraryJumpMenu()
+        menu.gameActions(3, {}, {}).first().onSelect?.invoke()
+        menu.reconcileLetters(listOf("A", "B", "D"))
+        menu.focus.intValue = 1
+
+        menu.reconcileLetters(listOf("B", "C", "D"))
+        assertEquals(0, menu.focus.intValue)
+        assertTrue(menu.pickingLetter)
+
+        menu.reconcileLetters(emptyList())
+        assertFalse(menu.pickingLetter)
+        assertEquals(0, menu.focus.intValue)
+    }
 }

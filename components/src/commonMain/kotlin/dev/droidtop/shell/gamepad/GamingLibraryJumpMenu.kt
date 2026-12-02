@@ -2,6 +2,7 @@ package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ class GamingLibraryJumpMenu {
     val focus = mutableIntStateOf(0)
     var pickingLetter by mutableStateOf(false)
         private set
+    private var visibleLetters: List<String> = emptyList()
 
     fun gameActions(gameCount: Int, onJump: (Int) -> Unit, onDismiss: () -> Unit): List<ActionRow> {
         val indices = 0 until gameCount
@@ -37,15 +39,32 @@ class GamingLibraryJumpMenu {
         })
     }
 
+    internal fun reconcileLetters(labels: List<String>) {
+        if (!pickingLetter || visibleLetters == labels && labels.isNotEmpty()) return
+        if (labels.isEmpty()) {
+            closeLetters()
+            return
+        }
+        val previous = visibleLetters.getOrNull(focus.intValue)
+        val retained = labels.indexOf(previous).takeIf { it >= 0 }
+        focus.intValue = retained ?: focus.intValue.coerceIn(labels.indices)
+        visibleLetters = labels
+    }
+
     private fun openLetters() {
         pickingLetter = true
         focus.intValue = 0
     }
 
+    private fun closeLetters() {
+        pickingLetter = false
+        visibleLetters = emptyList()
+        focus.intValue = 0
+    }
+
     fun back(onDismiss: () -> Unit) {
         if (pickingLetter) {
-            pickingLetter = false
-            focus.intValue = 0
+            closeLetters()
         } else {
             onDismiss()
         }
@@ -68,7 +87,9 @@ fun GamingLibraryOptionsBody(
         GamingSheetActionRow(action, selected, activate, select)
     },
 ) {
-    val visible = if (menu.pickingLetter) letters else actions
+    val letterLabels = letters.map(ActionRow::title)
+    LaunchedEffect(menu, menu.pickingLetter, letterLabels) { menu.reconcileLetters(letterLabels) }
+    val visible = if (menu.pickingLetter && letters.isNotEmpty()) letters else actions
     val back: () -> Unit = { menu.back(onDismiss) }
     GamingActionSheetBody(
         focus = menu.focus,
