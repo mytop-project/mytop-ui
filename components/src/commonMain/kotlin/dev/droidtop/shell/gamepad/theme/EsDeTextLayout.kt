@@ -27,6 +27,8 @@ import dev.droidtop.library.theme.EsDeHorizontalAlignment
 import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeThemeValue
 import dev.droidtop.library.theme.EsDeVerticalAlignment
+import dev.droidtop.library.theme.applyTo
+import dev.droidtop.library.theme.esDeLetterCase
 import dev.droidtop.library.theme.esDeHorizontalAlignment
 import dev.droidtop.library.theme.esDeVerticalAlignment
 import dev.droidtop.library.theme.strOrNull
@@ -379,4 +381,45 @@ fun Modifier.esDeBackgroundBox(box: EsDeBackgroundBox): Modifier {
             }
         }
         .padding(start = box.padStart, end = box.padEnd, top = box.padTop, bottom = box.padBottom)
+}
+
+
+/** Draws a themed clock from the host's formatted local time. */
+@Composable
+fun EsDeClockFace(
+    element: EsDeThemeElement,
+    viewWidth: Dp,
+    viewHeight: Dp,
+    formatted: String,
+    fontFamily: FontFamily? = null,
+) {
+    // Real `letterCase` -- clock is a DateTimeComponent, which derives from
+    // TextComponent and so inherits LETTER_CASE through
+    // TextComponent::applyTheme (DateTimeComponent.cpp:341,
+    // TextComponent.cpp:643-658: uppercase/lowercase/capitalize/none).
+    val cased = esDeLetterCase(element.strOrNull("letterCase"))?.applyTo(formatted) ?: formatted
+    val color = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) } ?: inkOver(element)
+    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f)
+    // Same real scaling axis as EsDeThemedText/textlist rows, but a
+    // different real default: DateTimeComponent.cpp's own real default is
+    // FONT_SIZE_SMALL (0.035), not TextComponent's FONT_SIZE_MEDIUM
+    // (0.045), checked against ES-DE source.
+    val fontSizeFraction = element.valueOrNull<EsDeThemeValue.FloatValue>("fontSize")?.value ?: 0.035f
+    val fontSizeSp = with(LocalDensity.current) { (fontSizeFraction * esDeFontScreenSize(viewWidth, viewHeight).value).dp.toSp() }
+    // Real clock background box (DateTimeComponent.cpp:163-175, guarded on
+    // `backgroundColor` exactly as ES-DE guards on mClockBgColor) -- see
+    // EsDeBackgroundBox. Five of the ten themes measured for this pass set
+    // its padding, and a clock with a declared backgroundColor draws its
+    // box behind the time.
+    val background = backgroundBoxOf(element, viewWidth, viewHeight, opacity)
+    EsDeAlignedTextBlock(
+        element = element,
+        fontFamily = fontFamily,
+        viewWidth = viewWidth,
+        viewHeight = viewHeight,
+        text = cased,
+        color = color.copy(alpha = color.alpha * opacity),
+        fontSizeSp = fontSizeSp,
+        background = background,
+    )
 }

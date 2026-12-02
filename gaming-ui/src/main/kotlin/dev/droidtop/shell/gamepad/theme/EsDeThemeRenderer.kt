@@ -2059,35 +2059,7 @@ private fun EsDeThemedClock(element: EsDeThemeElement, viewWidth: Dp, viewHeight
             else SimpleDateFormat(strftimeToJavaPattern(declaredFormat), Locale.getDefault()).format(now)
         }.getOrDefault("")
     }
-    // Real `letterCase` -- clock is a DateTimeComponent, which derives from
-    // TextComponent and so inherits LETTER_CASE through
-    // TextComponent::applyTheme (DateTimeComponent.cpp:341,
-    // TextComponent.cpp:643-658: uppercase/lowercase/capitalize/none).
-    val cased = esDeLetterCaseOf(element.strOrNull("letterCase")).applyTo(formatted)
-    val color = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) } ?: inkOver(element)
-    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f)
-    // Same real scaling axis as EsDeThemedText/textlist rows, but a
-    // different real default: DateTimeComponent.cpp's own real default is
-    // FONT_SIZE_SMALL (0.035), not TextComponent's FONT_SIZE_MEDIUM
-    // (0.045), checked against ES-DE source.
-    val fontSizeFraction = element.valueOrNull<EsDeThemeValue.FloatValue>("fontSize")?.value ?: 0.035f
-    val fontSizeSp = with(LocalDensity.current) { (fontSizeFraction * esDeFontScreenSize(viewWidth, viewHeight).value).dp.toSp() }
-    // Real clock background box (DateTimeComponent.cpp:163-175, guarded on
-    // `backgroundColor` exactly as ES-DE guards on mClockBgColor) -- see
-    // EsDeBackgroundBox. Five of the ten themes measured for this pass set
-    // its padding, and a clock with a declared backgroundColor draws its
-    // box behind the time.
-    val background = backgroundBoxOf(element, viewWidth, viewHeight, opacity)
-    EsDeAlignedTextBlock(
-        element = element,
-        fontFamily = themeFontFamily(element),
-        viewWidth = viewWidth,
-        viewHeight = viewHeight,
-        text = cased,
-        color = color.copy(alpha = color.alpha * opacity),
-        fontSizeSp = fontSizeSp,
-        background = background,
-    )
+    EsDeClockFace(element, viewWidth, viewHeight, formatted, themeFontFamily(element))
 }
 
 /**
