@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
@@ -96,8 +93,7 @@ internal fun QuickSettingsPanel(
     var picking by remember { mutableStateOf<ChoiceItem?>(null) }
     var confirmArmedId by remember { mutableStateOf<String?>(null) }
     val statusById = remember { mutableStateMapOf<String, String>() }
-    val sheetWidthDp = LocalShellWindow.current.widthDp
-    val columns = remember(sheetWidthDp) { QuickTiles.columnsFor(sheetWidthDp) }
+    val columns = gamingQuickTileColumns(LocalShellWindow.current.widthDp)
 
     // The live catalog, rebuilt after every change -- a few preference
     // and system reads, off the main thread because SystemStatus takes a
@@ -271,12 +267,10 @@ internal fun QuickSettingsPanel(
                 },
             )
         }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+        GamingQuickTileGrid(
+            columns = columns,
             state = gridState,
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f),
         ) {
             itemsIndexed(panel.tiles, key = { _, tile -> tile.item.id }) { index, tile ->
                 val armed = confirmArmedId == tile.item.id

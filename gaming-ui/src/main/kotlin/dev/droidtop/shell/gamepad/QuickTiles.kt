@@ -322,17 +322,6 @@ object QuickTiles {
     }
 
     /**
-     * One column when the side panel leaves little room, two on a wider
-     * one, three when there is plenty -- the same call Android's quick
-     * settings makes. [sheetWidthDp] is the pane beside the rail.
-     */
-    fun columnsFor(sheetWidthDp: Int): Int = when {
-        sheetWidthDp >= 620 -> 3
-        sheetWidthDp >= 300 -> 2
-        else -> 1
-    }
-
-    /**
      * A slider's D-pad step: about a twentieth of its range, so
      * brightness (0..255) moves in visible jumps while volume (0..15)
      * still moves one notch at a time.
