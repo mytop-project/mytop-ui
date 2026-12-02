@@ -173,12 +173,6 @@ internal fun QuickMenu(
         val sections = remember(hasPlugins, hasSocial, uiMode, order) {
             QuickTiles.visibleSections(hasPlugins, hasSocial, uiMode, order)
         }
-        val selection = remember {
-            GamingQuickSectionState(startSection?.takeIf { it in sections } ?: QuickTiles.initialSection)
-        }
-        val section = selection.selected
-        val sectionStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-        LaunchedEffect(sections, section) { selection.reconcile(sections, QuickTiles.initialSection) }
         // What is waiting, for the rail's dots: read while the sheet is open, never polled.
         val notifications by NotificationsStore.items.collectAsState()
         val recentUnread by dev.droidtop.library.settings.Notices.unread.collectAsState()
@@ -193,40 +187,19 @@ internal fun QuickMenu(
             if (JobsSummary.runningCount(jobs) > 0) add(QuickSection.DOWNLOADS)
         }
 
-        // Preview: stepping the rail and closing win over the
-        // section inside, which holds focus and takes its own
-        // presses. R2 closes: the press that OPENED the sheet
-        // belonged to the shell underneath, so its release never
-        // acts here (docs/SPEC.md 6e) and only a fresh press
-        // closes. A held Select arrives as R2 too, so holding it
-        // again closes the sheet it opened. Start is the left
-        // menu's button, so it swaps to that menu rather than
-        // closing this one (mytop-project/tracker#258).
-        val keys = Modifier.onPad(preview = true) { press ->
-            handleGamingQuickShortcut(
-                action = press.action,
-                onClose = close,
-                onOpenMainMenu = onOpenLeftMenu,
-                onStepSection = { step ->
-                    val changed = selection.step(sections, step)
-                    dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds.play(
-                        if (changed) dev.droidtop.shell.gamepad.theme.UiSound.TAB else dev.droidtop.shell.gamepad.theme.UiSound.BUMP,
-                    )
-                },
-            )
-        }
-        GamingQuickSections(
+        GamingQuickMenuContents(
             window = window,
             panelWidth = sheetWidth,
             sections = sections,
-            selected = section,
-            preview = selection.preview,
-            states = sectionStates,
-            onPreview = selection::preview,
-            onSelect = selection::select,
-            input = keys,
+            preferredSection = QuickTiles.initialSection,
+            close = close,
+            openMainMenu = onOpenLeftMenu,
+            startSection = startSection,
             unread = dots,
-        ) { paneWidthDp ->
+            onStep = { changed ->
+                EsDeNavigationSounds.play(if (changed) UiSound.TAB else UiSound.BUMP)
+            },
+        ) { section, paneWidthDp ->
             when (section) {
                 // Catalog pages (Social, Downloads, Plugins and every plugin's page) pad their rows by the
                 // window's content gutter. Under the window's own size that was 2.8 percent of the whole

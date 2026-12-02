@@ -137,7 +137,7 @@ private val clock = TimeSource.Monotonic.markNow()
 
 private fun nowMs(): Long = clock.elapsedNow().inWholeMilliseconds
 
-private fun defaultPadAction(event: KeyEvent): GamepadAction? =
+internal fun defaultPadAction(event: KeyEvent): GamepadAction? =
     PadKeyMap.actionFor(event.key, event.isShiftPressed)
 
 /**
