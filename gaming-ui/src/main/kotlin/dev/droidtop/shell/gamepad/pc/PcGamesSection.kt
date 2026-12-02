@@ -502,9 +502,13 @@ internal fun PcGamesSection(
     val homeSearchAll = remember(games, searchOthers) { games.orEmpty() + searchOthers }
     val homeStrip = if (state.home) rememberHomeStrip(homeAll, systemNames, keep = null) else HomeStripData()
     val homeTabs = homeStrip.tabs
-    LaunchedEffect(homeTabs.size) { state.homeActivityCursor.selectTab(state.homeActivityCursor.tab, homeTabs.size, resetOnReselect = false) }
-    val homeTab = homeTabs.getOrNull(state.homeActivityCursor.tab)
-    LaunchedEffect(homeTab?.cards?.size) { state.homeActivityCursor.card = state.homeActivityCursor.card.coerceIn(0, ((homeTab?.cards?.size ?: 1) - 1).coerceAtLeast(0)) }
+    val homeTabIndex = state.homeActivityCursor.tab
+    val homeTab = homeTabs.getOrNull(homeTabIndex)
+    val homeCardIds = remember(homeTab) { homeTab?.cards.orEmpty().map { it.id } }
+    LaunchedEffect(homeTabs.size, homeTabIndex, homeCardIds) {
+        val changed = state.homeActivityCursor.selectTab(homeTabIndex, homeTabs.size, resetOnReselect = false)
+        if (!changed) state.homeActivityCursor.reconcileCards(homeCardIds)
+    }
     // Home's shelves (recent activity across every library) and PC Games'
     // Overview (the PC library's own), from the one shelf builder.
     var homeShelfList by remember { mutableStateOf(emptyList<PcShelf>()) }

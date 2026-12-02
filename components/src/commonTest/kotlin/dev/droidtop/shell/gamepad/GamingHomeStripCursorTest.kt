@@ -35,4 +35,18 @@ class GamingHomeStripCursorTest {
         assertEquals(1, cursor.tab)
         assertEquals(1, cursor.card)
     }
+
+    @Test
+    fun refreshedCardsKeepTheSelectedIdUntilItDisappears() {
+        val cursor = GamingHomeStripCursor()
+        cursor.reconcileCards(listOf("first", "selected", "last"))
+        cursor.stepCard(1, 3)
+        cursor.reconcileCards(listOf("new", "first", "selected", "last"))
+        assertEquals(2, cursor.card)
+        cursor.reconcileCards(listOf("new", "last"))
+        assertEquals(1, cursor.card)
+        cursor.stepTab(1, 2)
+        cursor.reconcileCards(listOf("last", "different"))
+        assertEquals(0, cursor.card)
+    }
 }

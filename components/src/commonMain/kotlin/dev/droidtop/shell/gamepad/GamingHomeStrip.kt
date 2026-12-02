@@ -80,12 +80,24 @@ class GamingHomeStripCursor {
     var tab by mutableIntStateOf(0)
         private set
     var card by mutableIntStateOf(0)
+    private var visibleCards = emptyList<String>()
+
+    /** Preserve the selected card by identity when the current list is refreshed. */
+    fun reconcileCards(ids: List<String>) {
+        val selected = visibleCards.getOrNull(card)
+        val index = if (selected == null) -1 else ids.indexOf(selected)
+        card = if (index >= 0) index else menuStep(card, ids.size, 0)
+        visibleCards = ids
+    }
 
     fun selectTab(index: Int, count: Int, resetOnReselect: Boolean = true): Boolean {
         val next = menuStep(index, count, 0)
         val changed = next != tab
         tab = next
-        if (changed || resetOnReselect) card = 0
+        if (changed || resetOnReselect) {
+            card = 0
+            visibleCards = emptyList()
+        }
         return changed
     }
 
