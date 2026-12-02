@@ -57,7 +57,6 @@ import dev.droidtop.library.settings.ChoiceItem
 import dev.droidtop.library.settings.GamingSettingsCatalog
 import dev.droidtop.library.settings.NestedScreenItem
 import dev.droidtop.library.settings.SliderItem
-import dev.droidtop.runtime.systemstatus.NetworkKind
 import dev.droidtop.runtime.systemstatus.SystemStatus
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.HintBinding
@@ -339,17 +338,7 @@ private fun QuickStatusHeader() {
     }
     val clock = remember(now) { DateFormat.getTimeFormat(context).format(now) }
     val controller = remember(now) { QuickTiles.describeControllers(connectedControllerNames()) }
-    val network = when (status.network) {
-        NetworkKind.WIFI -> "Wi-Fi" + (status.wifiLevel?.let { " $it/4" } ?: "")
-        NetworkKind.ETHERNET -> "Ethernet"
-        NetworkKind.CELLULAR -> "Mobile data"
-        NetworkKind.NONE -> "Offline"
-    }
-    val battery = status.batteryPercent?.let { "$it%" + if (status.charging) " charging" else "" } ?: "Battery unknown"
-
-    GamingQuickStatusHeader(
-        clock, "$battery   $network" + if (status.vpnActive) "   VPN" else "", controller,
-    )
+    GamingQuickStatusHeader(clock, status.gamingStatus(), controller, vpnActive = status.vpnActive)
 }
 
 /** A quick-settings slider: label, value, and the shell's one slider, which the D-pad moves. */

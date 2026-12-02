@@ -17,7 +17,23 @@ import androidx.compose.ui.unit.dp
 
 /** Quick Menu's device status header. Hosts supply their current device readings. */
 @Composable
-fun GamingQuickStatusHeader(clock: String, statusLine: String, controller: String?) {
+fun GamingQuickStatusHeader(
+    clock: String,
+    status: GamingStatus?,
+    controller: String?,
+    showNetwork: Boolean = true,
+    vpnActive: Boolean = false,
+) {
+    val battery = status?.let { snapshot ->
+        snapshot.batteryPercent?.let { "$it%" + if (snapshot.charging) " charging" else "" }
+    } ?: "Battery unknown"
+    val network = if (showNetwork && status != null) when (status.network) {
+        GamingNetwork.WIFI -> "Wi-Fi" + (status.wifiLevel?.let { " $it/4" } ?: "")
+        GamingNetwork.ETHERNET -> "Ethernet"
+        GamingNetwork.CELLULAR -> "Mobile data"
+        GamingNetwork.NONE -> if (status.networkValidationKnown) "Offline" else "No default network route"
+    } else null
+    val statusLine = listOfNotNull(battery, network, "VPN".takeIf { vpnActive }).joinToString("   ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
