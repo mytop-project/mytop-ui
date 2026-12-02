@@ -1,10 +1,14 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,24 +88,33 @@ fun GamingLibraryChoiceRow(
     title: String,
     value: String?,
     selected: Boolean,
+    subtitle: String? = null,
+    chevron: Boolean = false,
+    danger: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val window = LocalShellWindow.current
     Row(
         modifier = Modifier.gamingMenuRowFrame(selected)
-            .padRow(onClick = onClick)
+            .padRow(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        GamingRowTitle(title, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            GamingRowTitle(title, danger = danger)
+            subtitle?.let { GamingRowSubtitle(it, Int.MAX_VALUE) }
+        }
         if (value != null) {
             GamingRowValue(
                 value,
                 if (selected) MenuTokens.OnSurface else MenuTokens.Value,
                 maxLines = MenuTokens.ValueMaxLines,
                 path = false,
+                modifier = Modifier.widthIn(max = MenuTokens.ValueColumnMaxWidth),
             )
         }
+        if (chevron) Text("›", color = MenuTokens.Placeholder, style = MaterialTheme.typography.bodyLarge)
     }
 }

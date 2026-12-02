@@ -301,10 +301,8 @@ internal fun LibraryFilterSheet(
                                 if (name.isNotBlank()) if (asTab || onSaveOnly == null) onSaveView(name.trim()) else onSaveOnly(name.trim())
                             },
                         )
-                    } else if (entry.subtitle == null && !entry.chevron && !entry.danger && entry.onLongClick == null) {
-                        GamingLibraryChoiceRow(entry.title, entry.value, rows.indexOf(entry) == selectedIndex, entry.onClick ?: {})
                     } else {
-                        MenuRow(
+                        GamingLibraryChoiceRow(
                             title = entry.title,
                             value = entry.value,
                             subtitle = entry.subtitle,

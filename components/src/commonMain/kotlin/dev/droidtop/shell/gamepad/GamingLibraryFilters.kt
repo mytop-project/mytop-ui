@@ -36,12 +36,12 @@ fun GamingLibraryFilters(
         }
     } else {
         facets.filter { it.options.isNotEmpty() || it.current != null }.map { choice ->
-            FilterRow(choice.title, choice.current?.let(choice.label) ?: "›") {
+            FilterRow(choice.title, choice.current?.let(choice.label), chevron = true) {
                 navigation.open(choice.title)
             }
         } + toggles.map { (label, enabled, toggle) ->
-            FilterRow(label, if (enabled) "On" else "Off", toggle)
-        } + FilterRow("Clear filters", null, onClear)
+            FilterRow(label, if (enabled) "On" else "Off", action = toggle)
+        } + FilterRow("Clear filters", null, danger = true, action = onClear)
     }
     val current = navigation.indexFor(rows.size)
     fun goBack() = navigation.back(onDismiss)
@@ -64,7 +64,9 @@ fun GamingLibraryFilters(
             },
         ) {
             rows.forEachIndexed { position, row ->
-                GamingLibraryChoiceRow(row.title, row.value, current == position) {
+                GamingLibraryChoiceRow(
+                    row.title, row.value, current == position, chevron = row.chevron, danger = row.danger,
+                ) {
                     navigation.index = position
                     row.action()
                 }
@@ -73,7 +75,13 @@ fun GamingLibraryFilters(
     }
 }
 
-private data class FilterRow(val title: String, val value: String?, val action: () -> Unit)
+private data class FilterRow(
+    val title: String,
+    val value: String?,
+    val chevron: Boolean = false,
+    val danger: Boolean = false,
+    val action: () -> Unit,
+)
 
 /** One filter panel input path with room for each platform's dialog and hints. */
 @Composable
