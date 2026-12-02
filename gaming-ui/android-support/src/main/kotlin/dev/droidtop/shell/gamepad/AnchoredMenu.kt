@@ -72,6 +72,7 @@ fun AnchoredMenu(
     focus: MutableIntState = remember(rows.size) { mutableIntStateOf(0) },
     width: Dp = if (anchor == null) 480.dp else GamingAnchoredMenuSize.width,
     focusLabel: String = title,
+    useGamingActionRows: Boolean = false,
 ) {
     val window = LocalShellWindow.current
     val at = anchor?.takeIf { !LocalInGameOverlay.current }
@@ -86,6 +87,7 @@ fun AnchoredMenu(
                 onBack = onBack,
                 focus = focus,
                 focusLabel = focusLabel,
+                useGamingActionRows = useGamingActionRows,
                 modifier = Modifier.width(window.panelWidth(width)),
             )
         }
@@ -114,6 +116,7 @@ fun AnchoredMenu(
                 onBack = onBack,
                 focus = focus,
                 focusLabel = focusLabel,
+                useGamingActionRows = useGamingActionRows,
                 modifier = Modifier.width(window.panelWidth(width)).heightIn(max = maxHeight),
             )
         }

@@ -66,6 +66,7 @@ internal fun ActionSheetBody(
     focus: MutableIntState,
     focusLabel: String,
     modifier: Modifier = Modifier,
+    useGamingActionRows: Boolean = false,
 ) {
     GamingActionSheetItems(
         items = rows,
@@ -106,8 +107,9 @@ internal fun ActionSheetBody(
                 onDone = done,
             )
         },
-        action = { item, selected, activate, _ ->
-            MenuRow(
+        action = { item, selected, activate, select ->
+            if (useGamingActionRows) GamingSheetActionRow(item, selected, activate, select)
+            else MenuRow(
                 title = item.title,
                 subtitle = item.detail?.ifBlank { null },
                 danger = item.danger,

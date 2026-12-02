@@ -183,34 +183,42 @@ fun GamingActionSheet(
         editor = { _, _ -> },
         heading = {},
         note = {},
-        action = { action, selected, activate, select ->
-            val interaction = remember { MutableInteractionSource() }
-            val selectHovered by rememberUpdatedState(select)
-            LaunchedEffect(interaction) {
-                interaction.interactions.collect { if (it is HoverInteraction.Enter) selectHovered() }
-            }
-            val window = LocalShellWindow.current
-            val click = activate?.let { Modifier.padRow(silent = true, interactionSource = interaction, onClick = it) } ?: Modifier
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.Md),
-                modifier = Modifier
-                    .gamingMenuRowFrame(selected = selected)
-                    .hoverable(interaction)
-                    .then(click)
-                    .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    GamingRowTitle(action.title, danger = action.danger)
-                    action.detail?.takeIf(String::isNotBlank)?.let { GamingRowSubtitle(it, Int.MAX_VALUE) }
-                    val progress = action.progress
-                    val look = action.look
-                    if (progress != null && look != null) GamingJobProgress(progress, look)
-                }
-                action.switchOn?.let { ShellSwitch(it) }
-            }
-        },
+        action = { action, selected, activate, select -> GamingSheetActionRow(action, selected, activate, select) },
     )
+}
+
+@Composable
+fun GamingSheetActionRow(
+    action: ActionRow,
+    selected: Boolean,
+    activate: (() -> Unit)?,
+    select: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val selectHovered by rememberUpdatedState(select)
+    LaunchedEffect(interaction) {
+        interaction.interactions.collect { if (it is HoverInteraction.Enter) selectHovered() }
+    }
+    val window = LocalShellWindow.current
+    val click = activate?.let { Modifier.padRow(silent = true, interactionSource = interaction, onClick = it) } ?: Modifier
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Md),
+        modifier = Modifier
+            .gamingMenuRowFrame(selected = selected)
+            .hoverable(interaction)
+            .then(click)
+            .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
+    ) {
+        Column(Modifier.weight(1f)) {
+            GamingRowTitle(action.title, danger = action.danger)
+            action.detail?.takeIf(String::isNotBlank)?.let { GamingRowSubtitle(it, Int.MAX_VALUE) }
+            val progress = action.progress
+            val look = action.look
+            if (progress != null && look != null) GamingJobProgress(progress, look)
+        }
+        action.switchOn?.let { ShellSwitch(it) }
+    }
 }
 
 /** Game options use the same sheet whether the host can anchor it to a visible action or needs a dialog. */

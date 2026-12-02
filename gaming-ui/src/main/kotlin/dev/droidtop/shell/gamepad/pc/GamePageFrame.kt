@@ -119,7 +119,9 @@ internal fun GamePageFrame(
             DeclareLayerHints(hints, menusReachable = true)
         },
         anchorFor = { Modifier.anchorFor(it) },
-        transientMenu = { anchor, title, rows, dismiss -> AnchoredMenu(anchor, title, rows, dismiss) },
+        transientMenu = { anchor, title, rows, dismiss ->
+            AnchoredMenu(anchor, title, rows, dismiss, useGamingActionRows = title == OPTIONS)
+        },
         renderRow = { fact, selected, activate, options ->
             MenuRow(
                 title = fact.title,
