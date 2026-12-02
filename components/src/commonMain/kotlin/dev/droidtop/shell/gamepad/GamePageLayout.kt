@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.droidtop.shell.gamepad.LocalGamingHintLabels
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.HintBinding
@@ -92,8 +93,8 @@ fun GamingGamePageLayout(
     hero: @Composable () -> Unit,
     actions: @Composable () -> Unit,
     controlsModifier: Modifier = Modifier,
-    previousLabel: String = "L1",
-    nextLabel: String = "R1",
+    previousLabel: String = LocalGamingHintLabels.current?.invoke(GamepadAction.L) ?: "L1",
+    nextLabel: String = LocalGamingHintLabels.current?.invoke(GamepadAction.R) ?: "R1",
     useComposeFocus: Boolean = false,
     ready: Boolean = true,
     leadingControl: (@Composable () -> Unit)? = null,

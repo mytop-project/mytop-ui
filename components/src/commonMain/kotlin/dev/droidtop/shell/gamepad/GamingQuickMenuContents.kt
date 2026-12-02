@@ -44,7 +44,6 @@ fun GamingQuickMenu(
     onStep: (Boolean) -> Unit = {},
     onShortcutHandled: () -> Unit = {},
     capturePanelFocus: Boolean = false,
-    useHostHintLabels: Boolean = false,
     content: @Composable ColumnScope.(section: QuickSection, close: () -> Unit) -> Unit,
 ) {
     GamingQuickMenuFrame(window, onDismiss, dialog, footer, onPanelOpened, onPanelClosed) { width, close ->
@@ -63,7 +62,6 @@ fun GamingQuickMenu(
             onShortcutHandled = onShortcutHandled,
             onBack = close.takeIf { capturePanelFocus },
             capturePanelFocus = capturePanelFocus,
-            useHostHintLabels = useHostHintLabels,
         ) { section ->
             content(section, close)
         }
@@ -86,7 +84,6 @@ fun GamingQuickMenuContents(
     onShortcutHandled: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     capturePanelFocus: Boolean = false,
-    useHostHintLabels: Boolean = false,
     content: @Composable ColumnScope.(section: QuickSection) -> Unit,
 ) {
     val selection = remember {
@@ -137,7 +134,7 @@ fun GamingQuickMenuContents(
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusable()
     } else input
-    val labels: ((GamepadAction) -> String)? = if (useHostHintLabels) LocalGamingHintLabels.current ?: { action -> action.name } else null
+    val labels = LocalGamingHintLabels.current
 
     GamingQuickSections(
         window = window,

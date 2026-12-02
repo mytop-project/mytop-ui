@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.PadModality
 
 /**
  * Who L1/R1 belong to on the page in front (docs/SPEC.md 7j, "Gaming
@@ -87,4 +88,4 @@ fun shoulderRoute(stripOwned: Boolean, detailOpen: Boolean): ShoulderRoute = whe
  * attached the glyphs are noise, so neither the top bar nor a strip draws
  * them there.
  */
-fun ShellWindow.showsShoulderGlyphs(): Boolean = !touchFirst || padPresent
+fun ShellWindow.showsShoulderGlyphs(): Boolean = !touchFirst || padPresent || PadModality.keyboardActive

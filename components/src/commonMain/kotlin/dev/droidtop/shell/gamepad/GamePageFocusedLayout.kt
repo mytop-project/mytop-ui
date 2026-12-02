@@ -21,7 +21,6 @@ import dev.droidtop.shell.gamepad.CatalogDetailStrip
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
 import dev.droidtop.shell.gamepad.GamingLoadingStatus
 import dev.droidtop.shell.gamepad.LocalFocusedDetailText
-import dev.droidtop.shell.gamepad.LocalGamingHintLabels
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.input.GamepadAction
@@ -73,7 +72,6 @@ fun GamingFocusedGamePage(
     }
     val pressHint = remember { { action: GamepadAction -> currentHintAction(action) } }
     SideEffect { publishHints(hints, pressHint) }
-    val tabHintLabels = LocalGamingHintLabels.current ?: { action: GamepadAction -> action.name }
     val focusedDetail = remember(pageTabs.selected) { mutableStateOf<Pair<Any, String>?>(null) }
     Column(
         modifier.fillMaxSize().onPad(preview = true) { press ->
@@ -91,8 +89,6 @@ fun GamingFocusedGamePage(
                 ready = actions != null,
                 shoulderGlyphs = true,
                 onSelectTab = onSelectTab,
-                previousLabel = tabHintLabels(GamepadAction.L),
-                nextLabel = tabHintLabels(GamepadAction.R),
                 useComposeFocus = true,
                 leadingControl = {
                     ShellChip(backLabel, modifier = focus.backModifier, onClick = onBack)
