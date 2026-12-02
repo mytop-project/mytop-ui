@@ -118,4 +118,11 @@ class EsDeImageTypesTest {
     fun `null means the theme asked for nothing`() {
         assertEquals(emptyList<String>(), EsDeImageTypes.forImageElement(null))
     }
+
+    @Test
+    fun gameRowsDefaultToMarqueeButAnExplicitNoneStopsTheLookup() {
+        assertEquals(listOf("marquee"), EsDeImageTypes.gamelistLookupOrder(emptyList()))
+        assertEquals(emptyList(), EsDeImageTypes.gamelistLookupOrder(listOf("none", "cover")))
+        assertEquals(listOf("cover"), EsDeImageTypes.gamelistLookupOrder(listOf("cover", "none")))
+    }
 }

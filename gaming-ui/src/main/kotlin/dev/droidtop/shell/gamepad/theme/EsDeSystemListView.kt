@@ -132,9 +132,8 @@ internal fun EsDeListItem.esDePrimaryImage(
     // entry whose image path is still empty, and a system entry's never is.
     if (!gamelist) return logoPath ?: defaultImage
     // CarouselComponent.h:485-486 / GridComponent.h:452-453.
-    val declared = imageTypes.ifEmpty { listOf("marquee") }
-    val untilNone = declared.takeWhile { it != "none" }
-    val resolved = mediaLocator?.let { EsDeArtwork.resolveImageTypes(it, untilNone) }
+    val lookupOrder = EsDeImageTypes.gamelistLookupOrder(imageTypes)
+    val resolved = mediaLocator?.let { EsDeArtwork.resolveImageTypes(it, lookupOrder) }
     // CarouselComponent.h:577-578: the chain's last link, for a hit and a
     // miss alike, is the element's own declared default.
     return resolved ?: defaultImage

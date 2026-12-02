@@ -88,6 +88,10 @@ object EsDeImageTypes {
      */
     fun forPrimaryElement(raw: String?): List<String> = parse(raw, PRIMARY_ELEMENT_TYPES, maxEntries = 2)
 
+    /** Primary game rows try marquee by default and stop at the first explicit none. */
+    fun gamelistLookupOrder(declared: List<String>): List<String> =
+        declared.ifEmpty { listOf("marquee") }.takeWhile { it != "none" }
+
     private fun parse(raw: String?, supported: List<String>, maxEntries: Int?): List<String> {
         if (raw == null) return emptyList()
         var types = tokenize(raw)
