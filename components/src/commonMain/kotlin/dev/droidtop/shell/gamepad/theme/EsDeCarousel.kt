@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -30,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.TransformOrigin
@@ -47,7 +45,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.droidtop.library.theme.EsDeCarouselPlacement
 import dev.droidtop.library.theme.EsDeCarouselType
-import dev.droidtop.library.theme.EsDeCollectionKind
 import dev.droidtop.library.theme.EsDeHorizontalAlign
 import dev.droidtop.library.theme.EsDeLetterCase
 import dev.droidtop.library.theme.EsDeThemeElement
@@ -61,26 +58,6 @@ import dev.droidtop.library.theme.esDeHorizontalScrollState
 import dev.droidtop.library.theme.layoutEsDeCarousel
 import dev.droidtop.library.theme.strOrNull
 import dev.droidtop.shell.gamepad.padRow
-
-data class EsDePrimaryEntry(
-    val key: String,
-    val label: String,
-    val logoPath: String?,
-    val onSelect: () -> Unit,
-    val collectionKind: EsDeCollectionKind = EsDeCollectionKind.NONE,
-    val sourceSystemName: String? = null,
-    val favorite: Boolean = false,
-    val isSecondary: Boolean = false,
-)
-
-data class EsDePrimaryImage(
-    val path: String,
-    val contentScale: ContentScale,
-    val alignment: Alignment,
-    val filterQuality: FilterQuality,
-    val colorFilter: ColorFilter?,
-    val modifier: Modifier,
-)
 
 /**
  * Real ES-DE carousel rendering. All FOUR carousel types (`horizontal`,
@@ -138,7 +115,7 @@ data class EsDePrimaryImage(
  * properties are all honored now too -- see [EsDeCarouselItemText].
  */
 @Composable
-fun EsDeCarousel(
+internal fun EsDeCarousel(
     element: EsDeThemeElement?,
     items: List<EsDePrimaryEntry>,
     firstItemFocus: FocusRequester?,

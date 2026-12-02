@@ -80,7 +80,7 @@ import dev.droidtop.shell.gamepad.padRow
  * editor is a separate screen), and `fadeAbovePrimary`.
  */
 @Composable
-fun EsDeTextList(
+internal fun EsDeTextList(
     element: EsDeThemeElement,
     items: List<EsDePrimaryEntry>,
     firstItemFocus: FocusRequester?,

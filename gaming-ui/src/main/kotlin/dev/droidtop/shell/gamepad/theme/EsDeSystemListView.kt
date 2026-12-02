@@ -289,42 +289,22 @@ fun EsDeSystemListView(
             }
         }
     }
-    when (element?.type) {
-        // The grid doesn't get onFocusedIndexChanged wired through -- it
-        // still delegates its cursor to LazyVerticalGrid's own focus
-        // traversal and has no single cursor of its own to report.
-        "grid" -> EsDeGrid(
-            element, typedItems.map(EsDeListItem::primaryEntry), firstItemFocus, modifier, resolvedWidth, resolvedHeight,
-            gamelist = gamelist,
-            initialFocusIndex = initialFocusIndex,
-            tileFontFamily = themeFontFamily(element),
-            spokenList = { index -> Modifier.esDeSpokenList(typedItems, index) },
-            image = { EsDePrimaryCoilImage(it) },
-        )
-        // textlist DOES get onFocusedIndexChanged now: it owns its own
-        // cursor (real TextListComponent architecture, see EsDeTextList),
-        // so a theme whose system view is a textlist rather than a
-        // carousel gets the same real per-system theme reloading.
-        "textlist" -> EsDeTextList(
-            element, items.map(EsDeListItem::primaryEntry), firstItemFocus, modifier,
-            onFocusedIndexChanged, resolvedWidth, resolvedHeight,
-            gamelist = gamelist,
-            initialFocusIndex = initialFocusIndex,
-            rowFontFamily = themeFontFamily(element),
-            spokenList = { index -> Modifier.esDeSpokenList(items, index) },
-            image = { EsDePrimaryCoilImage(it) },
-        )
-        // "carousel", or no theme-declared element at all -- carousel is
-        // ES-DE's own real default shape and the one droidtop already
-        // shipped, so it's the honest fallback rather than an arbitrary one.
-        else -> EsDeCarousel(
-            element, typedItems.map(EsDeListItem::primaryEntry), firstItemFocus, modifier, onFocusedIndexChanged,
-            resolvedWidth, resolvedHeight, onCamOffsetChanged, initialFocusIndex,
-            itemFontFamily = element?.let { themeFontFamily(it) },
-            spokenList = { index -> Modifier.esDeSpokenList(typedItems, index) },
-            image = { EsDePrimaryCoilImage(it) },
-        )
-    }
+    val displayedItems = if (element?.type == "textlist") items else typedItems
+    EsDePrimaryList(
+        element = element,
+        items = remember(displayedItems) { displayedItems.map(EsDeListItem::primaryEntry) },
+        firstItemFocus = firstItemFocus,
+        modifier = modifier,
+        screenWidth = resolvedWidth,
+        screenHeight = resolvedHeight,
+        gamelist = gamelist,
+        initialFocusIndex = initialFocusIndex,
+        fontFamily = element?.let { themeFontFamily(it) },
+        onFocusedIndexChanged = onFocusedIndexChanged,
+        onCamOffsetChanged = onCamOffsetChanged,
+        spokenList = { index -> Modifier.esDeSpokenList(displayedItems, index) },
+        image = { EsDePrimaryCoilImage(it) },
+    )
 }
 
 private fun EsDeListItem.primaryEntry() = EsDePrimaryEntry(

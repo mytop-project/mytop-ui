@@ -85,7 +85,7 @@ import dev.droidtop.shell.gamepad.padRow
  * animation.
  */
 @Composable
-fun EsDeGrid(
+internal fun EsDeGrid(
     element: EsDeThemeElement,
     items: List<EsDePrimaryEntry>,
     firstItemFocus: FocusRequester?,
