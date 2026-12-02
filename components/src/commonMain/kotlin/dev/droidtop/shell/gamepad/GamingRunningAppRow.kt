@@ -2,12 +2,14 @@ package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,5 +56,39 @@ fun GamingRunningAppRow(
             supporting()
         }
         actions()
+    }
+}
+
+@Composable
+fun GamingRunningAppAction(
+    label: String,
+    selected: Boolean? = null,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val selfFocused = selected == null
+    val highlighted = selected ?: focused
+    val input = if (selfFocused && enabled) {
+        Modifier.onPad { press ->
+            if (press.action != GamepadAction.A) return@onPad false
+            onClick()
+            true
+        }.onFocusChanged { focused = it.isFocused }.focusable()
+    } else Modifier
+    Box(
+        modifier = modifier.then(input).padding(horizontal = 4.dp).clip(Corners.Crisp)
+            .background(if (highlighted) MenuTokens.Selected else MenuTokens.CardInset)
+            .padRow(enabled = enabled, onClick = onClick)
+            .heightIn(min = 48.dp).widthIn(min = 64.dp).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val ink = when {
+            !enabled -> MenuTokens.OnSurfaceDisabled
+            highlighted -> MenuTokens.OnSelected
+            else -> MenuTokens.OnSurface
+        }
+        Text(label, color = ink, style = MaterialTheme.typography.labelMedium)
     }
 }

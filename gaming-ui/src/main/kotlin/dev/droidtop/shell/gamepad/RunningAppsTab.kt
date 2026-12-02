@@ -228,7 +228,7 @@ fun SharedRunningAppsList(
             LaunchedEffect(clearSelected) {
                 if (clearSelected) bringClearIntoView.bringIntoView()
             }
-            SharedTaskAction(
+            GamingRunningAppAction(
                 clearLabel,
                 clearSelected,
                 modifier = Modifier.bringIntoViewRequester(bringClearIntoView),
@@ -256,28 +256,13 @@ fun SharedRunningAppsList(
                 },
             ) {
                 // A tap on the row switches to the app; this asks for it on the other screen.
-                if (displays.any { it != app.displayId }) SharedTaskAction("Move", false) { onMove(i, app) }
+                if (displays.any { it != app.displayId }) GamingRunningAppAction("Move", false) { onMove(i, app) }
                 // Kept from Clear all, or not (mytop-project/tracker#252).
                 if (onProtect != null) {
-                    SharedTaskAction(if (app.packageName in protectedPackages) "Protected" else "Protect", false) { onProtect(i, app) }
+                    GamingRunningAppAction(if (app.packageName in protectedPackages) "Protected" else "Protect", false) { onProtect(i, app) }
                 }
-                SharedTaskAction("Close", false) { onClose(i, app) }
+                GamingRunningAppAction("Close", false) { onClose(i, app) }
             }
         }
-    }
-}
-
-@Composable
-private fun SharedTaskAction(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Box(modifier = modifier.padding(horizontal = 4.dp).clip(Corners.Crisp)
-        .background(if (selected) MenuTokens.Selected else MenuTokens.CardInset)
-        .padRow(onClick = onClick).heightIn(min = 48.dp).widthIn(min = 64.dp).padding(horizontal = 10.dp),
-        contentAlignment = Alignment.Center) {
-        Text(label, color = if (selected) MenuTokens.OnSelected else MenuTokens.OnSurface, style = MaterialTheme.typography.labelMedium)
     }
 }
