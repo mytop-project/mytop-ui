@@ -75,8 +75,7 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
                 creating = true
                 scope.launch {
                     try {
-                        val collection = library.createCollection(name) ?: return@launch
-                        library.toggleCollectionMembership(collection.id, entry)
+                        library.createCollectionWithGame(name, entry) ?: return@launch
                         created()
                         reloadToken++
                         CollectionsRefresh.bump()
