@@ -12,9 +12,6 @@ import dev.droidtop.shell.gamepad.query.addedEpochMs
  * the main thread in time linear in the library, and a JVM test holds it to its rules.
  */
 
-/** A day, for "added" and its window. */
-private const val DAY_MS = 24L * 60 * 60 * 1000
-
 /** One card on Home's strip. [id] is stable across rebuilds, so the cursor stays on its card. */
 internal sealed interface HomeCard {
     val id: String
@@ -33,7 +30,7 @@ internal sealed interface HomeCard {
      * single game reads by its own name, "Added 2 days ago". [systemId] is null for PC games and apps.
      */
     data class Added(val place: String, val systemId: String?, val count: Int, val newestAt: Long, val single: LibraryEntry?, val now: Long) : HomeCard {
-        override val id: String get() = "added:${systemId ?: place}:${newestAt / DAY_MS}"
+        override val id: String get() = "added:${systemId ?: place}:${newestAt / HOME_NEWS_DAY_MS}"
         override val title: String get() = single?.let { dev.droidtop.library.GameNaming.displayName(it.title) } ?: if (count == 1) "1 game added to $place" else "$count games added to $place"
         override val line: String get() = "Added ${ValueFormat.daysAgo(now, newestAt)}"
     }
@@ -113,9 +110,6 @@ internal object HomeModel {
     fun randomGame(entries: List<LibraryEntry>, random: kotlin.random.Random = kotlin.random.Random.Default): LibraryEntry? =
         entries.filter { !it.hidden }.distinctBy { it.id }.randomOrNull(random)
 
-    /** How far back an addition is news. */
-    const val ADDED_WINDOW_DAYS = 14
-
     /**
      * What's new, newest first: game updates and grouped additions, interleaved by when they happened, then
      * one card for plugin updates, then "+N more" past [HOME_NEWS_CAP], and at most one Needs attention card,
@@ -144,16 +138,14 @@ internal object HomeModel {
         now: Long,
         placeOf: (LibraryEntry) -> String,
         systemOf: (LibraryEntry) -> String?,
-    ): List<HomeCard.Added> {
-        val since = now - ADDED_WINDOW_DAYS * DAY_MS
-        return entries.asSequence()
-            .filter { !it.hidden && it.addedEpochMs() in (since + 1)..now }
-            .groupBy { placeOf(it) to it.addedEpochMs() / DAY_MS }
-            .map { (key, group) ->
-                val newest = group.maxOf { it.addedEpochMs() }
-                HomeCard.Added(key.first, systemOf(group.first()), group.size, newest, group.singleOrNull(), now)
+    ): List<HomeCard.Added> =
+        recentHomeAdditions(entries.filterNot { it.hidden }, now, placeOf) { it.addedEpochMs() }
+            .map { group ->
+                HomeCard.Added(
+                    group.place, systemOf(group.entries.first()), group.entries.size,
+                    group.newestAt, group.entries.singleOrNull(), now,
+                )
             }
-    }
 
     /**
      * The strip's tabs: What's new always; Friends while a social service is on; Downloads while a job runs or

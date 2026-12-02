@@ -103,6 +103,6 @@ class HomeModelTest {
         HomeModel.whatsNew(HomeModel.updates(big), cards, 0, 0)
         val ms = (System.nanoTime() - start) / 1_000_000
         assertTrue("took $ms ms", ms < 2_000)
-        assertEquals(big.count { now - it.firstSeenEpochMs < HomeModel.ADDED_WINDOW_DAYS * day }, cards.sumOf { it.count })
+        assertEquals(big.count { now - it.firstSeenEpochMs < HOME_ADDED_WINDOW_DAYS * day }, cards.sumOf { it.count })
     }
 }

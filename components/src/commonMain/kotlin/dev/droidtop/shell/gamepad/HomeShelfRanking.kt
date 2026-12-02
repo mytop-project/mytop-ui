@@ -13,6 +13,32 @@ fun <Entry> recentGamesShelf(games: List<Entry>, title: String = "Recent games")
 fun <Entry> mostPlayedHomeShelf(games: List<Entry>): GamingHomeShelf<Entry>? =
     games.takeIf { it.size >= 2 }?.let { GamingHomeShelf(SHELF_MOST_PLAYED, "Most played", it.take(SHELF_LIMIT), it.size) }
 
+const val HOME_NEWS_DAY_MS = 24L * 60 * 60 * 1000
+const val HOME_ADDED_WINDOW_DAYS = 14
+
+data class HomeAdditionGroup<Place, Entry>(
+    val place: Place,
+    val day: Long,
+    val newestAt: Long,
+    val entries: List<Entry>,
+)
+
+/** Coalesces games added to the same place on the same day within the Home news window. */
+fun <Place, Entry> recentHomeAdditions(
+    entries: List<Entry>,
+    now: Long,
+    placeOf: (Entry) -> Place,
+    addedAt: (Entry) -> Long?,
+): List<HomeAdditionGroup<Place, Entry>> {
+    val since = now - HOME_ADDED_WINDOW_DAYS * HOME_NEWS_DAY_MS
+    return entries.mapNotNull { entry ->
+        addedAt(entry)?.takeIf { it in (since + 1)..now }?.let { entry to it }
+    }.groupBy { (entry, at) -> placeOf(entry) to at / HOME_NEWS_DAY_MS }
+        .map { (key, games) ->
+            HomeAdditionGroup(key.first, key.second, games.maxOf { it.second }, games.map { it.first })
+        }
+}
+
 /** Home prefers games already played, then falls back to the most recently added games. */
 fun <Entry> rankRecentGames(
     listed: List<Entry>,
