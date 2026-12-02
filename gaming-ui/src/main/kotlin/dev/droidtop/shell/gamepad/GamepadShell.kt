@@ -706,28 +706,35 @@ internal fun GamepadShellBody(
     // row makes, now made once here so the gamelist's A and that row
     // never disagree. A console ROM or app has no runner to resolve, so
     // it dispatches straight through, unchanged.
-    val onLaunch: (LibraryEntry) -> Unit = { entry ->
+    var preparingLaunch by remember { mutableStateOf(false) }
+    val onLaunch: (LibraryEntry) -> Unit = launchEntry@{ entry ->
+        if (preparingLaunch || launching != null) return@launchEntry
         if (entry.isPcOrEngineGame) {
+            preparingLaunch = true
             scope.launch {
                 launchProblems.error = null
                 launchProblems.progress = null
-                dev.droidtop.library.PcRunnerOptions.resolveAndPlay(
-                    context = context,
-                    entry = entry,
-                    onLaunch = { dispatchLaunch(entry) },
-                    // Progress, not failure: the setup's own live lines,
-                    // which stay until the attempt ends. A successful
-                    // Windows setup ends with nothing more to say -- the
-                    // next A press launches, exactly as the offer said.
-                    onStatus = { message -> launchProblems.progress = message },
-                    onFailure = { message ->
-                        launchProblems.progress = null
-                        launchProblems.error = message
-                    },
-                    // An installer's row installed (or said why not): a flash, not a failure.
-                    onDone = { message -> dev.droidtop.library.settings.Notices.flash(message, context = context) },
-                )
-                launchProblems.progress = null
+                try {
+                    dev.droidtop.library.PcRunnerOptions.resolveAndPlay(
+                        context = context,
+                        entry = entry,
+                        onLaunch = { dispatchLaunch(entry) },
+                        // Progress, not failure: the setup's own live lines,
+                        // which stay until the attempt ends. A successful
+                        // Windows setup ends with nothing more to say -- the
+                        // next A press launches, exactly as the offer said.
+                        onStatus = { message -> launchProblems.progress = message },
+                        onFailure = { message ->
+                            launchProblems.progress = null
+                            launchProblems.error = message
+                        },
+                        // An installer's row installed (or said why not): a flash, not a failure.
+                        onDone = { message -> dev.droidtop.library.settings.Notices.flash(message, context = context) },
+                    )
+                } finally {
+                    launchProblems.progress = null
+                    preparingLaunch = false
+                }
             }
         } else {
             dispatchLaunch(entry)
