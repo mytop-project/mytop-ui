@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,6 +34,7 @@ import dev.droidtop.shell.gamepad.ShoulderGlyph
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
 import dev.droidtop.shell.gamepad.fadeWhileMoreSideways
+import dev.droidtop.shell.gamepad.keepInView
 
 /** The page's tabs, in the order the strip draws them (docs/SPEC.md 7i, "The game page"). */
 enum class PageTab(val label: String) {
@@ -56,6 +61,29 @@ enum class PageTab(val label: String) {
 
 /** The detail tabs stop at the endpoints for shoulder buttons, arrow keys and pointer selection. */
 fun pageTabIndex(requested: Int): Int = requested.coerceIn(0, PageTab.entries.lastIndex)
+
+/** Tab selection and horizontal scrolling for a single game page. */
+class GamingPageTabsState internal constructor(val scrollState: LazyListState) {
+    var index by mutableIntStateOf(PageTab.OVERVIEW.ordinal)
+        private set
+
+    val selected: PageTab get() = PageTab.entries[index]
+
+    fun select(requested: Int): Boolean {
+        val next = pageTabIndex(requested)
+        if (next == index) return false
+        index = next
+        return true
+    }
+}
+
+@Composable
+fun rememberGamingPageTabsState(gameId: String): GamingPageTabsState {
+    val scroll = rememberLazyListState()
+    val tabs = remember(gameId, scroll) { GamingPageTabsState(scroll) }
+    LaunchedEffect(tabs, tabs.index) { scroll.keepInView(tabs.index) }
+    return tabs
+}
 
 /**
  * The tab strip, L1 and R1 at its ends: while the page is open it owns

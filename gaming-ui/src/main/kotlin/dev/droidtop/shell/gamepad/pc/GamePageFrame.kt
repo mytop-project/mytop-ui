@@ -155,7 +155,8 @@ internal fun GamePageFrame(
     // ONE cursor in three zones: the buttons, the tabs, the tab's rows.
     var zone by remember(entry.id) { mutableStateOf(PageZone.ACTIONS) }
     var actionCursor by remember(entry.id) { mutableStateOf(PageButton.PRIMARY) }
-    var tab by remember(entry.id) { mutableIntStateOf(0) }
+    val pageTabs = rememberGamingPageTabsState(entry.id)
+    val tab = pageTabs.index
     var row by remember(entry.id) { mutableIntStateOf(0) }
     // The fact typed in its own row, by its index on the tab shown (PageFact.typed); null while none is.
     var typingRow by remember(entry.id) { mutableStateOf<Int?>(null) }
@@ -170,13 +171,11 @@ internal fun GamePageFrame(
     // ONE scrolling page, as Steam's: the hero, the play row, the tab strip
     // (sticky: it pins to the top once rows pass under it) and the tab's rows.
     val listState = rememberLazyListState()
-    val tabState = rememberLazyListState()
     val focus = remember { FocusRequester() }
     val pageCanTakeFocus = typingRow == null && !runWithOpen && !editOpen && !optionsOpen
     LaunchedEffect(pageCanTakeFocus) {
         if (pageCanTakeFocus) requestFocusWhenAttached(focus, focusLabel)
     }
-    LaunchedEffect(tab) { tabState.keepInView(tab) }
     val cursorMoved by rememberUpdatedState(onCursorMoved)
     LaunchedEffect(zone, row, tab) { cursorMoved() }
     LaunchedEffect(zone, row, tab, current.size) {
@@ -206,14 +205,12 @@ internal fun GamePageFrame(
 
     // L1/R1, Left/Right on the strip, and a tap: one tab change.
     fun selectTab(next: Int) {
-        val clamped = pageTabIndex(next)
-        if (clamped != tab) {
+        if (pageTabs.select(next)) {
             typingRow = null
             EsDeNavigationSounds.play(UiSound.TAB)
         }
-        tab = clamped
         row = 0
-        if (zone == PageZone.CONTENT && rowsByTab[tabs[clamped]].isNullOrEmpty()) zone = PageZone.TABS
+        if (zone == PageZone.CONTENT && rowsByTab[pageTabs.selected].isNullOrEmpty()) zone = PageZone.TABS
     }
 
     val shoulderGlyphs = window.showsShoulderGlyphs()
@@ -253,7 +250,7 @@ internal fun GamePageFrame(
                 heldStep = press.repeat
                 val handledShortcut = handleGamingPageShortcut(
                     action = press.action,
-                    onStepTab = { selectTab(tab + it) },
+                    onStepTab = { selectTab(pageTabs.index + it) },
                     onPrimary = onPrimary,
                     onFavourite = onToggleFavorite,
                     onOptions = openGameMenu,
@@ -304,7 +301,7 @@ internal fun GamePageFrame(
                                 if (next != index) EsDeNavigationSounds.play(UiSound.MOVE)
                                 actionCursor = buttons[next]
                             }
-                            PageZone.TABS -> selectTab(tab + step)
+                            PageZone.TABS -> selectTab(pageTabs.index + step)
                             PageZone.CONTENT -> return@onPad false
                         }
                     }
@@ -369,7 +366,7 @@ internal fun GamePageFrame(
                 }
                 gamingPageTabs(
                     pageState = listState,
-                    tabState = tabState,
+                    tabState = pageTabs.scrollState,
                     tabs = tabs,
                     tab = tab,
                     cursorOnTabs = zone == PageZone.TABS,
