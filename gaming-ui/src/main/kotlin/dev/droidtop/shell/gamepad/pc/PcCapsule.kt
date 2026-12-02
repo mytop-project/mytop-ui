@@ -19,13 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Upgrade
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,8 +70,6 @@ import dev.droidtop.shell.gamepad.input.PadModality
  * folder that went missing, or a store game that is installed. Null for the
  * rest (a folder game on this device needs no badge).
  */
-internal enum class CapsuleStatus { DOWNLOADING, WAITING, PAUSED, FAILED, UPDATE, NOT_INSTALLED, MISSING, INSTALLED, WISHLIST }
-
 /** The [CapsuleStatus] of [entry]; pure, and built on the same [storeStageOf] the primary button reads. */
 internal fun capsuleStatusOf(entry: LibraryEntry, download: PluginJobsCenter.Entry?): CapsuleStatus? {
     if (entry.missing) return CapsuleStatus.MISSING
@@ -220,19 +216,6 @@ private fun SoftArt(art: String) {
 private const val SOFT_ART_WIDTH_PX = 24
 private const val SOFT_ART_HEIGHT_PX = 36
 
-/** What [status] is called: the badge's words for TalkBack and the focus line. Pure. */
-internal fun capsuleStatusWord(status: CapsuleStatus): String = when (status) {
-    CapsuleStatus.UPDATE -> "Update"
-    CapsuleStatus.DOWNLOADING -> "Downloading"
-    CapsuleStatus.WAITING -> "Waiting"
-    CapsuleStatus.PAUSED -> "Paused"
-    CapsuleStatus.FAILED -> "Failed"
-    CapsuleStatus.NOT_INSTALLED -> "Not installed"
-    CapsuleStatus.WISHLIST -> "Wishlist"
-    CapsuleStatus.MISSING -> "Missing"
-    CapsuleStatus.INSTALLED -> "Installed"
-}
-
 /**
  * The top-left badge: the game's [CapsuleStatus] as a glyph on a chip that stays legible over any art (show, then say:
  * mytop-project/tracker#738; the owner: "visual indicators instead of words whenever possible"). Each state has its own
@@ -242,19 +225,18 @@ internal fun capsuleStatusWord(status: CapsuleStatus): String = when (status) {
 @Composable
 internal fun BoxScope.CapsuleStatusBadge(entry: LibraryEntry, download: PluginJobsCenter.Entry? = null) {
     val status = capsuleStatusOf(entry, download) ?: return
-    val (glyph, fill, ink) = when (status) {
-        CapsuleStatus.UPDATE -> Triple(Icons.Outlined.Upgrade, MenuTokens.Affirmative, MenuTokens.OnSelected)
-        CapsuleStatus.DOWNLOADING -> Triple(Icons.Outlined.Download, MenuTokens.Selected, MenuTokens.OnSelected)
-        CapsuleStatus.WAITING -> Triple(Icons.Outlined.HourglassTop, MenuTokens.Scrim, MenuTokens.OnSurface)
-        CapsuleStatus.PAUSED -> Triple(Icons.Outlined.Pause, MenuTokens.Scrim, MenuTokens.OnSurface)
-        CapsuleStatus.FAILED -> Triple(Icons.Outlined.ErrorOutline, MenuTokens.Scrim, MenuTokens.NoticeDanger)
-        CapsuleStatus.NOT_INSTALLED -> Triple(Icons.Outlined.CloudDownload, MenuTokens.Scrim, MenuTokens.OnSurface)
-        CapsuleStatus.WISHLIST -> Triple(Icons.Outlined.BookmarkBorder, MenuTokens.Scrim, MenuTokens.OnSurface)
-        CapsuleStatus.MISSING -> Triple(Icons.Outlined.FolderOff, MenuTokens.Scrim, MenuTokens.NoticeDanger)
-        CapsuleStatus.INSTALLED -> Triple(Icons.Outlined.Check, MenuTokens.Scrim, MenuTokens.Affirmative)
-    }
-    GamingCapsuleStatusBadge(capsuleStatusWord(status), fill, ink) { modifier ->
-        androidx.compose.material3.Icon(glyph, contentDescription = null, tint = ink, modifier = modifier)
+    GamingCapsuleStatusBadge(status) { color, modifier ->
+        val glyph = when (status) {
+            CapsuleStatus.DOWNLOADING -> Icons.Outlined.Download
+            CapsuleStatus.WAITING -> Icons.Outlined.HourglassTop
+            CapsuleStatus.PAUSED -> Icons.Outlined.Pause
+            CapsuleStatus.FAILED -> Icons.Outlined.ErrorOutline
+            CapsuleStatus.WISHLIST -> Icons.Outlined.BookmarkBorder
+            CapsuleStatus.MISSING -> Icons.Outlined.FolderOff
+            CapsuleStatus.INSTALLED -> Icons.Outlined.Check
+            CapsuleStatus.UPDATE, CapsuleStatus.NOT_INSTALLED -> return@GamingCapsuleStatusBadge
+        }
+        androidx.compose.material3.Icon(glyph, contentDescription = null, tint = color, modifier = modifier)
     }
 }
 
