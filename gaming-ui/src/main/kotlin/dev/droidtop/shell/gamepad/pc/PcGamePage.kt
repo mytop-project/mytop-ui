@@ -1100,7 +1100,7 @@ private fun pageRows(
     if (setVersion != null && onClearVersion != null) {
         add(PageFact(CLEAR_VERSION_ROW, "Use folder name", onActivate = onClearVersion, tab = PageTab.VERSIONS))
     }
-    latest?.let { add(gamingVersionFact("Latest", it)) }
+    latest?.let { add(gamingVersionFact("Latest", it, stableId = "latest")) }
     // A copy a store installed outside droidtop (its marker, docs/SPEC.md 7g): the store's newer build is had
     // from the account's own library, where the installers are, never by droidtop downloading over the folder.
     val marker = entry.pcInfo?.marker
@@ -1123,6 +1123,7 @@ private fun pageRows(
                     else -> GameUpdates.line(update)
                 },
                 onActivate = marker?.let { m -> { onGetInstaller(m) } } ?: ownedCopy?.let { copy -> { onOpenCopy(copy) } } ?: onOpenUpdate,
+                stableId = "update",
             ),
         )
     }

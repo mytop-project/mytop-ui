@@ -87,6 +87,18 @@ fun <Mark> GamingGamePageFrame(
     var typingRow by remember(pageId) { mutableStateOf<Int?>(null) }
     var heldStep by remember { mutableStateOf(false) }
     val current = rowsByTab[tabs[tab]].orEmpty()
+    val rowKeys = gamingFactRowKeys("fact:$tab", current)
+    val previousRowKeys = remember(pageId, tab) { mutableStateOf(rowKeys) }
+    LaunchedEffect(rowKeys) {
+        val previous = previousRowKeys.value
+        val active = previous.getOrNull(row)
+        val retained = active?.let(rowKeys::indexOf)?.takeIf { it >= 0 }
+        row = retained ?: row.coerceIn(0, current.lastIndex.coerceAtLeast(0))
+        typingRow = typingRow?.let { index ->
+            previous.getOrNull(index)?.let(rowKeys::indexOf)?.takeIf { it >= 0 }
+        }
+        previousRowKeys.value = rowKeys
+    }
     val selectedButton = actionCursor.takeIf { it in buttons } ?: PageButton.PRIMARY
     LaunchedEffect(buttons) {
         if (actionCursor !in buttons) actionCursor = PageButton.PRIMARY
@@ -268,7 +280,7 @@ fun <Mark> GamingGamePageFrame(
                         GamingEmptyPageTab(selectedTab, doneLabel)
                     }
                 } else {
-                    itemsIndexed(current, key = { index, fact -> "$tab:$index:${fact.title}" }) { index, fact ->
+                    itemsIndexed(current, key = { index, _ -> rowKeys[index] }) { index, fact ->
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -375,9 +387,24 @@ data class GamingPageFact<out Mark>(
     /** A value typed in the row itself (no editor, no panel: mytop-project/tracker#954 item 12); A puts the cursor in it. */
     val typed: Typed? = null,
     val plainRow: Boolean = false,
+    val stableId: String? = null,
 ) {
     /** What a typed fact starts from, its hint while blank, and what takes the text when the person is done. */
     class Typed(val initial: String, val hint: String, val onDone: (String) -> Unit)
+}
+
+/** Keeps keyed facts attached to the same focus target as adjacent rows appear or disappear. */
+internal fun gamingFactRowKeys(prefix: String, facts: List<GamingPageFact<*>>): List<String> {
+    val occurrences = mutableMapOf<String, Int>()
+    return facts.mapIndexed { index, fact ->
+        val id = fact.stableId
+        if (id == null) "$prefix:position:$index:${fact.title}"
+        else {
+            val occurrence = occurrences.getOrPut(id) { 0 }
+            occurrences[id] = occurrence + 1
+            "$prefix:fact:$occurrence:$id"
+        }
+    }
 }
 
 /** Overview facts available from both library adapters. Unknown installation state has no row. */

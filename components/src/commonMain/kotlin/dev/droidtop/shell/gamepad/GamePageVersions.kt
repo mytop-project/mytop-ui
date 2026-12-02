@@ -2,6 +2,7 @@ package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +24,10 @@ fun <Folder> LazyListScope.gamingPageVersions(
             Text("Versions", style = MaterialTheme.typography.titleMedium)
             versionStatus()
         }
-        items(versions) { GamingDetailFactRow(it, onSelect = it.onActivate, useComposeFocus = true) }
+        val keys = gamingFactRowKeys("versions:preference", versions)
+        itemsIndexed(versions, key = { index, _ -> keys[index] }) { _, fact ->
+            GamingDetailFactRow(fact, onSelect = fact.onActivate, useComposeFocus = true)
+        }
     }
     if (folders.isNotEmpty()) {
         item(key = "versions:folders") {
@@ -38,7 +42,10 @@ fun <Folder> LazyListScope.gamingPageVersions(
             Text("Get the update from its source, then add the updated game folder.")
             updateStatus()
         }
-        items(updates) { GamingDetailFactRow(it, onSelect = it.onActivate, useComposeFocus = true) }
+        val keys = gamingFactRowKeys("versions:available", updates)
+        itemsIndexed(updates, key = { index, _ -> keys[index] }) { _, fact ->
+            GamingDetailFactRow(fact, onSelect = fact.onActivate, useComposeFocus = true)
+        }
     }
     if (versions.isEmpty() && folders.isEmpty() && updates.isEmpty()) {
         item(key = "empty:${PageTab.VERSIONS.name}") { GamingEmptyPageTab(PageTab.VERSIONS) }
