@@ -562,13 +562,6 @@ private fun AdjustArrow(glyph: String, label: String, onPress: () -> Unit) {
 private val ROW_TAG_MAX_WIDTH = 120.dp
 
 /**
- * The width of the value column every row of one list shares, so values
- * and their arrows align down the screen (content-sized to the widest
- * value, not a share of the window). Null: each row sizes its own.
- */
-val LocalValueColumnWidth = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.unit.Dp?> { null }
-
-/**
  * The least height of a [uniformHeight] row: one title line plus
  * [summaryLines] lines of summary plus the row's padding, derived from the
  * CURRENT type scale (sp through the font scale the Text size setting

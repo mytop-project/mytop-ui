@@ -7,19 +7,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Dp
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.ActionSheetItem
 import dev.droidtop.shell.gamepad.AnchorRect
 import dev.droidtop.shell.gamepad.CatalogDetailStrip
 import dev.droidtop.shell.gamepad.LocalShellWindow
+import dev.droidtop.shell.gamepad.LocalValueColumnWidth
+import dev.droidtop.shell.gamepad.rememberGamingValueColumnWidth
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.HintBinding
@@ -62,7 +60,6 @@ fun <Mark> GamingGamePageFrame(
     declareHints: @Composable (List<HintBinding>) -> Unit,
     anchorFor: @Composable (MutableState<AnchorRect?>) -> Modifier,
     transientMenu: @Composable (AnchorRect?, String, List<ActionSheetItem>, () -> Unit) -> Unit,
-    provideRowWidth: @Composable (Dp, @Composable () -> Unit) -> Unit,
     renderRow: @Composable (GamingPageFact<Mark>, Boolean, () -> Unit, (() -> Unit)?) -> Unit,
     editField: @Composable (String, String, String, (String) -> Unit) -> Unit,
 ) {
@@ -225,16 +222,9 @@ fun <Mark> GamingGamePageFrame(
     ) {
         // One value column for the tab, content-sized to its widest
         // value (docs/SPEC.md 7k), as the Settings catalog does.
-        val measurer = rememberTextMeasurer()
-        val valueStyle = MaterialTheme.typography.bodyMedium
-        val density = LocalDensity.current
-        val valueColumnWidth = remember(current, valueStyle, density.fontScale) {
-            val widest = current.mapNotNull { it.value }
-                .maxOfOrNull { measurer.measure(it, valueStyle, maxLines = 1, softWrap = false).size.width } ?: 0
-            with(density) { widest.toDp() }.coerceIn(MenuTokens.ValueColumnMinWidth, MenuTokens.ValueColumnMaxWidth)
-        }
+        val valueColumnWidth = rememberGamingValueColumnWidth(current.mapNotNull { it.value })
         val listModifier = Modifier.weight(1f)
-        provideRowWidth(valueColumnWidth) {
+        CompositionLocalProvider(LocalValueColumnWidth provides valueColumnWidth) {
             GamingGamePageLayout(
                 pageState = listState,
                 pageTabs = pageTabs,

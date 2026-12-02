@@ -4,15 +4,35 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+
+/** The content-sized width shared by the value cells in one list. */
+val LocalValueColumnWidth = compositionLocalOf<Dp?> { null }
+
+@Composable
+fun rememberGamingValueColumnWidth(values: List<String>): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium
+    val density = LocalDensity.current
+    return remember(values, style, density) {
+        val widest = values.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0
+        with(density) { widest.toDp() }.coerceIn(MenuTokens.ValueColumnMinWidth, MenuTokens.ValueColumnMaxWidth)
+    }
+}
 
 @Composable
 fun GamingRowTitle(title: String, modifier: Modifier = Modifier, danger: Boolean = false, maxLines: Int = 2) {
@@ -48,7 +68,11 @@ fun GamingFactRow(title: String, value: String, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GamingRowTitle(title, Modifier.weight(1f))
-        GamingRowValue(value, MenuTokens.Value, maxLines = 2, path = false, modifier = Modifier.weight(1f))
+        val width = LocalValueColumnWidth.current
+        GamingRowValue(
+            value, MenuTokens.Value, maxLines = 2, path = false,
+            modifier = if (width == null) Modifier.weight(1f) else Modifier.widthIn(min = width, max = width),
+        )
     }
 }
 

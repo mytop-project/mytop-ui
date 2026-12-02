@@ -10,7 +10,6 @@ import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import coil3.compose.AsyncImage
@@ -21,7 +20,6 @@ import dev.droidtop.library.LibraryEntryKind
 import dev.droidtop.library.isUnscraped
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.AnchoredMenu
-import dev.droidtop.shell.gamepad.LocalValueColumnWidth
 import dev.droidtop.shell.gamepad.MenuRow
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.anchorFor
@@ -123,9 +121,6 @@ internal fun GamePageFrame(
         },
         anchorFor = { Modifier.anchorFor(it) },
         transientMenu = { anchor, title, rows, dismiss -> AnchoredMenu(anchor, title, rows, dismiss) },
-        provideRowWidth = { width, content ->
-            CompositionLocalProvider(LocalValueColumnWidth provides width, content = content)
-        },
         renderRow = { fact, selected, activate, options ->
             MenuRow(
                 title = fact.title,
