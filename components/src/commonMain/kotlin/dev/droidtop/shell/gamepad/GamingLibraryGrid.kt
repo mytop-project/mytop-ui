@@ -83,3 +83,24 @@ fun handleGamingLibraryEntryAction(
     activate()
     return true
 }
+
+data class GamingLibraryDisplayOption(
+    val label: String,
+    val checked: Boolean? = null,
+    val value: String? = null,
+    val onSelect: () -> Unit,
+)
+
+fun gamingLibraryDisplayOptions(
+    namesUnderImages: Boolean,
+    cardSize: CardSize,
+    onNamesUnderImages: (Boolean) -> Unit,
+    onCardSize: (CardSize) -> Unit,
+): List<GamingLibraryDisplayOption> = listOf(
+    GamingLibraryDisplayOption("Show names under images", checked = namesUnderImages) {
+        onNamesUnderImages(!namesUnderImages)
+    },
+    GamingLibraryDisplayOption("Card size", value = cardSize.label) {
+        onCardSize(cardSize.next())
+    },
+)

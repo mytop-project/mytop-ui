@@ -1548,11 +1548,9 @@ internal fun PcGamesSection(
                 ListOption("Collections tab", on = stripTabs.collections) {
                     setStripTabs(stripTabs.copy(collections = !stripTabs.collections))
                 },
-                ListOption("Show names under images", on = namesUnder) { setNamesUnder(!namesUnder) },
-                // Smaller fits more games on a screen; larger shows more of each one's art.
-                ListOption("Card size", value = cardSize.label) {
-                    setCardSize(cardSize.next())
-                },
+                *gamingLibraryDisplayOptions(namesUnder, cardSize, { setNamesUnder(it) }, { setCardSize(it) }).map { option ->
+                    ListOption(option.label, on = option.checked, value = option.value, action = option.onSelect)
+                }.toTypedArray(),
                 // Full ("PC · GOG", "Engine · Ren'Py"), Kind only ("PC"), Off: what a capsule's badge says.
                 ListOption("Capsule badge", value = badgeStyle.label) {
                     val styles = dev.droidtop.library.CapsuleBadgeStyle.entries
