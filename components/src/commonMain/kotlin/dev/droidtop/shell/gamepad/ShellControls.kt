@@ -1,7 +1,9 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -116,3 +118,24 @@ fun shellJobColors(): dev.droidtop.ui.shared.JobProgressColors {
 private val SliderHeight = 20.dp
 private val SliderTrack = 4.dp
 private val SliderThumb = 7.dp
+
+
+/** The progress line beneath a job title in Gaming Mode. */
+@Composable
+fun GamingJobProgress(
+    fraction: Float,
+    look: dev.droidtop.library.settings.JobLook = requireNotNull(dev.droidtop.library.settings.JobLook.of(fraction)),
+    parts: Int = 0,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        Modifier.padding(top = Space.Sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Sm),
+    ) {
+        leading?.invoke()
+        ShellProgressBar(fraction, Modifier.weight(1f), look, parts = parts)
+        trailing?.invoke()
+    }
+}

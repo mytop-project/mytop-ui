@@ -346,29 +346,30 @@ fun MenuRow(
                 }
             }
             if (progress != null) {
-                Row(Modifier.padding(top = Space.Sm), verticalAlignment = Alignment.CenterVertically) {
-                    // ↓ ▬▬▬▭ 1.2/3.4 GB: what it does as an icon, how far as the bar, how much as a value of one fixed
-                    // width, so nothing in the row moves while it counts (owner, 2026-11-05, mytop-project/tracker#886).
-                    progressIcon?.let { icon ->
-                        JobIconGlyph(icon, MenuTokens.OnSurfaceMuted, Modifier.size(16.dp))
-                        Spacer(Modifier.width(Space.Sm))
-                    }
-                    ShellProgressBar(progress, Modifier.weight(1f), progressLook ?: dev.droidtop.library.settings.JobLook.of(progress)!!, parts = progressParts)
-                    if (progressValue != null) {
-                        Spacer(Modifier.width(Space.Sm))
-                        CompactValue(progressValue, MaterialTheme.typography.labelSmall.tabularFigures(), MenuTokens.OnSurfaceMuted)
-                    } else if (selected && progress >= 0f && progressLook == dev.droidtop.library.settings.JobLook.ACTIVE) {
-                        // The percent only where the cursor is, in figures that keep their width (mytop-project/tracker#643:
-                        // "Percent only on focus, in tabular figures").
-                        Spacer(Modifier.width(Space.Sm))
-                        Text(
-                            "${(progress * 100).toInt()}%",
-                            color = MenuTokens.OnSurfaceMuted,
-                            style = MaterialTheme.typography.labelSmall.tabularFigures(),
-                            maxLines = 1,
-                        )
-                    }
-                }
+                GamingJobProgress(
+                    fraction = progress,
+                    look = progressLook ?: requireNotNull(dev.droidtop.library.settings.JobLook.of(progress)),
+                    parts = progressParts,
+                    leading = if (progressIcon != null) {
+                        { JobIconGlyph(progressIcon, MenuTokens.OnSurfaceMuted, Modifier.size(16.dp)) }
+                    } else null,
+                    trailing = when {
+                        progressValue != null -> {
+                            { CompactValue(progressValue, MaterialTheme.typography.labelSmall.tabularFigures(), MenuTokens.OnSurfaceMuted) }
+                        }
+                        selected && progress >= 0f && progressLook == dev.droidtop.library.settings.JobLook.ACTIVE -> {
+                            {
+                                Text(
+                                    "${(progress * 100).toInt()}%",
+                                    color = MenuTokens.OnSurfaceMuted,
+                                    style = MaterialTheme.typography.labelSmall.tabularFigures(),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        else -> null
+                    },
+                )
             }
             // Wraps in full: rows grow with their text, so nothing is cut
             // (owner, tracker#154). The Info sheet still shows the row whole.
