@@ -29,7 +29,7 @@ import dev.droidtop.shell.gamepad.input.onPad
 @Composable
 fun GamingRunningAppRow(
     title: String,
-    onOpen: () -> Unit,
+    onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
     leading: @Composable () -> Unit = {},
@@ -40,7 +40,7 @@ fun GamingRunningAppRow(
     var focused by remember { mutableStateOf(false) }
     val input = if (selected == null) {
         Modifier.onPad { press ->
-            if (press.action != GamepadAction.A) return@onPad false
+            if (press.action != GamepadAction.A || onOpen == null) return@onPad false
             onOpen()
             true
         }.onFocusChanged { focused = it.isFocused }.focusable()
@@ -48,7 +48,8 @@ fun GamingRunningAppRow(
     Row(
         modifier = modifier.fillMaxWidth().then(input).clip(MenuTokens.RowShape)
             .background(if (selected ?: focused) MenuTokens.SurfaceSelected else MenuTokens.Surface)
-            .padRow(onClick = onOpen).heightIn(min = MenuTokens.RowMinHeight),
+            .then(if (onOpen != null) Modifier.padRow(onClick = onOpen) else Modifier)
+            .heightIn(min = MenuTokens.RowMinHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
