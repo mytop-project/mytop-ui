@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -26,6 +27,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +73,25 @@ fun GamingIdleScreensaver(
     LaunchedEffect(timer, mode, allowed) {
         if (!allowed || mode == ScreensaverMode.OFF) hide()
         else timer.collectIdle(mode.idleSeconds) { show() }
+    }
+}
+
+/** Observe pointer activity before child controls consume it. */
+fun Modifier.observeGamingIdlePointer(
+    timer: GamingIdleTimer,
+    enabled: Boolean = true,
+    onPointer: (PointerEvent) -> Unit = {},
+): Modifier = composed {
+    val trackIdle by rememberUpdatedState(enabled)
+    val handlePointer by rememberUpdatedState(onPointer)
+    pointerInput(timer) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (trackIdle) timer.noteInput()
+                handlePointer(event)
+            }
+        }
     }
 }
 

@@ -57,7 +57,6 @@ import androidx.compose.runtime.setValue
 import dev.droidtop.runtime.tasks.text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1086,14 +1085,7 @@ internal fun GamepadShellBody(
             // Touch counts as activity too, so the screensaver never
             // appears while somebody is tapping. Initial pass, so it
             // observes without consuming anything.
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        idleTimer.noteInput()
-                    }
-                }
-            }
+            .observeGamingIdlePointer(idleTimer)
             // Outermost, so it sees only what nothing below wanted: the
             // shell owns the pad, and Android's generic fallbacks never
             // act on it (Modifier.ownPadButtons).
