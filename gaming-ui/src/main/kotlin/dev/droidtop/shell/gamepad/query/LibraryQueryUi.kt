@@ -52,7 +52,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1279,7 +1278,7 @@ private fun SearchEntryRow(entry: SearchLine.Entry, selected: Boolean, onPick: (
         value = entry.value,
         selected = selected,
         modifier = switchModifier,
-        artwork = {
+        icon = {
             entry.icon?.let {
                 Image(
                     bitmap = it.asImageBitmap(),
@@ -1287,12 +1286,14 @@ private fun SearchEntryRow(entry: SearchLine.Entry, selected: Boolean, onPick: (
                     modifier = Modifier.padding(end = 8.dp).size(40.dp),
                 )
             }
-            entry.art?.let { art ->
+        },
+        cover = entry.art?.let { art ->
+            { modifier ->
                 coil3.compose.AsyncImage(
                     model = if (art.startsWith("https://") || art.startsWith("http://")) art else java.io.File(art),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.padding(end = 8.dp).size(width = 48.dp, height = 64.dp).clip(dev.droidtop.shell.gamepad.Corners.Crisp),
+                    modifier = modifier,
                 )
             }
         },

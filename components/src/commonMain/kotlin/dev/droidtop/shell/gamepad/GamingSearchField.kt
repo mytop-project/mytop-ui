@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -82,12 +83,14 @@ fun GamingSearchResultRow(
     selected: Boolean,
     value: String? = null,
     modifier: Modifier = Modifier,
-    artwork: @Composable () -> Unit = {},
+    icon: @Composable () -> Unit = {},
+    cover: (@Composable (Modifier) -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     titleAdornment: (@Composable () -> Unit)? = null,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        artwork()
+        icon()
+        cover?.invoke(Modifier.padding(end = 8.dp).size(width = 48.dp, height = 64.dp).clip(Corners.Crisp))
         GamingSheetActionRow(
             action = action,
             selected = selected,
