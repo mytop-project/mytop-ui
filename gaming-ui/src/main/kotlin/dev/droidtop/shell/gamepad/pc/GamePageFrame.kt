@@ -451,8 +451,6 @@ internal fun GamePageFrame(
     }
 }
 
-/** Where the page's one cursor is: the action band's buttons, the tab strip, or the tab's rows. */
-
 /** The page's one list: the hero, the action band, the sticky tab strip, then the tab's rows. */
 internal const val PAGE_ITEM_HERO = 0
 internal const val PAGE_ITEM_TABS = 2
