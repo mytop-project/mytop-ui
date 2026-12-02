@@ -1,10 +1,12 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.droidtop.shell.gamepad.input.PadPress
 
 data class GamingLibraryFacet(
     val title: String,
@@ -43,18 +45,21 @@ fun GamingLibraryFilters(
     val current = navigation.index.coerceIn(0, rows.lastIndex.coerceAtLeast(0))
     fun goBack() = navigation.back(onDismiss)
     dialog(::goBack) {
-        GamingMenuPanel(
-            modifier = Modifier.width(LocalShellWindow.current.panelWidth(560.dp)),
-            focusLabel = "Library filters",
-            title = facet?.title ?: "Filter library",
-            onPad = { press ->
-                handleGamingLibraryFilterPress(
-                    press, current, rows.size,
-                    onMove = { navigation.index = it },
-                    onActivate = { rows[it].action() },
-                    onBack = ::goBack,
-                    onClear = onClear,
-                    onClose = onDismiss,
+        GamingLibraryFilterPanel(
+            current = current,
+            rowCount = rows.size,
+            onMove = { index, _ -> navigation.index = index },
+            onActivate = { rows[it].action() },
+            onBack = ::goBack,
+            onClear = onClear,
+            onClose = onDismiss,
+            panel = { modifier, onPad, content ->
+                GamingMenuPanel(
+                    modifier = modifier,
+                    focusLabel = "Library filters",
+                    title = facet?.title ?: "Filter library",
+                    onPad = onPad,
+                    content = content,
                 )
             },
         ) {
@@ -69,3 +74,30 @@ fun GamingLibraryFilters(
 }
 
 private data class FilterRow(val title: String, val value: String?, val action: () -> Unit)
+
+/** One filter panel input path with room for each platform's dialog and hints. */
+@Composable
+fun GamingLibraryFilterPanel(
+    current: Int,
+    rowCount: Int,
+    inputEnabled: Boolean = true,
+    onMove: (Int, Boolean) -> Unit,
+    onActivate: (Int) -> Unit,
+    onBack: () -> Unit,
+    onClear: () -> Unit,
+    onClose: () -> Unit,
+    panel: @Composable (Modifier, (PadPress) -> Boolean, @Composable ColumnScope.() -> Unit) -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val modifier = Modifier.width(LocalShellWindow.current.panelWidth(560.dp))
+    panel(modifier, { press ->
+        inputEnabled && handleGamingLibraryFilterPress(
+            press, current, rowCount,
+            onMove = { onMove(it, press.repeat) },
+            onActivate = onActivate,
+            onBack = onBack,
+            onClear = onClear,
+            onClose = onClose,
+        )
+    }, content)
+}

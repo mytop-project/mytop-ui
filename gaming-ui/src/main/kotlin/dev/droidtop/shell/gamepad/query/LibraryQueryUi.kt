@@ -85,9 +85,9 @@ import dev.droidtop.pluginhost.PluginWebAccount
 import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.shell.gamepad.MenuPanel
 import dev.droidtop.shell.gamepad.GamingLibrarySortChoices
+import dev.droidtop.shell.gamepad.GamingLibraryFilterPanel
 import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
 import dev.droidtop.shell.gamepad.GamingFilterNavigation
-import dev.droidtop.shell.gamepad.handleGamingLibraryFilterPress
 import dev.droidtop.shell.gamepad.GamingSortChoice
 import dev.droidtop.shell.gamepad.MenuRow
 import dev.droidtop.shell.gamepad.MenuSectionLabel
@@ -259,28 +259,30 @@ internal fun LibraryFilterSheet(
 
     ShellDialog(onDismissRequest = onDismiss) {
         GatePadInThisDialog()
-        MenuPanel(
-            modifier = Modifier.width(dev.droidtop.shell.gamepad.LocalShellWindow.current.panelWidth(560.dp)),
-            focusLabel = "Filter",
-            title = openFacet?.label ?: "Filter",
-            hints = listOf(
-                HintBinding(GamepadAction.A, rows.getOrNull(navigation.index)?.hint ?: "Select"),
-                HintBinding(GamepadAction.X, "Clear") { !query.isEmpty },
-                HintBinding(GamepadAction.B, if (openFacet != null) "Back" else "Close"),
-            ),
-            onPad = { press ->
-                // While a view's name is typed in its row, the pad is the field's.
-                if (naming != null) return@MenuPanel false
-                handleGamingLibraryFilterPress(
-                    press, navigation.index, rows.size,
-                    onMove = {
-                        moveCue(it != navigation.index, press.repeat)
-                        navigation.index = it
-                    },
-                    onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
-                    onBack = { navigation.back(onDismiss) },
-                    onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
-                    onClose = onDismiss,
+        GamingLibraryFilterPanel(
+            current = navigation.index,
+            rowCount = rows.size,
+            inputEnabled = naming == null,
+            onMove = { index, repeat ->
+                moveCue(index != navigation.index, repeat)
+                navigation.index = index
+            },
+            onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
+            onBack = { navigation.back(onDismiss) },
+            onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
+            onClose = onDismiss,
+            panel = { modifier, onPad, content ->
+                MenuPanel(
+                    modifier = modifier,
+                    focusLabel = "Filter",
+                    title = openFacet?.label ?: "Filter",
+                    hints = listOf(
+                        HintBinding(GamepadAction.A, rows.getOrNull(navigation.index)?.hint ?: "Select"),
+                        HintBinding(GamepadAction.X, "Clear") { !query.isEmpty },
+                        HintBinding(GamepadAction.B, if (openFacet != null) "Back" else "Close"),
+                    ),
+                    onPad = onPad,
+                    content = content,
                 )
             },
         ) {
