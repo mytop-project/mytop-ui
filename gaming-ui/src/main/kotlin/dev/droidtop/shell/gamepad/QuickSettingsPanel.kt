@@ -347,34 +347,9 @@ private fun QuickStatusHeader() {
     }
     val battery = status.batteryPercent?.let { "$it%" + if (status.charging) " charging" else "" } ?: "Battery unknown"
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-    ) {
-        Text(
-            clock,
-            color = MenuTokens.OnSurface,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                "$battery   $network" + if (status.vpnActive) "   VPN" else "",
-                color = MenuTokens.Value,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                controller ?: "No controller connected",
-                color = MenuTokens.OnSurfaceMuted,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    GamingQuickStatusHeader(
+        clock, "$battery   $network" + if (status.vpnActive) "   VPN" else "", controller,
+    )
 }
 
 /** A quick-settings slider: label, value, and the shell's one slider, which the D-pad moves. */
