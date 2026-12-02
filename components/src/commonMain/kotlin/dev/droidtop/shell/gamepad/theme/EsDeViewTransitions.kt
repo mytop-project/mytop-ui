@@ -24,6 +24,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -55,6 +56,28 @@ import dev.droidtop.library.theme.EsDeViewTransition
 private const val FADE_DURATION_MS = 120
 private const val FADE_WAIT_MS = 200
 private const val SLIDE_DURATION_MS = 400
+
+/** Fade a single mounted view through black before the host switches its active route. */
+class EsDeViewFade {
+    private val shade = Animatable(0f)
+    val opacity: Float get() = shade.value
+    var running by mutableStateOf(false)
+        private set
+
+    suspend fun swap(changeView: () -> Unit) {
+        if (running) return
+        running = true
+        try {
+            shade.snapTo(0f)
+            shade.animateTo(1f, tween(FADE_DURATION_MS))
+            changeView()
+            delay(FADE_WAIT_MS.toLong())
+            shade.animateTo(0f, tween(FADE_DURATION_MS))
+        } finally {
+            running = false
+        }
+    }
+}
 
 /**
  * One transition as a Compose [ContentTransform].
