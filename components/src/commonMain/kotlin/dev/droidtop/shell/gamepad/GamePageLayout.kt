@@ -65,23 +65,40 @@ fun LazyListScope.gamingPageChrome(
     )
 }
 
-/** Details-page shortcuts available regardless of which page control has focus. */
-fun handleGamingPageShortcut(
-    action: GamepadAction,
-    onStepTab: (Int) -> Unit,
-    onPrimary: () -> Unit,
-    onFavourite: () -> Unit,
-    onOptions: () -> Unit,
-    onSelectedRowOptions: (() -> Unit)? = null,
-): Boolean {
-    when (action) {
-        GamepadAction.L -> onStepTab(-1)
-        GamepadAction.R -> onStepTab(1)
-        GamepadAction.X -> onPrimary()
-        GamepadAction.Y -> onFavourite()
-        GamepadAction.L2 -> onOptions()
-        GamepadAction.SELECT -> (onSelectedRowOptions ?: onOptions)()
-        else -> return false
+/** Platform callbacks for the actions shown on a game detail page. */
+class GamingPageActions(
+    private val onPrimary: () -> Unit,
+    private val onFavourite: () -> Unit,
+    private val onOptions: () -> Unit,
+    private val onRunWith: () -> Unit,
+    private val onEditMetadata: () -> Unit = {},
+) {
+    fun press(button: PageButton) {
+        when (button) {
+            PageButton.PRIMARY -> onPrimary()
+            PageButton.RUN_WITH -> onRunWith()
+            PageButton.EDIT_METADATA -> onEditMetadata()
+            PageButton.OPTIONS -> onOptions()
+            PageButton.FAVOURITE -> onFavourite()
+        }
     }
-    return true
+
+    /** Details-page shortcuts work regardless of which page control has focus. */
+    fun shortcut(
+        action: GamepadAction,
+        onStepTab: (Int) -> Unit,
+        onOptionsShortcut: () -> Unit = onOptions,
+        onSelectedRowOptions: (() -> Unit)? = null,
+    ): Boolean {
+        when (action) {
+            GamepadAction.L -> onStepTab(-1)
+            GamepadAction.R -> onStepTab(1)
+            GamepadAction.X -> press(PageButton.PRIMARY)
+            GamepadAction.Y -> press(PageButton.FAVOURITE)
+            GamepadAction.L2 -> onOptionsShortcut()
+            GamepadAction.SELECT -> (onSelectedRowOptions ?: onOptionsShortcut)()
+            else -> return false
+        }
+        return true
+    }
 }

@@ -192,15 +192,13 @@ internal fun GamePageFrame(
             }
         }
     }
-    fun pressButton(which: PageButton) {
-        when (which) {
-            PageButton.PRIMARY -> onPrimary()
-            PageButton.RUN_WITH -> runWithOpen = true
-            PageButton.EDIT_METADATA -> editOpen = true
-            PageButton.OPTIONS -> optionsOpen = true
-            PageButton.FAVOURITE -> onToggleFavorite()
-        }
-    }
+    val pageActions = GamingPageActions(
+        onPrimary = onPrimary,
+        onFavourite = onToggleFavorite,
+        onOptions = { optionsOpen = true },
+        onRunWith = { runWithOpen = true },
+        onEditMetadata = { editOpen = true },
+    )
     val openGameMenu: () -> Unit = onGameMenu ?: { optionsOpen = true }
 
     // L1/R1, Left/Right on the strip, and a tap: one tab change.
@@ -248,12 +246,10 @@ internal fun GamePageFrame(
                 // While a fact is typed in its row, the pad is the field's.
                 if (typingRow != null) return@onPad false
                 heldStep = press.repeat
-                val handledShortcut = handleGamingPageShortcut(
+                val handledShortcut = pageActions.shortcut(
                     action = press.action,
                     onStepTab = { selectTab(pageTabs.index + it) },
-                    onPrimary = onPrimary,
-                    onFavourite = onToggleFavorite,
-                    onOptions = openGameMenu,
+                    onOptionsShortcut = openGameMenu,
                     onSelectedRowOptions = current.getOrNull(row)
                         ?.takeIf { zone == PageZone.CONTENT }?.onOptions,
                 )
@@ -309,7 +305,7 @@ internal fun GamePageFrame(
                     // the two menu pills on the footer are answered here.
                     GamepadAction.START, GamepadAction.R2 -> shellMenus?.handle(press.action)
                     GamepadAction.A -> when (zone) {
-                        PageZone.ACTIONS -> pressButton(selectedButton)
+                        PageZone.ACTIONS -> pageActions.press(selectedButton)
                         PageZone.TABS -> if (current.isNotEmpty()) {
                             zone = PageZone.CONTENT
                             row = 0
@@ -370,7 +366,7 @@ internal fun GamePageFrame(
                             onPress = { which ->
                                 zone = PageZone.ACTIONS
                                 actionCursor = which
-                                pressButton(which)
+                                pageActions.press(which)
                             },
                         )
                     },
