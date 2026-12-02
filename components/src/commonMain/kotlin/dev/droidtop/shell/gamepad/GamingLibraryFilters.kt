@@ -12,9 +12,9 @@ import dev.droidtop.shell.gamepad.input.PadPress
 data class GamingLibraryFacet(
     val title: String,
     val options: List<String>,
-    val current: String?,
+    val selected: Set<String>,
     val label: (String) -> String = { it },
-    val choose: (String?) -> Unit,
+    val choose: (Set<String>) -> Unit,
 )
 
 @Composable
@@ -28,15 +28,20 @@ fun GamingLibraryFilters(
     val navigation = remember { GamingFilterNavigation<String>() }
     val facet = facets.firstOrNull { it.title == navigation.facet }
     val rows = if (facet != null) {
-        (listOf(null) + facet.options).map { option ->
-            FilterRow(
-                option?.let(facet.label) ?: "Any ${facet.title.lowercase()}",
-                "✓".takeIf { option == facet.current },
-            ) { facet.choose(option) }
-        }
+        (facet.options + facet.selected).distinct().map { option ->
+            val checked = option in facet.selected
+            FilterRow(facet.label(option), "✓".takeIf { checked }) {
+                facet.choose(if (checked) facet.selected - option else facet.selected + option)
+            }
+        } + FilterRow("Back", null) { navigation.back(onDismiss) }
     } else {
-        facets.filter { it.options.isNotEmpty() || it.current != null }.map { choice ->
-            FilterRow(choice.title, choice.current?.let(choice.label), chevron = true) {
+        facets.filter { it.options.isNotEmpty() || it.selected.isNotEmpty() }.map { choice ->
+            val value = when (choice.selected.size) {
+                0 -> null
+                1 -> choice.label(choice.selected.first())
+                else -> "${choice.selected.size} selected"
+            }
+            FilterRow(choice.title, value, chevron = true) {
                 navigation.open(choice.title)
             }
         } + toggles.map { (label, enabled, toggle) ->
@@ -47,7 +52,7 @@ fun GamingLibraryFilters(
         navigation = navigation,
         rowCount = rows.size,
         title = facet?.title ?: "Filter library",
-        onActivate = { rows[it].action() },
+        onActivate = { rows.getOrNull(it)?.action?.invoke() },
         onClear = onClear,
         onDismiss = onDismiss,
         dialog = dialog,
