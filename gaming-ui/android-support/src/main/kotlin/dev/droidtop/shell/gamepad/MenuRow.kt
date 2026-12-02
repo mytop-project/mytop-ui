@@ -13,20 +13,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -273,44 +269,14 @@ fun MenuRow(
     val decreaseLabel = stringResource(R.string.ui_shared_decrease_value, title)
     val increaseLabel = stringResource(R.string.ui_shared_increase_value, title)
     val window = LocalShellWindow.current
-    // Real bug this fixes (owner, 2026-09-27): every menu built from
-    // MenuPanel/MenuRow (Quick Menu, Settings, and PcGameMenu's L2 game
-    // options) drives its own virtual cursor -- `selected` here, not real
-    // Compose focus (see e.g. PcGameMenu's own onKey/focusIndex) -- so
-    // Up/Down moving that cursor past the visible viewport changed which
-    // row was selected without ever scrolling MenuPanel's own
-    // verticalScroll Column to show it. A menu longer than one screenful
-    // (PcGameMenu's Runs with/Play/Engine/source links/Manage install/
-    // Saves/Controls/Engine settings/ProtonDB/Lutris import/same-game
-    // merge/versions/PC setup list, reported "inaccessible")
-    // silently stopped responding to Down the moment the selection walked
-    // off the bottom edge. BringIntoViewRequester is the real fix, once,
-    // here, rather than in every menu that uses this row: any scrollable
-    // ancestor (MenuPanel's Column) is asked to scroll this row into view
-    // exactly when it becomes the selected one -- UNLESS the caller
-    // already owns that job ([ownScrollKeeping]), where a second,
-    // independent scroll would only fight the first one.
-    val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    LaunchedEffect(selected, ownScrollKeeping) {
-        if (selected && !ownScrollKeeping) bringIntoViewRequester.bringIntoView()
-    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .fillMaxWidth()
-            .then(if (ownScrollKeeping) Modifier else Modifier.bringIntoViewRequester(bringIntoViewRequester))
-            // The one height rule: a row is at least RowMinHeight (and at
-            // least one touch target where fingers are the input) and GROWS
-            // with its text, never a fixed height.
-            .then(
-                if (uniformHeight) {
-                    Modifier.heightIn(min = maxOf(uniformRowHeight(uniformSummaryLines), if (window.touchFirst) window.pressTarget else 0.dp))
-                } else {
-                    Modifier.heightIn(min = maxOf(minHeight ?: MenuTokens.RowMinHeight, if (window.touchFirst) window.pressTarget else 0.dp))
-                },
+            .gamingMenuRowFrame(
+                selected = selected,
+                minHeight = if (uniformHeight) uniformRowHeight(uniformSummaryLines) else minHeight,
+                ownScrollKeeping = ownScrollKeeping,
             )
-            .clip(MenuTokens.RowShape)
-            .selectionFrame(selected, MenuTokens.RowShape, row = true)
             .then(if (switchOn != null) Modifier.semantics {
                 stateDescription = spokenSwitchState!!
                 if (onClick != null && switchIsToggle) {

@@ -3,20 +3,14 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
@@ -71,12 +65,8 @@ fun GamingLibraryChoiceRow(
     onClick: () -> Unit,
 ) {
     val window = LocalShellWindow.current
-    val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(selected) { if (selected) bring.bringIntoView() }
     Row(
-        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring)
-            .heightIn(min = maxOf(MenuTokens.RowMinHeight, if (window.touchFirst) window.pressTarget else 0.dp))
-            .clip(MenuTokens.RowShape).selectionFrame(selected, MenuTokens.RowShape, row = true)
+        modifier = Modifier.gamingMenuRowFrame(selected)
             .padRow(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,

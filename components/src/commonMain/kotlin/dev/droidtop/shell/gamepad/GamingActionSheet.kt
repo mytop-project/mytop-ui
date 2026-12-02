@@ -1,6 +1,11 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.HoverInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -8,7 +13,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
 
@@ -84,13 +91,21 @@ fun GamingActionSheet(
         },
     ) { selected ->
         actions.forEachIndexed { index, (label, _) ->
-            GamingLeftMenuRow(
-                label = label,
-                isCurrent = false,
-                selected = index == selected,
-                onClick = { choose(index) },
-                onHover = { focus.intValue = index },
-            )
+            val interaction = remember { MutableInteractionSource() }
+            LaunchedEffect(interaction, index) {
+                interaction.interactions.collect { if (it is HoverInteraction.Enter) focus.intValue = index }
+            }
+            val window = LocalShellWindow.current
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .gamingMenuRowFrame(selected = index == selected)
+                    .hoverable(interaction)
+                    .padRow(silent = true, interactionSource = interaction) { choose(index) }
+                    .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
+            ) {
+                GamingRowTitle(label)
+            }
         }
     }
 }
