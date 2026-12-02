@@ -1,6 +1,7 @@
 package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,8 +15,31 @@ import dev.droidtop.shell.gamepad.rememberGamingValueColumnWidth
 fun gamingDetailMetadataFact(label: String, value: String) =
     GamingPageFact<Nothing>(label, value, tab = PageTab.DETAILS, plainRow = true)
 
+/** Detail sections supplied by a host with native focus and editable metadata. */
+fun LazyListScope.gamingFocusedGameDetails(
+    metadata: List<Pair<String, String>>,
+    notes: String,
+    editingNotes: Boolean,
+    savingNotes: Boolean,
+    actionsEnabled: Boolean,
+    onRename: () -> Unit,
+    onEditNotes: () -> Unit,
+    onSaveNotes: (String) -> Unit,
+    notesStatus: @Composable () -> Unit,
+) {
+    if (metadata.isNotEmpty()) {
+        item(key = "detail:metadata") { GamingDetailMetadata(metadata) }
+    }
+    item(key = "detail:rename") {
+        TextButton(enabled = actionsEnabled, onClick = onRename) { Text("Rename game…") }
+    }
+    item(key = "game-notes") {
+        GamingGameNotes(notes, editingNotes, savingNotes, actionsEnabled, onEditNotes, onSaveNotes, notesStatus)
+    }
+}
+
 @Composable
-fun GamingDetailMetadata(facts: List<Pair<String, String>>) {
+private fun GamingDetailMetadata(facts: List<Pair<String, String>>) {
     val width = rememberGamingValueColumnWidth(facts.map { it.second })
     CompositionLocalProvider(LocalValueColumnWidth provides width) {
         Column {
@@ -27,7 +51,7 @@ fun GamingDetailMetadata(facts: List<Pair<String, String>>) {
 }
 
 @Composable
-fun GamingGameNotes(
+private fun GamingGameNotes(
     text: String,
     editing: Boolean,
     saving: Boolean,
