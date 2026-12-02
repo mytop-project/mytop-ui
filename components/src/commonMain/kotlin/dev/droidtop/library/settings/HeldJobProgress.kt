@@ -13,3 +13,13 @@ class HeldJobProgress {
         return next
     }
 }
+
+/** Selects the highest-priority active job, keeping the previous job among equally ranked jobs. */
+fun <Job> selectActivityJob(
+    active: List<Job>,
+    keep: String?,
+    priority: (Job) -> Int,
+    id: (Job) -> String?,
+): Job? = active.minWithOrNull(
+    compareBy(priority, { job -> keep == null || id(job) != keep }),
+)
