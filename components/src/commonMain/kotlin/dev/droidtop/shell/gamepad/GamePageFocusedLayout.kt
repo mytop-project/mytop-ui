@@ -1,0 +1,104 @@
+package dev.droidtop.shell.gamepad.pc
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.droidtop.shell.gamepad.LocalGamingHintLabels
+import dev.droidtop.shell.gamepad.LocalShellWindow
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.PadModality
+import dev.droidtop.shell.gamepad.input.activeHintPairs
+import dev.droidtop.shell.gamepad.input.onPad
+
+/** Common game details for hosts whose controls participate in Compose focus traversal. */
+@Composable
+fun GamingFocusedGamePage(
+    pageState: LazyListState,
+    pageTabs: GamingPageTabsState,
+    focus: GamingPageFocus,
+    primary: GamingPrimaryAction,
+    favourite: Boolean,
+    hasRunWith: Boolean,
+    strip: List<StripFact>,
+    actions: GamingPageActions?,
+    secondaryEnabled: Boolean,
+    shortcutsEnabled: Boolean,
+    backLabel: String,
+    onBack: () -> Unit,
+    onSelectTab: (Int) -> Unit,
+    onOptionsShortcut: () -> Unit,
+    publishHints: (List<Pair<GamepadAction, String>>, (GamepadAction) -> Unit) -> Unit,
+    hero: @Composable () -> Unit,
+    launchStatus: @Composable () -> Unit,
+    actionStatus: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    fun shortcut(action: GamepadAction): Boolean = actions?.shortcut(
+        action,
+        onStepTab = { onSelectTab(pageTabs.index + it) },
+        onOptionsShortcut = onOptionsShortcut,
+    ) == true
+    val hints = if (actions != null && shortcutsEnabled) {
+        activeHintPairs(gamePageHints(
+            primaryVerb = primary.verb,
+            primaryAvailable = { primary.pressable },
+            confirmAvailable = { false },
+        ))
+    } else emptyList()
+    val currentHintAction by rememberUpdatedState<(GamepadAction) -> Unit> { action ->
+        if (hints.any { it.first == action }) shortcut(action)
+    }
+    val pressHint = remember { { action: GamepadAction -> currentHintAction(action) } }
+    SideEffect { publishHints(hints, pressHint) }
+    val tabHintLabels = LocalGamingHintLabels.current ?: { action: GamepadAction -> action.name }
+    GamingGamePageLayout(
+        pageState = pageState,
+        pageTabs = pageTabs,
+        modifier = modifier.onPad(preview = true) { press ->
+            val handled = shortcutsEnabled && shortcut(press.action)
+            if (handled) PadModality.padDriving()
+            handled
+        },
+        arrangement = Arrangement.spacedBy(12.dp),
+        ready = actions != null,
+        shoulderGlyphs = true,
+        onSelectTab = onSelectTab,
+        previousLabel = tabHintLabels(GamepadAction.L),
+        nextLabel = tabHintLabels(GamepadAction.R),
+        useComposeFocus = true,
+        leadingControl = {
+            TextButton(onClick = onBack, modifier = focus.backModifier) { Text(backLabel) }
+        },
+        hero = hero,
+        actions = {
+            GamingPageActionBand(
+                primaryAction = primary,
+                favourite = favourite,
+                buttons = pageButtons(hasEditMetadata = false, hasRunWith = hasRunWith),
+                selectedButton = null,
+                useComposeFocus = true,
+                strip = strip,
+                portrait = LocalShellWindow.current.portrait,
+                secondaryEnabled = secondaryEnabled,
+                primaryModifier = focus.primaryModifier,
+                runWithModifier = focus.runWithModifier,
+                optionsModifier = focus.optionsModifier,
+                onPlayPlaced = focus::placePrimary,
+                onPress = { actions?.press(it) },
+            )
+            launchStatus()
+        },
+        actionStatus = actionStatus,
+        content = content,
+    )
+}
