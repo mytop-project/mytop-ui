@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -1313,41 +1312,43 @@ internal fun PcGamesSection(
                             onAction = if (canClearEmptyView) ::clearViewFilters else null,
                         )
                     } else {
-                        // Whole capsules at the tier width, 12dp apart, the
-                        // row centred in what is left (Steam's library grid);
-                        // a cell is never stretched past the capsule.
-                        val width = capsuleWidth(cardSize)
                         // A badge part every card here shares says nothing (#496).
                         val gridBadges = remember(grid, systemNames, origins, badgeStyle) { ViewBadges(grid.map { badgeOf(it) }) }
-                        GamingLibraryGrid(gridState, width, window.edgePadding, gridTop) {
-                            gridItemsIndexed(grid, key = { _, entry -> entry.id }) { index, entry ->
-                                PcCapsule(
-                                    entry = entry,
-                                    selected = !state.stripFocused && state.itemIndex == index,
-                                    width = width,
-                                    onTap = {
-                                        state.stripFocused = false
-                                        if (state.itemIndex == index) activate(entry) else moveTo(state.shelfIndex, index)
-                                    },
-                                    onLongPress = { openOptions(entry) },
-                                    download = entry.downloadKey()?.let { downloads[it] },
-                                    parts = partsOf(entry),
-                                    badge = gridBadges.of(badgeOf(entry)),
-                                    nameUnder = namesUnder,
-                                )
-                            }
-                            // The last item, across the whole width: what the
-                            // List option keeps out, and the way to change it.
-                            if (hasFreeRow) item(key = "free-to-play-row", span = { GridItemSpan(maxLineSpan) }) {
-                                dev.droidtop.shell.gamepad.MenuRow(
-                                    title = freeRowText(freeRows, ownership.showFree),
-                                    selected = onFreeRow,
-                                    onClick = {
-                                        state.stripFocused = false
-                                        if (onFreeRow) toggleFree() else moveTo(state.shelfIndex, grid.size)
-                                    },
-                                )
-                            }
+                        GamingLibraryGrid(
+                            entries = grid,
+                            state = gridState,
+                            cardSize = cardSize,
+                            gridTop = gridTop,
+                            entryKey = { it.id },
+                            footer = {
+                                // The last item, across the whole width: what the
+                                // List option keeps out, and the way to change it.
+                                if (hasFreeRow) item(key = "free-to-play-row", span = { GridItemSpan(maxLineSpan) }) {
+                                    dev.droidtop.shell.gamepad.MenuRow(
+                                        title = freeRowText(freeRows, ownership.showFree),
+                                        selected = onFreeRow,
+                                        onClick = {
+                                            state.stripFocused = false
+                                            if (onFreeRow) toggleFree() else moveTo(state.shelfIndex, grid.size)
+                                        },
+                                    )
+                                }
+                            },
+                        ) { index, entry, width ->
+                            PcCapsule(
+                                entry = entry,
+                                selected = !state.stripFocused && state.itemIndex == index,
+                                width = width,
+                                onTap = {
+                                    state.stripFocused = false
+                                    if (state.itemIndex == index) activate(entry) else moveTo(state.shelfIndex, index)
+                                },
+                                onLongPress = { openOptions(entry) },
+                                download = entry.downloadKey()?.let { downloads[it] },
+                                parts = partsOf(entry),
+                                badge = gridBadges.of(badgeOf(entry)),
+                                nameUnder = namesUnder,
+                            )
                         }
                     }
                 }

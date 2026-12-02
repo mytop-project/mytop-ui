@@ -9,25 +9,32 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
 
+/** Renders the ordered library with stable identity and one capsule width per card-size tier. */
 @Composable
-fun GamingLibraryGrid(
+fun <Entry> GamingLibraryGrid(
+    entries: List<Entry>,
     state: LazyGridState,
-    width: Dp,
-    edgePadding: Dp,
+    cardSize: CardSize,
     gridTop: Dp,
+    entryKey: (Entry) -> String,
     modifier: Modifier = Modifier,
-    content: LazyGridScope.() -> Unit,
+    footer: (LazyGridScope.() -> Unit)? = null,
+    capsule: @Composable (index: Int, entry: Entry, width: Dp) -> Unit,
 ) {
+    val width = capsuleWidth(cardSize)
+    val edgePadding = LocalShellWindow.current.edgePadding
     LazyVerticalGrid(
         state = state,
         columns = GridCells.FixedSize(width),
@@ -35,8 +42,12 @@ fun GamingLibraryGrid(
         horizontalArrangement = Arrangement.spacedBy(Space.Md, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Space.Md),
         modifier = modifier.fillMaxSize(),
-        content = content,
-    )
+    ) {
+        itemsIndexed(entries, key = { _, entry -> entryKey(entry) }) { index, entry ->
+            capsule(index, entry, width)
+        }
+        footer?.invoke(this)
+    }
 }
 
 @Composable
