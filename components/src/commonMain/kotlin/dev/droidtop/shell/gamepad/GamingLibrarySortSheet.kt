@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,22 +32,29 @@ fun <Game> gamingLibraryLetterTargets(games: List<Game>, title: (Game) -> String
 
 data class GamingSortChoice(val title: String, val order: String)
 
-/** The cursor, labels and selection behavior shared by both library sort dialogs. */
+/** The sort sheet owns its size, rows and selection. Each host supplies its modal panel. */
 @Composable
-fun GamingLibrarySortChoices(
+fun GamingLibrarySortSheet(
     choices: List<GamingSortChoice>,
     current: Int,
     onChoose: (Int) -> Unit,
     onDismiss: () -> Unit,
     onMove: (moved: Boolean, repeated: Boolean) -> Unit = { _, _ -> },
-    panel: @Composable (onPad: (PadPress) -> Boolean, content: @Composable ColumnScope.() -> Unit) -> Unit,
+    panel: @Composable (
+        modifier: Modifier,
+        onPad: (PadPress) -> Boolean,
+        content: @Composable ColumnScope.() -> Unit,
+    ) -> Unit = { modifier, onPad, content ->
+        GamingMenuPanel(modifier, "Sort by", "Sort by", onPad, content)
+    },
 ) {
     var index by remember { mutableIntStateOf(current.coerceIn(0, choices.lastIndex.coerceAtLeast(0))) }
     fun choose(target: Int) {
         if (target in choices.indices) onChoose(target)
         onDismiss()
     }
-    panel({ press ->
+    val modifier = Modifier.width(LocalShellWindow.current.panelWidth(560.dp))
+    panel(modifier, { press ->
         when (press.action) {
             GamepadAction.UP, GamepadAction.DOWN -> {
                 val next = gamingMenuMove(index, choices.size, press)

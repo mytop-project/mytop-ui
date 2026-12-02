@@ -84,7 +84,7 @@ import dev.droidtop.pluginhost.PluginRuntimeNeeds
 import dev.droidtop.pluginhost.PluginWebAccount
 import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.shell.gamepad.MenuPanel
-import dev.droidtop.shell.gamepad.GamingLibrarySortChoices
+import dev.droidtop.shell.gamepad.GamingLibrarySortSheet
 import dev.droidtop.shell.gamepad.GamingLibraryFilterPanel
 import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
 import dev.droidtop.shell.gamepad.GamingFilterNavigation
@@ -335,7 +335,7 @@ internal fun LibrarySortSheet(
     onDismiss: () -> Unit,
 ) {
     ShellDialog(onDismissRequest = onDismiss) {
-        GamingLibrarySortChoices(
+        GamingLibrarySortSheet(
             choices = scope.sorts.map { key ->
                 GamingSortChoice(
                     scope.sortLabel(key),
@@ -346,9 +346,9 @@ internal fun LibrarySortSheet(
             onChoose = { onQueryChange(query.withSort(scope.sorts[it])) },
             onDismiss = onDismiss,
             onMove = ::moveCue,
-        ) { onPad, content ->
+        ) { modifier, onPad, content ->
             MenuPanel(
-                modifier = Modifier.width(dev.droidtop.shell.gamepad.LocalShellWindow.current.panelWidth(560.dp)),
+                modifier = modifier,
                 focusLabel = "Sort by",
                 title = words(R.string.gamepad_sort_by),
                 hints = listOf(HintBinding(GamepadAction.A, "Sort"), HintBinding(GamepadAction.B, "Close")),
