@@ -27,13 +27,13 @@ fun LazyListScope.gamingPageActivity(
     onFindBackups: () -> Unit,
 ) {
     if (facts.isEmpty()) item(key = "activity:empty") { GamingEmptyPageTab(PageTab.ACTIVITY) }
-    items(facts) { GamingDetailFactRow(it) }
+    items(facts) { GamingDetailFactRow(it, useComposeFocus = true) }
     if (history.isNotEmpty()) {
         item(key = "activity:history") {
             val title = if (showHistory) "Hide recent history" else "Show recent history (${history.size})"
             GamingDetailFactRow(gamingActivityFact(title), onSelect = onToggleHistory, useComposeFocus = true)
         }
-        if (showHistory) items(history) { GamingDetailFactRow(it) }
+        if (showHistory) items(history) { GamingDetailFactRow(it, useComposeFocus = true) }
     }
     item(key = "activity:backups") {
         GamingDetailFactRow(gamingActivityFact("Find save backups"), onSelect = onFindBackups, useComposeFocus = true)

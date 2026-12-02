@@ -122,7 +122,12 @@ fun GamingRowSubtitle(text: String, maxLines: Int) {
 internal val LocalFocusedDetailText = compositionLocalOf<MutableState<Pair<Any, String>?>?> { null }
 
 internal fun GamingPageFact<*>.detailText(): String =
-    listOfNotNull(value?.takeIf { it.length > 14 }, subtitle, tip).distinct().joinToString("\n")
+    listOfNotNull(
+        title.takeIf { it.length > 48 },
+        value?.takeIf { path || it.length > 14 },
+        subtitle,
+        tip,
+    ).distinct().joinToString("\n")
 
 /** A detail fact can follow the shell cursor or use native Compose focus. */
 @Composable

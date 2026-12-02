@@ -44,7 +44,7 @@ private fun GamingDetailMetadata(facts: List<Pair<String, String>>) {
     CompositionLocalProvider(LocalValueColumnWidth provides width) {
         Column {
             for ((label, value) in facts) {
-                GamingDetailFactRow(gamingDetailMetadataFact(label, value))
+                GamingDetailFactRow(gamingDetailMetadataFact(label, value), useComposeFocus = true)
             }
         }
     }

@@ -31,7 +31,7 @@ fun LazyListScope.gamingPageStoreLinks(
 ) {
     item(key = "thread:store-links") {
         Text("Store links", style = MaterialTheme.typography.titleMedium)
-        reportedLinks.forEach { GamingDetailFactRow(gamingSourceLinkFact(it)) }
+        reportedLinks.forEach { GamingDetailFactRow(gamingSourceLinkFact(it), useComposeFocus = true) }
         editableLinks.forEach { EditableStoreLink(it, canEdit) }
         if (onOpenPage != null) {
             GamingDetailFactRow(onOpenPage, onSelect = onOpenPage.onActivate, useComposeFocus = true)
@@ -48,7 +48,7 @@ fun LazyListScope.gamingPageStoreLinks(
     }
     if (showFolders) items(folderLinks.entries.toList(), key = { "store-folder:${it.key}" }) { (folder, links) ->
         Column {
-            Text(folder)
+            GamingDetailFactRow(gamingSourceLinkFact("Game folder", value = folder).copy(path = true), useComposeFocus = true)
             folderActions(folder)
             ShellChip("Link a store page to this folder…", enabled = canEdit, onClick = { onAdd(folder) })
             links.forEach { EditableStoreLink(it, canEdit) }
@@ -58,6 +58,6 @@ fun LazyListScope.gamingPageStoreLinks(
 
 @Composable
 private fun EditableStoreLink(link: GamingEditableStoreLink, enabled: Boolean) {
-    GamingDetailFactRow(gamingSourceLinkFact(link.label))
+    GamingDetailFactRow(gamingSourceLinkFact(link.label), useComposeFocus = true)
     ShellChip("Remove ${link.storeName} link…", enabled = enabled, onClick = link.onRemove)
 }
