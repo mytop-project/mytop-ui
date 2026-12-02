@@ -114,7 +114,8 @@ import dev.droidtop.library.integrations.IntegrationStore
 import dev.droidtop.library.integrations.OpenWithTarget
 import dev.droidtop.library.integrations.openWithChipLabel
 import dev.droidtop.library.integrations.openWithTargetsFor
-import dev.droidtop.library.theme.esDeGamelistTitles
+import dev.droidtop.shell.gamepad.theme.esDeGamelistEntries
+import dev.droidtop.shell.gamepad.theme.EsDePrimaryEntry
 import dev.droidtop.library.theme.SystemThemeColors
 import dev.droidtop.library.theme.EsDeCollectionKind
 import dev.droidtop.library.theme.ThemeAssets
@@ -438,33 +439,29 @@ internal fun GamesSection(
     // widget at all) would show the same title for two systems as two identical rows (tracker#497).
     val gamelistPrimary = gamelistView?.primaryListElement()
     val gamelistWidgetItems = remember(systemGamesForGroup, inCollectionGamelist, gamelistPrimary) {
-        val labels = esDeGamelistTitles(
-            gamelistPrimary, inCollectionGamelist,
-            systemGamesForGroup.map { it.title },
-            systemGamesForGroup.map { it.systemId },
+        val entries = esDeGamelistEntries(
+            gamelistPrimary,
+            inCollectionGamelist,
+            systemGamesForGroup.map { game ->
+                EsDePrimaryEntry(
+                    key = game.id,
+                    label = game.title,
+                    logoPath = game.artworkUri,
+                    onSelect = { onShowDetail(game) },
+                    sourceSystemName = game.systemId,
+                    favorite = game.favorite,
+                )
+            },
         )
-        systemGamesForGroup.mapIndexed { index, entry ->
+        entries.mapIndexed { index, entry ->
             EsDeListItem(
-                key = entry.id,
-                label = labels[index],
-                logoPath = entry.artworkUri,
-                // A opens the game's details, where Play is (mytop-project/tracker#641).
-                onSelect = { onShowDetail(entry) },
-                // Lets a themed carousel/grid honour its own real
-                // <imageType> for this game instead of always drawing the
-                // one pre-resolved artwork. Coordinates only, no I/O here.
-                mediaLocator = entry.mediaLocator,
-                // Real ES-DE textlist indicators: a favorite game gets a
-                // leading marker before its name in a gamelist.
+                key = entry.key,
+                label = entry.label,
+                logoPath = entry.logoPath,
+                onSelect = entry.onSelect,
+                mediaLocator = systemGamesForGroup[index].mediaLocator,
                 favorite = entry.favorite,
-                // Real `systemNameSuffix`: inside a COLLECTION's gamelist
-                // every game names the system it really comes from
-                // (GamelistBase.cpp:789-806). Outside one this stays null,
-                // which is ES-DE's own `isCollection` guard.
-                // ES-DE appends the SHORT system name here
-                // (getSourceFileData()->getSystem()->getName(), e.g.
-                // "megadrive"), which is what systemId is.
-                sourceSystemName = if (inCollectionGamelist) entry.systemId else null,
+                sourceSystemName = entry.sourceSystemName,
             )
         }
     }

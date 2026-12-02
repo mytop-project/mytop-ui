@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import dev.droidtop.library.theme.EsDeCollectionKind
 import dev.droidtop.library.theme.EsDeThemeElement
+import dev.droidtop.library.theme.esDeGamelistTitles
 
 data class EsDePrimaryEntry(
     val key: String,
@@ -29,6 +30,20 @@ data class EsDePrimaryEntry(
     val favorite: Boolean = false,
     val isSecondary: Boolean = false,
 )
+
+/** Applies a theme's collection naming rules to games supplied by either library. */
+fun esDeGamelistEntries(
+    element: EsDeThemeElement?,
+    inCollection: Boolean,
+    games: List<EsDePrimaryEntry>,
+): List<EsDePrimaryEntry> {
+    val labels = esDeGamelistTitles(
+        element, inCollection, games.map(EsDePrimaryEntry::label), games.map(EsDePrimaryEntry::sourceSystemName),
+    )
+    return games.mapIndexed { index, game ->
+        game.copy(label = labels[index], sourceSystemName = game.sourceSystemName.takeIf { inCollection })
+    }
+}
 
 data class EsDePrimaryImage(
     val path: String,
