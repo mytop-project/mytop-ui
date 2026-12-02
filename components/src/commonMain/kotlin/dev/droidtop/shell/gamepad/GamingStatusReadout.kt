@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 
 enum class GamingNetwork { WIFI, ETHERNET, CELLULAR, NONE }
@@ -41,6 +42,7 @@ fun GamingStatusReadout(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     ink: Color = MenuTokens.OnSurfaceMuted,
+    showNetworkStatus: Boolean = true,
 ) {
     val window = LocalShellWindow.current
     val snapshot = status
@@ -52,14 +54,18 @@ fun GamingStatusReadout(
             .then(if (window.touchFirst) Modifier.heightIn(min = window.pressTarget) else Modifier)
             .padRow(onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = statusDescription(clock, snapshot)
+                contentDescription = statusDescription(clock, snapshot, showNetworkStatus)
+                onClick {
+                    onClick()
+                    true
+                }
             },
     ) {
         if (clock.isNotEmpty()) {
             Text(clock, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
         }
         if (snapshot != null) {
-            GamingNetworkGlyph(snapshot, normal = ink)
+            if (showNetworkStatus) GamingNetworkGlyph(snapshot, normal = ink)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -76,11 +82,11 @@ fun GamingStatusReadout(
 }
 
 /** What a screen reader says for the whole cluster; also the one place these facts become words. */
-private fun statusDescription(clock: String, status: GamingStatus?): String {
+private fun statusDescription(clock: String, status: GamingStatus?, showNetworkStatus: Boolean): String {
     val parts = ArrayList<String>(4)
     if (clock.isNotEmpty()) parts += clock
     if (status != null) {
-        parts += when (status.network) {
+        if (showNetworkStatus) parts += when (status.network) {
             GamingNetwork.WIFI -> if (status.validated) "Wi-Fi connected" else "Wi-Fi without internet"
             GamingNetwork.ETHERNET -> "Wired network connected"
             GamingNetwork.CELLULAR -> "Mobile data connected"
