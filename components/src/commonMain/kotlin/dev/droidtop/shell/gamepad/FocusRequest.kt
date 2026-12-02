@@ -27,7 +27,7 @@ var focusAttachFailed: (tag: String, message: String) -> Unit = { tag, message -
 suspend fun requestFocusWhenAttached(
     focusRequester: androidx.compose.ui.focus.FocusRequester,
     tag: String,
-) {
+): Boolean {
     val taken = retryEachFrame(
         attempts = FOCUS_ATTEMPTS,
         attempt = { runCatching { focusRequester.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter) }.getOrDefault(false) },
@@ -36,6 +36,7 @@ suspend fun requestFocusWhenAttached(
     if (!taken) {
         focusAttachFailed("droidtop.GamepadShell", "$tag focus never attached after $FOCUS_ATTEMPTS frames")
     }
+    return taken
 }
 
 /** Runs [attempt] once a frame until it returns true, at most [attempts] times; whether it ever did. Pure. */
