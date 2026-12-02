@@ -44,6 +44,19 @@ data class GamingLaunchPresentation(
     val origin: Rect?,
 )
 
+/** Covers the current Gaming Mode page with launch feedback and blocks pointer input behind it. */
+@Composable
+fun GamingLaunchFeedback(
+    presentation: GamingLaunchPresentation,
+    screenOrigin: (LayoutCoordinates) -> Offset,
+    background: Modifier = Modifier.background(MenuTokens.Ground),
+    artwork: @Composable (Modifier, ContentScale) -> Unit,
+) {
+    GamingLaunchOverlay {
+        GamingLaunchScreen(presentation, screenOrigin, background, artwork)
+    }
+}
+
 /**
  * The screen shown while a game is starting (real ES-DE has one too --
  * GuiLaunchScreen). Without it, launching freezes the shell mid-frame
@@ -61,7 +74,7 @@ data class GamingLaunchPresentation(
  * motion off the waiting line holds still instead of pulsing.
  */
 @Composable
-fun GamingLaunchScreen(
+private fun GamingLaunchScreen(
     presentation: GamingLaunchPresentation,
     screenOrigin: (LayoutCoordinates) -> Offset,
     background: Modifier = Modifier.background(MenuTokens.Ground),

@@ -11,7 +11,7 @@ import dev.droidtop.library.LibraryEntry
 internal fun LaunchScreen(entry: LibraryEntry, via: String? = null) {
     val view = LocalView.current
     val origin = remember(entry.id) { FloodOrigin.takeLaunch() }
-    GamingLaunchScreen(
+    GamingLaunchFeedback(
         presentation = GamingLaunchPresentation(entry.id, entry.title, via, origin),
         screenOrigin = { screenRect(it, view).topLeft },
         background = Modifier.groundBackground(),

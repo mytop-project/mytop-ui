@@ -1555,7 +1555,7 @@ internal fun GamepadShellBody(
                         }
                     }
                     launching?.let { starting ->
-                        GamingLaunchOverlay { LaunchScreen(starting) }
+                        LaunchScreen(starting)
                         // A launch that never produces a window must remain dismissible.
                         androidx.activity.compose.BackHandler(enabled = true) { launching = null }
                     }
