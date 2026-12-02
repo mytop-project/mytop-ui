@@ -2043,17 +2043,16 @@ private fun EsDeThemedClock(element: EsDeThemeElement, viewWidth: Dp, viewHeight
     // (mytop-project/tracker#492).
     val declaredFormat = element.valueOrNull<EsDeThemeValue.Str>("format")?.value
     val systemClock = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-    var now by remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = Date()
-            delay(1000)
-        }
-    }
-    val formatted = remember(now, declaredFormat, systemClock) {
+    val nowMillis by rememberEsDeClockEpochMillis()
+    val formatted = remember(nowMillis, declaredFormat, systemClock) {
+        val now = Date(nowMillis)
         runCatching {
             if (declaredFormat == null) systemClock.format(now)
-            else SimpleDateFormat(strftimeToJavaPattern(declaredFormat), Locale.getDefault()).format(now)
+            else formatEsDeClock(declaredFormat) { token ->
+                STRFTIME_TO_JAVA.firstOrNull { it.first[1] == token }?.second?.let { pattern ->
+                    SimpleDateFormat(pattern, Locale.getDefault()).format(now)
+                }
+            }
         }.getOrDefault("")
     }
     EsDeClockFace(element, viewWidth, viewHeight, formatted, themeFontFamily(element))
