@@ -40,7 +40,7 @@ class HintFitTest {
     }
 
     @Test
-    fun `then L1 and R1 drop, then Select keeps only its glyph, and A and B never shrink`() {
+    fun `then L1 and R1 drop - then Select keeps only its glyph - and A and B never shrink`() {
         val glyphs = width(HintFit.at(hints, HintFit.Stage.MENUS_AS_GLYPHS))
         val noShoulders = HintFit.fit(hints, glyphs - 1, width)
         assertTrue(noShoulders.none { it.action == GamepadAction.L })
@@ -53,7 +53,7 @@ class HintFitTest {
     }
 
     @Test
-    fun `a bar wraps only when even the last stage overflows, and never drops a face button to avoid it`() {
+    fun `a bar wraps only when even the last stage overflows - and never drops a face button to avoid it`() {
         assertEquals(false, HintFit.layout(hints, 1000f, width).wraps)
         val last = width(HintFit.at(hints, HintFit.Stage.SELECT_AS_GLYPH))
         assertEquals(false, HintFit.layout(hints, last, width).wraps)
