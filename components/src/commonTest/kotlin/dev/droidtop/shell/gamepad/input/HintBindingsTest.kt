@@ -1,9 +1,9 @@
 package dev.droidtop.shell.gamepad.input
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.Test
 
 /**
  * A hint row promises only what dispatches (docs/SPEC.md 7j, UI pass
@@ -14,7 +14,7 @@ import org.junit.Test
 class HintBindingsTest {
 
     @Test
-    fun `a binding whose condition fails is not promised`() {
+    fun aBindingWhoseConditionFailsIsNotPromised() {
         val pairs = activeHintPairs(
             listOf(
                 HintBinding(GamepadAction.A, "Open") { false },
@@ -26,14 +26,14 @@ class HintBindingsTest {
     }
 
     @Test
-    fun `a binding with no condition is always promised`() {
+    fun aBindingWithNoConditionIsAlwaysPromised() {
         val pairs = activeHintPairs(listOf(HintBinding(GamepadAction.Y, "Info")))
 
         assertEquals(listOf(GamepadAction.Y to "Info"), pairs)
     }
 
     @Test
-    fun `order is the caller's, so a row reads the same built left to right`() {
+    fun orderIsTheCallersSoARowReadsTheSameBuiltLeftToRight() {
         val pairs = activeHintPairs(
             listOf(
                 HintBinding(GamepadAction.B, "Back") { true },
@@ -49,12 +49,12 @@ class HintBindingsTest {
     }
 
     @Test
-    fun `nothing bound means nothing promised`() {
+    fun nothingBoundMeansNothingPromised() {
         assertEquals(emptyList<Pair<GamepadAction, String>>(), activeHintPairs(emptyList()))
     }
 
     @Test
-    fun `only the focus owner's declaration shows and a late release by the old owner is ignored`() {
+    fun onlyTheFocusOwnersDeclarationShowsAndALateReleaseByTheOldOwnerIsIgnored() {
         val host = FocusedHints()
         val first = Any()
         val second = Any()
@@ -78,7 +78,7 @@ class HintBindingsTest {
     private val sheet = listOf(HintBinding(GamepadAction.B, "Back"))
 
     @Test
-    fun `the menu pills are Start Menu and R2 Quick Menu and nothing else`() {
+    fun theMenuPillsAreStartMenuAndR2QuickMenuAndNothingElse() {
         assertEquals(
             listOf(GamepadAction.START to "Menu", GamepadAction.R2 to "Quick Menu"),
             activeHintPairs(menus),
@@ -86,35 +86,35 @@ class HintBindingsTest {
     }
 
     @Test
-    fun `a screen's footer begins with both menu pills, then its own hints`() {
+    fun aScreensFooterBeginsWithBothMenuPillsThenItsOwnHints() {
         val row = footerBindings(null, false, null, own, menus, emptyList())
         assertEquals(menus + own, row)
     }
 
     @Test
-    fun `a focused element's declaration replaces the fallback but keeps the menu pills`() {
+    fun aFocusedElementsDeclarationReplacesTheFallbackButKeepsTheMenuPills() {
         val declared = listOf(HintBinding(GamepadAction.X, "Filter"))
         assertEquals(menus + declared, footerBindings(null, false, declared, own, menus, emptyList()))
     }
 
     @Test
-    fun `a sheet shows its own hints alone, the menus doing nothing behind it`() {
+    fun aSheetShowsItsOwnHintsAloneTheMenusDoingNothingBehindIt() {
         assertEquals(sheet, footerBindings(sheet, false, null, own, menus, emptyList()))
     }
 
     @Test
-    fun `a layer that answers Start and R2 keeps both pills`() {
+    fun aLayerThatAnswersStartAndR2KeepsBothPills() {
         assertEquals(menus + sheet, footerBindings(sheet, true, null, own, menus, emptyList()))
     }
 
     @Test
-    fun `no footer names a shoulder that switches section`() {
+    fun noFooterNamesAShoulderThatSwitchesSection() {
         val pairs = activeHintPairs(footerBindings(null, false, null, own, menus, emptyList()))
         assertEquals(emptyList<Pair<GamepadAction, String>>(), pairs.filter { it.first == GamepadAction.L || it.first == GamepadAction.R })
     }
 
     @Test
-    fun `a tooltip shows only inside the topmost layer`() {
+    fun aTooltipShowsOnlyInsideTheTopmostLayer() {
         val hints = FocusedHints()
         val page = Any()
         val menu = Any()

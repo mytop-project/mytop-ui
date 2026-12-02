@@ -1,10 +1,10 @@
 package dev.droidtop.shell.gamepad
 
 import dev.droidtop.ui.shared.Motion
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /**
  * The sliding ring's decisions (FocusGlide.kt, docs/SPEC.md "Gaming motion
