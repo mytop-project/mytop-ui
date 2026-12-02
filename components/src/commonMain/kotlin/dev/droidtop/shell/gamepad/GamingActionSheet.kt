@@ -13,8 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -70,6 +74,88 @@ fun GamingActionSheetBody(
     }
 }
 
+/** Shared selection and inline-editing state for action sheets. */
+@Composable
+fun GamingActionSheetItems(
+    items: List<ActionSheetItem>,
+    focus: MutableIntState,
+    onBack: () -> Unit,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    move: (Int, Int, PadPress) -> Int = ::gamingMenuMove,
+    panel: @Composable (Boolean, (PadPress) -> Boolean, @Composable ColumnScope.() -> Unit) -> Unit,
+    action: @Composable (ActionRow, Boolean, (() -> Unit)?, () -> Unit) -> Unit,
+    textRow: @Composable (ActionTextRow, Boolean, () -> Unit) -> Unit,
+    editor: @Composable (ActionTextRow, (String) -> Unit) -> Unit,
+    heading: @Composable (ActionHeading) -> Unit,
+    note: @Composable (ActionNote) -> Unit,
+) {
+    val choices = items.filter { it is ActionRow || it is ActionTextRow }
+    var typing by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    val editingIndex = typing?.let { (index, title) ->
+        index.takeIf { (choices.getOrNull(it) as? ActionTextRow)?.title == title }
+    }
+    LaunchedEffect(typing, editingIndex) {
+        if (editingIndex == null) typing = null
+    }
+    val canChoose = when (val item = choices.getOrNull(focus.intValue.coerceIn(0, choices.lastIndex.coerceAtLeast(0)))) {
+        is ActionRow -> item.onSelect != null
+        is ActionTextRow -> true
+        else -> false
+    }
+    fun choose(index: Int) {
+        when (val item = choices.getOrNull(index)) {
+            is ActionRow -> item.onSelect?.invoke()
+            is ActionTextRow -> typing = index to item.title
+            else -> Unit
+        }
+    }
+    GamingActionSheetBody(
+        focus = focus,
+        count = choices.size,
+        onChoose = ::choose,
+        onBack = onBack,
+        onDismiss = onDismiss,
+        subtitle = subtitle,
+        editing = editingIndex != null,
+        move = move,
+        panel = { onPad, content -> panel(canChoose && editingIndex == null, onPad, content) },
+    ) { selected ->
+        var row = 0
+        items.forEach { item ->
+            when (item) {
+                is ActionHeading -> heading(item)
+                is ActionNote -> note(item)
+                is ActionRow -> {
+                    val index = row++
+                    val select = { focus.intValue = index }
+                    val activate = item.onSelect?.let {
+                        {
+                            select()
+                            choose(index)
+                        }
+                    }
+                    action(item, selected == index, activate, select)
+                }
+                is ActionTextRow -> {
+                    val index = row++
+                    if (editingIndex == index) {
+                        editor(item) { value ->
+                            typing = null
+                            item.onDone(value)
+                        }
+                    } else {
+                        textRow(item, selected == index) {
+                            focus.intValue = index
+                            choose(index)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The action list for a sheet with no editable fields. The host supplies its modal window. */
 @Composable
 fun GamingActionSheet(
@@ -79,33 +165,31 @@ fun GamingActionSheet(
     modifier: Modifier = Modifier,
 ) {
     val focus = remember(title) { mutableIntStateOf(0) }
-    fun choose(index: Int) {
-        actions.getOrNull(index)?.onSelect?.invoke()
-    }
-    GamingActionSheetBody(
+    GamingActionSheetItems(
+        items = actions,
         focus = focus,
-        count = actions.size,
-        onChoose = ::choose,
         onBack = onDismiss,
         onDismiss = onDismiss,
-        panel = { onPad, content ->
+        panel = { _, onPad, content ->
             GamingMenuPanel(modifier, title, title, onPad, content)
         },
-    ) { selected ->
-        actions.forEachIndexed { index, action ->
+        textRow = { _, _, _ -> },
+        editor = { _, _ -> },
+        heading = {},
+        note = {},
+        action = { action, selected, activate, select ->
             val interaction = remember { MutableInteractionSource() }
-            LaunchedEffect(interaction, index) {
-                interaction.interactions.collect { if (it is HoverInteraction.Enter) focus.intValue = index }
+            val selectHovered by rememberUpdatedState(select)
+            LaunchedEffect(interaction) {
+                interaction.interactions.collect { if (it is HoverInteraction.Enter) selectHovered() }
             }
             val window = LocalShellWindow.current
-            val click = if (action.onSelect == null) Modifier else {
-                Modifier.padRow(silent = true, interactionSource = interaction) { choose(index) }
-            }
+            val click = activate?.let { Modifier.padRow(silent = true, interactionSource = interaction, onClick = it) } ?: Modifier
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.Md),
                 modifier = Modifier
-                    .gamingMenuRowFrame(selected = index == selected)
+                    .gamingMenuRowFrame(selected = selected)
                     .hoverable(interaction)
                     .then(click)
                     .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
@@ -119,6 +203,6 @@ fun GamingActionSheet(
                 }
                 action.switchOn?.let { ShellSwitch(it) }
             }
-        }
-    }
+        },
+    )
 }

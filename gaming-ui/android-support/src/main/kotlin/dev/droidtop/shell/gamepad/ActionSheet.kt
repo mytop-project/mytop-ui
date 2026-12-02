@@ -3,13 +3,9 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -71,102 +67,58 @@ internal fun ActionSheetBody(
     focusLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    var focusIndex by focus
-    val choices = rows.filter { it is ActionRow || it is ActionTextRow }
-    // Rows may be rebuilt while the user is typing. Keep editing the same slot
-    // and field, but stop if that slot is replaced by a different choice.
-    var typing by remember { mutableStateOf<Pair<Int, String>?>(null) }
-    val editingIndex = typing?.let { (index, title) ->
-        index.takeIf { (choices.getOrNull(it) as? ActionTextRow)?.title == title }
-    }
-    LaunchedEffect(typing, editingIndex) {
-        if (editingIndex == null) typing = null
-    }
-    val canChoose = when (val selected = choices.getOrNull(focusIndex.coerceIn(0, choices.lastIndex.coerceAtLeast(0)))) {
-        is ActionRow -> selected.onSelect != null
-        is ActionTextRow -> true
-        else -> false
-    }
-    GamingActionSheetBody(
+    GamingActionSheetItems(
+        items = rows,
         focus = focus,
-        count = choices.size,
-        onChoose = { index ->
-            when (val chosen = choices.getOrNull(index)) {
-                is ActionRow -> chosen.onSelect?.invoke()
-                is ActionTextRow -> typing = index to chosen.title
-                else -> Unit
-            }
-        },
         onBack = onBack,
         onDismiss = onDismiss,
         subtitle = subtitle,
-        editing = editingIndex != null,
         move = ::menuMove,
-        panel = { onPad, content ->
+        panel = { canChoose, onPad, content ->
             MenuPanel(
                 modifier = modifier,
                 focusLabel = focusLabel,
                 title = title,
-                hints = if (canChoose && editingIndex == null) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT,
+                hints = if (canChoose) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT,
                 onPad = onPad,
                 content = content,
             )
         },
-    ) { selectedIndex ->
-        var rowIndex = 0
-        rows.forEach { item ->
-            when (item) {
-                is ActionHeading -> MenuSectionLabel(item.title)
-                is ActionNote -> Text(item.text, color = MenuTokens.Value, style = MaterialTheme.typography.bodySmall)
-                is ActionTextRow -> {
-                    val index = rowIndex++
-                    if (editingIndex == index) {
-                        InPlaceTextField(
-                            initial = item.value,
-                            hint = item.hint,
-                            title = item.title,
-                            secret = item.secret,
-                            search = item.search,
-                            onDone = { text ->
-                                typing = null
-                                item.onDone(text)
-                            },
-                        )
-                    } else {
-                        MenuRow(
-                            title = item.title,
-                            subtitle = item.detail?.ifBlank { null },
-                            value = if (item.secret && item.value.isNotEmpty()) "••••" else item.value.ifBlank { item.hint },
-                            placeholder = item.value.isBlank(),
-                            selected = index == selectedIndex,
-                            onClick = {
-                                focusIndex = index
-                                typing = index to item.title
-                            },
-                        )
-                    }
-                }
-                is ActionRow -> {
-                    val index = rowIndex++
-                    MenuRow(
-                        title = item.title,
-                        subtitle = item.detail?.ifBlank { null },
-                        danger = item.danger,
-                        selected = index == selectedIndex,
-                        progress = item.progress,
-                        progressLook = item.look,
-                        switchOn = item.switchOn,
-                        onClick = item.onSelect?.let { select ->
-                            {
-                                focusIndex = index
-                                select()
-                            }
-                        },
-                    )
-                }
-            }
-        }
-    }
+        heading = { MenuSectionLabel(it.title) },
+        note = { Text(it.text, color = MenuTokens.Value, style = MaterialTheme.typography.bodySmall) },
+        textRow = { item, selected, activate ->
+            MenuRow(
+                title = item.title,
+                subtitle = item.detail?.ifBlank { null },
+                value = if (item.secret && item.value.isNotEmpty()) "••••" else item.value.ifBlank { item.hint },
+                placeholder = item.value.isBlank(),
+                selected = selected,
+                onClick = activate,
+            )
+        },
+        editor = { item, done ->
+            InPlaceTextField(
+                initial = item.value,
+                hint = item.hint,
+                title = item.title,
+                secret = item.secret,
+                search = item.search,
+                onDone = done,
+            )
+        },
+        action = { item, selected, activate, _ ->
+            MenuRow(
+                title = item.title,
+                subtitle = item.detail?.ifBlank { null },
+                danger = item.danger,
+                selected = selected,
+                progress = item.progress,
+                progressLook = item.look,
+                switchOn = item.switchOn,
+                onClick = activate,
+            )
+        },
+    )
 }
 
 private val ACTION_SHEET_CLOSE_HINT = listOf(HintBinding(GamepadAction.B, "Close"))
