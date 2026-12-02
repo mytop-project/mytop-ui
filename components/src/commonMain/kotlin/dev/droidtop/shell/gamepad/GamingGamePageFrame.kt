@@ -61,7 +61,8 @@ fun <Mark> GamingGamePageFrame(
     declareHints: @Composable (List<HintBinding>) -> Unit,
     anchorFor: @Composable (MutableState<AnchorRect?>) -> Modifier,
     transientMenu: @Composable (AnchorRect?, String, List<ActionSheetItem>, () -> Unit) -> Unit,
-    renderRow: @Composable (GamingPageFact<Mark>, Boolean, () -> Unit, (() -> Unit)?) -> Unit,
+    rowModifier: @Composable (GamingPageFact<Mark>) -> Modifier = { Modifier },
+    titleAdornment: (@Composable (Mark) -> Unit)? = null,
     editField: @Composable (String, String, String, (String) -> Unit) -> Unit,
 ) {
     val window = LocalShellWindow.current
@@ -284,32 +285,30 @@ fun <Mark> GamingGamePageFrame(
                                         typed.onDone(text)
                                     },
                                 )
-                            } else if (fact.plainRow) {
+                            } else {
+                                val mark = fact.mark
                                 GamingDetailFactRow(
-                                    fact,
+                                    fact = fact,
                                     selected = zone == PageZone.CONTENT && row == index,
                                     onSelect = {
                                         zone = PageZone.CONTENT
                                         row = index
-                                        fact.onActivate?.invoke()
+                                        if (typed != null) typingRow = index else fact.onActivate?.invoke()
                                     },
+                                    onLongClick = fact.onOptions?.let { options ->
+                                        {
+                                            zone = PageZone.CONTENT
+                                            row = index
+                                            options()
+                                        }
+                                    },
+                                    uniformSummaryLines = if (fact.plainRow) null else if (fact.subtitle != null) 2 else 0,
+                                    modifier = rowModifier(fact),
+                                    titleAdornment = if (mark != null && titleAdornment != null) {
+                                        { titleAdornment(mark) }
+                                    } else null,
                                 )
-                            } else renderRow(
-                                fact,
-                                zone == PageZone.CONTENT && row == index,
-                                {
-                                    zone = PageZone.CONTENT
-                                    row = index
-                                    if (fact.typed != null) typingRow = index else fact.onActivate?.invoke()
-                                },
-                                fact.onOptions?.let { options ->
-                                    {
-                                        zone = PageZone.CONTENT
-                                        row = index
-                                        options()
-                                    }
-                                },
-                            )
+                            }
                         }
                     }
                 }

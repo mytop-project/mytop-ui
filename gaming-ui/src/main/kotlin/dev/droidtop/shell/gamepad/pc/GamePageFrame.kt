@@ -130,8 +130,8 @@ internal fun GamePageFrame(
         transientMenu = { anchor, title, rows, dismiss ->
             AnchoredMenu(anchor, title, rows, dismiss, useGamingActionRows = title == OPTIONS || title == RUN_WITH)
         },
-        renderRow = { fact, selected, activate, options ->
-            val switchModifier = fact.on?.let { on ->
+        rowModifier = { fact ->
+            fact.on?.let { on ->
                 val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
                 Modifier.semantics {
                     stateDescription = spoken
@@ -139,18 +139,8 @@ internal fun GamePageFrame(
                     toggleableState = ToggleableState(on)
                 }
             } ?: Modifier
-            GamingDetailFactRow(
-                fact = fact,
-                selected = selected,
-                onSelect = activate,
-                onLongClick = options,
-                uniformSummaryLines = if (fact.subtitle != null) 2 else 0,
-                modifier = switchModifier,
-                titleAdornment = fact.mark?.let { mark ->
-                    { dev.droidtop.ui.shared.StatusGlyph(mark, MenuTokens.Accent) }
-                },
-            )
         },
+        titleAdornment = { mark -> dev.droidtop.ui.shared.StatusGlyph(mark, MenuTokens.Accent) },
         editField = { initial, hint, title, done ->
             dev.droidtop.shell.gamepad.InPlaceTextField(initial, hint, done, title = title)
         },
