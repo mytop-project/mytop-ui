@@ -2,6 +2,8 @@ package dev.droidtop.shell.gamepad.pc
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class HomeShelfRankingTest {
     private data class Game(
@@ -13,6 +15,27 @@ class HomeShelfRankingTest {
 
     private fun recent(listed: List<Game>, active: List<Game>) =
         rankRecentGames(listed, active, 100, Game::title, Game::played, Game::added)
+
+    @Test
+    fun rememberedCardFollowsItsIdentityAndClampsAfterRemoval() {
+        val remembered = ShelfItemFocus("b", 2)
+        assertEquals(0, remembered.resolve(listOf("b", "a", "c")) { it })
+        assertEquals(1, remembered.resolve(listOf("a", "c")) { it })
+        assertEquals(0, remembered.resolve(emptyList<String>()) { it })
+    }
+
+    @Test
+    fun shelfFactoriesKeepTheTotalAndOmitAnUnqualifiedShelf() {
+        val games = (1..SHELF_LIMIT + 3).toList()
+        val recentShelf = assertNotNull(recentGamesShelf(games))
+        val mostPlayed = assertNotNull(mostPlayedHomeShelf(games))
+        for (shelf in listOf(recentShelf, mostPlayed)) {
+            assertEquals(games.size, shelf.total)
+            assertEquals(games.take(SHELF_LIMIT), shelf.games)
+        }
+        assertNull(recentGamesShelf(emptyList<Int>()))
+        assertNull(mostPlayedHomeShelf(listOf(1)))
+    }
 
     @Test
     fun validPlayHistoryTakesPriorityOverAddedGames() {
