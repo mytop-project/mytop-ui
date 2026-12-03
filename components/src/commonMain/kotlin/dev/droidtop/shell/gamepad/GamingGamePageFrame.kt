@@ -253,7 +253,6 @@ fun <Mark> GamingGamePageFrame(
                     zone = PageZone.TABS
                     selectTab(index)
                 },
-                controlsModifier = Modifier.padding(horizontal = window.edgePadding),
                 hero = hero,
                 actions = {
                     GamingPageActionBand(
