@@ -60,14 +60,19 @@ fun GamingFocusedGamePage(
     val hints = if (actions != null && shortcutsEnabled) {
         activeHintPairs(gamePageHints(
             primaryVerb = primary.verb,
-            primaryAvailable = { primary.pressable },
-            confirmAvailable = { false },
+            primaryAvailable = { primary.pressable && !focus.primaryFocused },
+            confirmLabel = pageActionLabel(PageButton.PRIMARY, primary.verb),
+            confirmAvailable = { primary.pressable && focus.primaryFocused },
             secondaryAvailable = { actions.secondaryAvailable },
         ))
     } else listOf(GamepadAction.B to "Back")
     val currentHintAction by rememberUpdatedState<(GamepadAction) -> Unit> { action ->
         if (hints.any { it.first == action }) {
-            if (action == GamepadAction.B) onBack() else shortcut(action)
+            when (action) {
+                GamepadAction.A -> actions?.press(PageButton.PRIMARY)
+                GamepadAction.B -> onBack()
+                else -> shortcut(action)
+            }
         }
     }
     val pressHint = remember { { action: GamepadAction -> currentHintAction(action) } }
