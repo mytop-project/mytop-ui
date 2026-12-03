@@ -16,6 +16,25 @@ import dev.droidtop.library.theme.EsDeThemeElement
 import dev.droidtop.library.theme.EsDeTransitionAnimation
 import dev.droidtop.library.theme.strOrNull
 
+/** One motion state for the primary cursor and the layers around it. */
+data class EsDeSystemBrowserMotion(
+    val camera: MutableFloatState,
+    val fade: EsDeSystemFade,
+    val sliding: Boolean,
+)
+
+@Composable
+fun rememberEsDeSystemBrowserMotion(
+    initialIndex: Int,
+    focusedIndex: Int,
+    animation: EsDeTransitionAnimation,
+    systemCount: Int,
+): EsDeSystemBrowserMotion = EsDeSystemBrowserMotion(
+    camera = rememberEsDeSystemCamera(initialIndex),
+    fade = rememberEsDeSystemFade(focusedIndex, animation),
+    sliding = slidesBetweenEsDeSystems(animation, systemCount),
+)
+
 /** Start the backdrop camera on the same system as the restored primary focus. */
 @Composable
 fun rememberEsDeSystemCamera(initialIndex: Int): MutableFloatState =

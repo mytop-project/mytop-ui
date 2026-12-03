@@ -55,10 +55,11 @@ fun <Layer> EsDeSystemBrowser(
     if (items.isEmpty()) return
     val focus = remember { FocusRequester() }
     val selected = focusedIndex.coerceIn(items.indices)
-    val fade = rememberEsDeSystemFade(selected, animation)
-    val camera = rememberEsDeSystemCamera(selected)
+    val motion = rememberEsDeSystemBrowserMotion(selected, selected, animation, items.size)
+    val fade = motion.fade
+    val camera = motion.camera
     val cameraMoving by remember(camera) { derivedStateOf { EsDeSystemSlide.animating(camera.floatValue) } }
-    val slide = slidesBetweenEsDeSystems(animation, items.size)
+    val slide = motion.sliding
     val splitStationary = slide && cameraMoving
     val horizontal = esDeSystemSlideHorizontal(primary)
     val fadeAbovePrimary = primary.boolOrNull("fadeAbovePrimary") == true

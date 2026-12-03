@@ -149,13 +149,11 @@ import dev.droidtop.shell.gamepad.theme.EsDeHeadlessGameList
 import dev.droidtop.shell.gamepad.theme.describeEsDeEntry
 import dev.droidtop.shell.gamepad.theme.primaryEntry
 import dev.droidtop.shell.gamepad.theme.esDeSystemSlideHorizontal
-import dev.droidtop.shell.gamepad.theme.slidesBetweenEsDeSystems
-import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemCamera
 import dev.droidtop.shell.gamepad.theme.onEsDeSystemFocused
 import dev.droidtop.shell.gamepad.theme.EsDeViewLayer
 import dev.droidtop.library.theme.EsDeViewTransition
 import dev.droidtop.shell.gamepad.theme.EsDeAnimatedViews
-import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemFade
+import dev.droidtop.shell.gamepad.theme.rememberEsDeSystemBrowserMotion
 import dev.droidtop.shell.gamepad.theme.ThemePrefs
 import dev.droidtop.ui.shared.Motion
 import kotlin.coroutines.resume
@@ -671,7 +669,10 @@ internal fun GamesSection(
                         // always has.
                         val systemToSystem = esDeTransitions[EsDeViewTransition.SYSTEM_TO_SYSTEM]
                             ?: EsDeTransitionAnimation.INSTANT
-                        val systemFade = rememberEsDeSystemFade(focusedSystemIndex, systemToSystem)
+                        val systemMotion = rememberEsDeSystemBrowserMotion(
+                            restoredSystemIndex, focusedSystemIndex, systemToSystem, orderedGroups.size,
+                        )
+                        val systemFade = systemMotion.fade
                         val elementSystemIndex = systemFade.elementIndex
                         val focusedGroup = orderedGroups.getOrNull(elementSystemIndex)
                         val focusedGroupLabel = focusedGroup?.label
@@ -837,8 +838,8 @@ internal fun GamesSection(
                             // the view drawn in separate passes, which is the
                             // one shape this branch has that the others do
                             // not.
-                            val slidingSystems = slidesBetweenEsDeSystems(systemToSystem, orderedGroups.size)
-                            val camOffset = rememberEsDeSystemCamera(restoredSystemIndex)
+                            val slidingSystems = systemMotion.sliding
+                            val camOffset = systemMotion.camera
                             val slideHorizontal = esDeSystemSlideHorizontal(listElement)
                             val systemSlot: @Composable (Int) -> EsDeSystemSlot? = { index ->
                                 val slotGroup = orderedGroups.getOrNull(index)
