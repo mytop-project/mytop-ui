@@ -36,6 +36,7 @@ fun ActionSheet(
     focus: MutableIntState = remember(rows.size) { mutableIntStateOf(0) },
     width: Dp = 480.dp,
     focusLabel: String = title,
+    useGamingActionRows: Boolean = false,
 ) {
     // The centred sheet is the anchored menu with nothing to stand beside: one body, one pad handling.
     AnchoredMenu(
@@ -48,6 +49,7 @@ fun ActionSheet(
         focus = focus,
         width = width,
         focusLabel = focusLabel,
+        useGamingActionRows = useGamingActionRows,
     )
 }
 

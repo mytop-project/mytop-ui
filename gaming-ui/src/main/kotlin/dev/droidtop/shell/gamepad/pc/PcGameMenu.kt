@@ -1324,6 +1324,7 @@ private fun PcGameMenuSheet(
             focus = focus,
             width = 560.dp,
             focusLabel = "Game options",
+            useGamingActionRows = true,
         )
     }
     if (contentOpen && ownStore != null) {

@@ -73,26 +73,30 @@ private fun AppOptionsSheet(
         return
     }
 
-    val options = remember(entry, isGame, hidden, detailsLabel, hasPluginActions) {
-        buildList<ActionRow> {
-            onPrimary?.let { add(ActionRow(if (entry.appFacts != null) "Open" else "Play", onSelect = it)) }
-            add(ActionRow(detailsLabel, onSelect = onDetails))
-            if (hasPluginActions) {
-                add(
-                    ActionRow(PLUGIN_ACTIONS_LABEL, "What your plugins can do with this app") {
-                        pluginScreen = pluginActionsScreen(entry, dev.droidtop.pluginhost.PluginModes.Surfaces.GAMING_APP_MENU) { reply -> pluginScreen = reply }
-                    },
-                )
-            }
-            add(ActionRow(if (entry.favorite) "Remove from favourites" else "Add to favourites", onSelect = onToggleFavorite))
-            // Only an installed app has a category to mark; the other kinds of this tab have none.
-            if (entry.appFacts != null && onMarkGame != null) add(markGameRow(isGame, onMarkGame))
-            if (entry.appFacts != null && onToggleHidden != null) add(hideAppRow(hidden, onToggleHidden))
-            if (onUninstall != null) uninstallRow(entry, onUninstall)?.let(::add)
-            add(ActionRow("Close", onSelect = onDismiss))
+    val options = buildList<ActionRow> {
+        onPrimary?.let { add(ActionRow(if (entry.appFacts != null) "Open" else "Play", onSelect = it)) }
+        add(ActionRow(detailsLabel, onSelect = onDetails))
+        if (hasPluginActions) {
+            add(
+                ActionRow(PLUGIN_ACTIONS_LABEL, "What your plugins can do with this app") {
+                    pluginScreen = pluginActionsScreen(entry, dev.droidtop.pluginhost.PluginModes.Surfaces.GAMING_APP_MENU) { reply -> pluginScreen = reply }
+                },
+            )
         }
+        add(ActionRow(if (entry.favorite) "Remove from favourites" else "Add to favourites", onSelect = onToggleFavorite))
+        // Only an installed app has a category to mark; the other kinds of this tab have none.
+        if (entry.appFacts != null && onMarkGame != null) add(markGameRow(isGame, onMarkGame))
+        if (entry.appFacts != null && onToggleHidden != null) add(hideAppRow(hidden, onToggleHidden))
+        if (onUninstall != null) uninstallRow(entry, onUninstall)?.let(::add)
+        add(ActionRow("Close", onSelect = onDismiss))
     }
-    AnchoredMenu(anchor = anchor, title = entry.title, rows = options, onDismiss = onDismiss)
+    AnchoredMenu(
+        anchor = anchor,
+        title = entry.title,
+        rows = options,
+        onDismiss = onDismiss,
+        useGamingActionRows = true,
+    )
 }
 
 /** Mark as game, or Not a game for one that is: the same row on the Apps tab's menu and on the app's page. */
