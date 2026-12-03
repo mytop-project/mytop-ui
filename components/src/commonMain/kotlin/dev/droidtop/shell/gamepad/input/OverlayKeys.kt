@@ -17,8 +17,8 @@ import androidx.compose.runtime.compositionLocalOf
  * - **A covered window gets nothing.** A window with an overlay above it
  *   drops every press, repeat and release (the window at [layerOf] 0 is the
  *   activity, the first overlay is 1, and so on).
- * - **A release goes where its press went.** The layer that took a DOWN is
- *   recorded; its UP and repeats are delivered to that layer only. An UP
+ * - **A release goes where its press went.** The window that took a DOWN is
+ *   recorded; its UP and repeats are delivered to that window only. An UP
  *   arriving at another layer (the opening A's release reaching the new
  *   menu, the closing B's release reaching the screen the menu was
  *   over) is swallowed, as is any key whose DOWN was itself swallowed.
@@ -29,7 +29,7 @@ import androidx.compose.runtime.compositionLocalOf
  */
 class OverlayKeys {
     private val stack = ArrayList<Any>()
-    private val holder = HashMap<Int, Int>()
+    private val holder = HashMap<Int, Any>()
 
     /** Whether any overlay is open. */
     val open: Boolean get() = stack.isNotEmpty()
@@ -56,19 +56,21 @@ class OverlayKeys {
      */
     fun route(layer: Int, keyCode: Int, down: Boolean, repeatCount: Int): Boolean {
         val covered = stack.size > layer
+        val window = stack.getOrNull(layer - 1) ?: ROOT_WINDOW
         if (down) {
             if (repeatCount == 0) {
-                holder[keyCode] = if (covered) SWALLOWED else layer
+                holder[keyCode] = if (covered) SWALLOWED else window
                 return !covered
             }
-            return !covered && holder[keyCode] == layer
+            return !covered && holder[keyCode] === window
         }
         val took = holder.remove(keyCode)
-        return !covered && (took == null || took == layer)
+        return !covered && (took == null || took === window)
     }
 
     private companion object {
-        const val SWALLOWED = -1
+        val ROOT_WINDOW = Any()
+        val SWALLOWED = Any()
     }
 }
 

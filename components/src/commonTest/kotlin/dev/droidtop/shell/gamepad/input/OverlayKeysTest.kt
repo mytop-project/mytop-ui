@@ -76,6 +76,18 @@ class OverlayKeysTest {
     }
 
     @Test
+    fun replacementOverlayDoesNotInheritAHeldKeyAtTheSameDepth() {
+        keys.push(menu)
+        assertTrue(menuLayer(dpadDown, down = true))
+        keys.pop(menu)
+        keys.push(sheet)
+        val replacement = keys.layerOf(sheet)
+        assertFalse(keys.route(replacement, dpadDown, down = true, repeatCount = 1))
+        assertFalse(keys.route(replacement, dpadDown, down = false, repeatCount = 0))
+        assertTrue(keys.route(replacement, dpadDown, down = true, repeatCount = 0))
+    }
+
+    @Test
     fun `without overlays every press and release is delivered`() {
         assertTrue(library(dpadDown, down = true))
         assertTrue(library(dpadDown, down = true, repeat = 1))
