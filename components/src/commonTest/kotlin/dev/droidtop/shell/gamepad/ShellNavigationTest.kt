@@ -14,6 +14,39 @@ import kotlin.test.Test
  */
 class ShellNavigationTest {
 
+    @Test
+    fun `the system view starts on the system the person came from, by id`() {
+        val keys = listOf("collection:all", "system:gb", "system:snes")
+        assertEquals(2, restoredFocusIndex(keys, "system:snes"))
+        // A rescan that adds a system ahead of it moves the index, not the system.
+        assertEquals(3, restoredFocusIndex(listOf("collection:all", "system:atari2600", "system:gb", "system:snes"), "system:snes"))
+    }
+
+    @Test
+    fun `the system view starts on the first card with nothing to return to`() {
+        val keys = listOf("collection:all", "system:gb")
+        assertEquals(0, restoredFocusIndex(keys, null))
+        assertEquals(0, restoredFocusIndex(keys, "system:gone"))
+    }
+
+    @Test
+    fun desktopReturnsToAllGamesWhenTheFocusedSystemDisappears() {
+        val systems = listOf(null, "gb", "snes")
+        assertEquals(2, restoredFocusIndex(systems, "snes"))
+        assertEquals(0, restoredFocusIndex(systems, "removed"))
+        assertEquals(0, restoredFocusIndex(systems, null))
+    }
+
+    @Test
+    fun shellBackReturnsToHomeOnlyWhenHomeIsAvailable() {
+        val nav = stack()
+        assertFalse(nav.backToHome(homeAvailable = false))
+        assertEquals(ShellPlace.Section(GamingSection.GAMES), nav.place)
+        assertTrue(nav.backToHome())
+        assertEquals(ShellPlace.Section(GamingSection.HOME), nav.place)
+        assertFalse(nav.backToHome())
+    }
+
     private fun stack() = ShellBackStack(GamingSection.GAMES)
 
     // listSaver's save asks its SaverScope what may be stored; this one
