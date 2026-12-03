@@ -267,8 +267,8 @@ internal fun LibraryFilterSheet(
         onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
         onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
         onDismiss = onDismiss,
-        dialog = { _, content ->
-            ShellDialog(onDismissRequest = onDismiss) {
+        dialog = { back, content ->
+            ShellDialog(onDismissRequest = back) {
                 GatePadInThisDialog()
                 content()
             }
