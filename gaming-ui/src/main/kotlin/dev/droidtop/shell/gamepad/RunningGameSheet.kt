@@ -26,6 +26,7 @@ import dev.droidtop.library.settings.CompanionPrefs
 import dev.droidtop.library.settings.GameControls
 import dev.droidtop.library.settings.GameRow
 import dev.droidtop.library.settings.GameRunner
+import dev.droidtop.library.settings.GamingQuitPrompt
 import dev.droidtop.library.settings.UiModeRefresh
 import dev.droidtop.shell.gamepad.input.HideSystemBarsInThisDialog
 import kotlinx.coroutines.Dispatchers
@@ -271,7 +272,7 @@ internal fun RunningGameSheet(
             )
         }
         add(ActionRow("Game options", "This game's own menu") { onGameOptions() })
-        if (GameRow.QUIT in shown) add(ending(GameRow.QUIT, "Ends the game the way it ends itself", { library.quitRunning(context, entry) }))
+        if (GameRow.QUIT in shown) add(ending(GameRow.QUIT, GamingQuitPrompt.DESCRIPTION, { library.quitRunning(context, entry) }))
         if (GameRow.RESTART in shown) {
             add(ending(GameRow.RESTART, "Ends it, then starts it again", { library.quitRunning(context, entry) }) { host.launch(entry) })
         }

@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.pc
 
+import dev.droidtop.library.settings.GamingQuitPrompt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,11 +46,11 @@ fun GamingPageRunningStatus(
 ) {
     when (runningQuittable) {
         true -> ShellChip(
-            if (quitRequested) "Request quit again" else "Quit game",
+            if (quitRequested) GamingQuitPrompt.ACTION_AGAIN else "Quit game",
             enabled = canQuit && !runningStatusUnavailable,
             onClick = onQuit,
         )
-        false -> if (!runningStatusUnavailable) Text("This game is running. Quit it from the game or its launcher.")
+        false -> if (!runningStatusUnavailable) Text("This game is running. ${GamingQuitPrompt.EXTERNAL}")
         null -> Unit
     }
     result()
