@@ -142,7 +142,7 @@ fun <Shelf, Entry> GamingShelves(
                 }
                 // Home's strip sits under the games row (docs/SPEC.md 7i, "Home"), as an item of its own, so following
                 // the cursor along the games row never scrolls to the strip and back ([HomeColumn]).
-                if (homeStrip != null && shelfIndex == 0) item(key = "home-strip") { homeStrip() }
+                if (homeStrip != null && homeMovesToStrip(shelfIndex, down = true)) item(key = "home-strip") { homeStrip() }
             }
             // Home's way to the libraries: the Retro and PC menus, the last stop of
             // the one list rather than a bar above it.
@@ -152,6 +152,19 @@ fun <Shelf, Entry> GamingShelves(
         }
     }
 }
+
+/** Home places the activity strip after the first shelf, or first when there are no shelves. */
+private const val HOME_STRIP_SHELF_BOUNDARY = 1
+
+/** The shelf reached by moving from the strip, if there is one in that direction. */
+fun homeShelfFromStrip(shelfCount: Int, down: Boolean): Int? {
+    val index = if (down) HOME_STRIP_SHELF_BOUNDARY else HOME_STRIP_SHELF_BOUNDARY - 1
+    return index.takeIf { it < shelfCount }
+}
+
+/** Whether moving from this shelf in the given direction reaches the activity strip. */
+fun homeMovesToStrip(shelfIndex: Int, down: Boolean): Boolean =
+    shelfIndex == if (down) HOME_STRIP_SHELF_BOUNDARY - 1 else HOME_STRIP_SHELF_BOUNDARY
 
 const val SHELF_CONTINUE = "continue"
 

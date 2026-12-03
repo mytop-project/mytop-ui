@@ -1061,14 +1061,14 @@ internal fun PcGamesSection(
                                 state.homeStrip = true
                             }
                             // From the strip up to the games row; Up from the games row does nothing (the band is touch only).
-                            onHomeStrip -> if (shelves.isNotEmpty()) {
+                            onHomeStrip -> homeShelfFromStrip(shelves.size, down = false)?.let { next ->
                                 EsDeNavigationSounds.play(UiSound.MOVE)
                                 state.homeStrip = false
-                                state.shelfIndex = 0
-                                state.itemIndex = state.rememberedItem(shelves[0]) ?: 0
+                                state.shelfIndex = next
+                                state.itemIndex = state.rememberedItem(shelves[next]) ?: 0
                             }
                             // Home's shelf under the strip goes up to the strip.
-                            state.home && state.onShelves && state.shelfIndex == 1 -> {
+                            state.home && state.onShelves && homeMovesToStrip(state.shelfIndex, down = false) -> {
                                 EsDeNavigationSounds.play(UiSound.MOVE)
                                 currentShelf?.let(state::rememberShelfItem)
                                 state.homeStrip = true
@@ -1099,15 +1099,16 @@ internal fun PcGamesSection(
                             onHomeStrip -> {
                                 EsDeNavigationSounds.play(UiSound.MOVE)
                                 state.homeStrip = false
-                                if (shelves.size > 1) {
-                                    state.shelfIndex = 1
-                                    state.itemIndex = state.rememberedItem(shelves[1]) ?: 0
+                                val next = homeShelfFromStrip(shelves.size, down = true)
+                                if (next != null) {
+                                    state.shelfIndex = next
+                                    state.itemIndex = state.rememberedItem(shelves[next]) ?: 0
                                 } else {
                                     state.destFocused = true
                                 }
                             }
                             // Down from Home's games row goes to the active tab's first card.
-                            state.home && state.onShelves && state.shelfIndex == 0 -> {
+                            state.home && state.onShelves && homeMovesToStrip(state.shelfIndex, down = true) -> {
                                 EsDeNavigationSounds.play(UiSound.MOVE)
                                 currentShelf?.let(state::rememberShelfItem)
                                 state.homeStrip = true
