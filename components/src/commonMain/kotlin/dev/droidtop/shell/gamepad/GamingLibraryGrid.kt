@@ -101,20 +101,27 @@ fun GamingLibraryEmptyState(
     }
 }
 
+/** Focus targets shared by the first-run view and callers restoring its focus. */
+class GamingEmptyLibraryFocus {
+    val primary = FocusRequester()
+    internal val secondary = FocusRequester()
+
+    fun target(primaryEnabled: Boolean): FocusRequester = if (primaryEnabled) primary else secondary
+}
+
 /** The first-run library view. Hosts supply the actions that can populate their library. */
 @Composable
 fun GamingEmptyLibrary(
     message: String,
     actionLabel: String,
     onAction: () -> Unit,
-    actionFocus: FocusRequester,
+    focus: GamingEmptyLibraryFocus,
     canPlaceInitialFocus: Boolean = true,
     actionEnabled: Boolean = true,
     secondaryAction: @Composable (Modifier) -> Unit,
     feedback: @Composable () -> Unit = {},
 ) {
     val initialFocusPlaced = remember { mutableStateOf(false) }
-    val secondaryFocus = remember { FocusRequester() }
     Box(
         Modifier.fillMaxSize().padding(horizontal = LocalShellWindow.current.edgePadding),
         contentAlignment = Alignment.Center,
@@ -123,15 +130,15 @@ fun GamingEmptyLibrary(
             QuickGlyphIcon(QuickGlyph.GAMEPAD, MenuTokens.OnSurfaceMuted, Modifier.size(48.dp))
             Text(message, color = MenuTokens.OnSurface, style = TypeRole.body, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md), verticalAlignment = Alignment.CenterVertically) {
-                ShellChip(actionLabel, modifier = Modifier.focusRequester(actionFocus), enabled = actionEnabled, onClick = onAction)
-                secondaryAction(Modifier.focusRequester(secondaryFocus))
+                ShellChip(actionLabel, modifier = Modifier.focusRequester(focus.primary), enabled = actionEnabled, onClick = onAction)
+                secondaryAction(Modifier.focusRequester(focus.secondary))
             }
             feedback()
         }
     }
-    LaunchedEffect(canPlaceInitialFocus, actionEnabled, actionFocus) {
+    LaunchedEffect(canPlaceInitialFocus, actionEnabled, focus) {
         if (canPlaceInitialFocus && !initialFocusPlaced.value) {
-            val initialTarget = if (actionEnabled) actionFocus else secondaryFocus
+            val initialTarget = focus.target(actionEnabled)
             initialFocusPlaced.value = requestFocusWhenAttached(initialTarget, "Empty library")
         }
     }

@@ -2,8 +2,8 @@ package dev.droidtop.shell.gamepad
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.FocusRequester
 import dev.droidtop.shell.gamepad.pc.GamingEmptyLibrary
+import dev.droidtop.shell.gamepad.pc.GamingEmptyLibraryFocus
 
 @Composable
 internal fun EmptyLibrary(
@@ -18,7 +18,7 @@ internal fun EmptyLibrary(
         message = line,
         actionLabel = actionLabel,
         onAction = onAction,
-        actionFocus = remember { FocusRequester() },
+        focus = remember { GamingEmptyLibraryFocus() },
         secondaryAction = { modifier -> GetGamesChip(modifier, pc = pc, onChanged = onChanged) },
     )
 }
