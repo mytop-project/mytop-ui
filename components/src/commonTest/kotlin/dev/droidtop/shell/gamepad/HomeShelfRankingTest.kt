@@ -13,6 +13,23 @@ class HomeShelfRankingTest {
         val count: Long = 0,
     )
 
+    @Test
+    fun randomHomeGamePicksOnlyOneEligibleEntryPerIdentity() {
+        val excluded = Game("Excluded", added = 1)
+        val first = Game("Same game", added = 2)
+        val duplicate = Game("Same game", added = 3)
+        val other = Game("Another game", added = 4)
+        val entries = listOf(excluded, first, duplicate, other)
+
+        val picked = (0 until 100).map { seed ->
+            randomHomeGame(entries, Game::title, eligible = { it != excluded }, random = kotlin.random.Random(seed))
+        }.toSet()
+
+        assertEquals(setOf<Game?>(first, other), picked)
+        assertNull(randomHomeGame(entries, Game::title, eligible = { false }))
+        assertNull(randomHomeGame(emptyList(), Game::title))
+    }
+
     private fun recent(listed: List<Game>, active: List<Game>) =
         rankRecentGames(listed, active, 100, Game::title, Game::played, Game::added)
 
