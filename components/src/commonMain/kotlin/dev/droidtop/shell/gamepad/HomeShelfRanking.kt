@@ -1,5 +1,12 @@
 package dev.droidtop.shell.gamepad.pc
 
+fun <Entry> randomHomeGame(
+    entries: List<Entry>,
+    id: (Entry) -> String,
+    eligible: (Entry) -> Boolean = { true },
+    random: kotlin.random.Random = kotlin.random.Random.Default,
+): Entry? = entries.filter(eligible).distinctBy(id).randomOrNull(random)
+
 const val SHELF_LIMIT = 24
 const val SHELF_RECENT_GAMES = "recent-games"
 const val SHELF_MOST_PLAYED = "most-played"

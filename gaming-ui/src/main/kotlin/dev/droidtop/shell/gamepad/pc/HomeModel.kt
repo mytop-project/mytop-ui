@@ -112,7 +112,7 @@ internal object HomeModel {
      * id left out, so a game listed twice is not twice as likely. Null when there is none.
      */
     fun randomGame(entries: List<LibraryEntry>, random: kotlin.random.Random = kotlin.random.Random.Default): LibraryEntry? =
-        entries.filter { !it.hidden }.distinctBy { it.id }.randomOrNull(random)
+        randomHomeGame(entries, LibraryEntry::id, eligible = { !it.hidden }, random = random)
 
     /**
      * What's new, newest first: game updates and grouped additions, interleaved by when they happened, then
