@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -50,10 +52,12 @@ fun <Layer> EsDeSystemBrowser(
     element: (Layer) -> EsDeThemeElement,
     drawLayers: @Composable (Int, List<Layer>, Dp, Dp, Modifier) -> Unit,
     drawWindow: @Composable (List<Layer>, Dp, Dp) -> Unit,
+    canPlaceInitialFocus: Boolean = true,
     onInitialFocus: (Int) -> Unit = {},
 ) {
     if (items.isEmpty()) return
     val focus = remember { FocusRequester() }
+    var initialFocusPlaced by remember { mutableStateOf(false) }
     val selected = focusedIndex.coerceIn(items.indices)
     val motion = rememberEsDeSystemBrowserMotion(selected, selected, animation, items.size)
     val fade = motion.fade
@@ -120,8 +124,13 @@ fun <Layer> EsDeSystemBrowser(
                 else -> drawPass(pass)
             }
         }
-        LaunchedEffect(focus) {
-            if (requestFocusWhenAttached(focus, "Themed system list")) onInitialFocus(selected)
+        LaunchedEffect(canPlaceInitialFocus) {
+            if (canPlaceInitialFocus && !initialFocusPlaced &&
+                requestFocusWhenAttached(focus, "Themed system list")
+            ) {
+                initialFocusPlaced = true
+                onInitialFocus(selected)
+            }
         }
     }
 }
