@@ -120,25 +120,26 @@ import dev.droidtop.shell.gamepad.ShellDialog
 /** One flattened row of a sheet: a section marker or a selectable row. */
 private sealed interface FilterEntry {
     data class Header(val text: String) : FilterEntry
-    /** A line of words under a facet's values (what "Engine" means); not a stop. */
     data class Row(
-        val title: String,
-        val value: String? = null,
-        val subtitle: String? = null,
-        val chevron: Boolean = false,
-        val danger: Boolean = false,
-        val onLongClick: (() -> Unit)? = null,
-        /** What A does here, in the hint bar, where "Select" would not say it (a save row's own words). */
+        val choice: GamingFilterRow,
+        /** A label for the confirm button on rows whose action is more specific than Select. */
         val hint: String? = null,
-        /** A save row: the name is typed in this row, as a tab (true) or a saved view only (false). Null: not one. */
+        /** When set, the row edits a name inline for a tab (true) or saved view (false). */
         val names: Boolean? = null,
-        val onClick: (() -> Unit)? = null,
-    ) : FilterEntry
+    ) : FilterEntry {
+        constructor(
+            title: String,
+            value: String? = null,
+            subtitle: String? = null,
+            chevron: Boolean = false,
+            danger: Boolean = false,
+            onLongClick: (() -> Unit)? = null,
+            hint: String? = null,
+            names: Boolean? = null,
+            onClick: () -> Unit,
+        ) : this(GamingFilterRow(title, value, chevron, danger, subtitle, onLongClick, onClick), hint, names)
+    }
 }
-
-private fun GamingFilterRow.asFilterEntry() = FilterEntry.Row(
-    title, value, chevron = chevron, danger = danger, onClick = action,
-)
 
 /** A row a list adds to a sheet: a facet's own extra (Usage access under Recently used) or a foot action. */
 internal data class SheetAction(val title: String, val subtitle: String? = null, val onClick: () -> Unit)
@@ -202,11 +203,13 @@ internal fun LibraryFilterSheet(
                     )
                 }
                 offers.forEach { offer ->
-                    val facet = offer.facet
+                    val offeredFacet = offer.facet
                     add(
-                        gamingFilterFacetRow(facet.label, query.selected(facet), { facet.valueLabel(it, scope.context) }) {
-                            navigation.open(facet)
-                        }.asFilterEntry(),
+                        FilterEntry.Row(
+                            gamingFilterFacetRow(offeredFacet.label, query.selected(offeredFacet), { offeredFacet.valueLabel(it, scope.context) }) {
+                                navigation.open(offeredFacet)
+                            },
+                        ),
                     )
                 }
                 if (savedViews.isNotEmpty()) {
@@ -238,9 +241,11 @@ internal fun LibraryFilterSheet(
                 offers.firstOrNull { it.facet == facet }?.values?.forEach { entry ->
                     val on = entry.value in query.selected(facet)
                     add(
-                        gamingFilterOptionRow(facet.valueLabel(entry.value, scope.context), on, entry.count) {
-                            onQueryChange(query.withToggled(facet, entry.value, !on))
-                        }.asFilterEntry(),
+                        FilterEntry.Row(
+                            gamingFilterOptionRow(facet.valueLabel(entry.value, scope.context), on, entry.count) {
+                                onQueryChange(query.withToggled(facet, entry.value, !on))
+                            },
+                        ),
                     )
                 }
                 facetActions[facet].orEmpty().forEach { add(FilterEntry.Row(it.title, subtitle = it.subtitle, onClick = it.onClick)) }
@@ -264,7 +269,7 @@ internal fun LibraryFilterSheet(
         title = openFacet?.label ?: "Filter",
         inputEnabled = naming == null,
         onMove = ::moveCue,
-        onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
+        onActivate = { rows.getOrNull(it)?.choice?.action?.invoke() },
         onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
         onDismiss = onDismiss,
         dialog = { back, content ->
@@ -303,7 +308,7 @@ internal fun LibraryFilterSheet(
                     dev.droidtop.shell.gamepad.InPlaceTextField(
                         initial = query.text.takeIf { it.isNotBlank() } ?: "",
                         hint = "Name",
-                        title = entry.title,
+                        title = entry.choice.title,
                         onDone = { name ->
                             val asTab = naming == true
                             naming = null
@@ -312,15 +317,7 @@ internal fun LibraryFilterSheet(
                     )
                 } else {
                     GamingLibraryFilterChoice(
-                        row = GamingFilterRow(
-                            title = entry.title,
-                            value = entry.value,
-                            subtitle = entry.subtitle,
-                            chevron = entry.chevron,
-                            danger = entry.danger,
-                            onLongClick = entry.onLongClick,
-                            action = entry.onClick ?: {},
-                        ),
+                        row = entry.choice,
                         position = rows.indexOf(entry),
                         selected = selected,
                         navigation = navigation,
