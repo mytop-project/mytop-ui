@@ -23,6 +23,8 @@ data class GamingFilterRow(
     val value: String?,
     val chevron: Boolean = false,
     val danger: Boolean = false,
+    val subtitle: String? = null,
+    val onLongClick: (() -> Unit)? = null,
     val action: () -> Unit,
 )
 
@@ -86,13 +88,30 @@ fun GamingLibraryFilters(
         dialog = dialog,
     ) { current ->
         rows.forEachIndexed { position, row ->
-            GamingLibraryChoiceRow(
-                row.title, row.value, current == position, chevron = row.chevron, danger = row.danger,
-            ) {
-                navigation.index = position
-                row.action()
-            }
+            GamingLibraryFilterChoice(row, position, current, navigation)
         }
+    }
+}
+
+/** A pointer activation selects the same row that a pad activation would use. */
+@Composable
+fun GamingLibraryFilterChoice(
+    row: GamingFilterRow,
+    position: Int,
+    selected: Int,
+    navigation: GamingFilterNavigation<*>,
+) {
+    GamingLibraryChoiceRow(
+        title = row.title,
+        value = row.value,
+        subtitle = row.subtitle,
+        chevron = row.chevron,
+        danger = row.danger,
+        selected = position == selected,
+        onLongClick = row.onLongClick,
+    ) {
+        navigation.index = position
+        row.action()
     }
 }
 

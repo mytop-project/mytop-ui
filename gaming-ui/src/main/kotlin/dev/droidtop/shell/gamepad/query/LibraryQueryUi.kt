@@ -95,7 +95,7 @@ import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.shell.gamepad.MenuPanel
 import dev.droidtop.shell.gamepad.GamingLibrarySortSheet
 import dev.droidtop.shell.gamepad.GamingLibraryFilterDialog
-import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
+import dev.droidtop.shell.gamepad.GamingLibraryFilterChoice
 import dev.droidtop.shell.gamepad.GamingFilterNavigation
 import dev.droidtop.shell.gamepad.GamingFilterRow
 import dev.droidtop.shell.gamepad.gamingFilterFacetRow
@@ -311,15 +311,19 @@ internal fun LibraryFilterSheet(
                         },
                     )
                 } else {
-                    GamingLibraryChoiceRow(
-                        title = entry.title,
-                        value = entry.value,
-                        subtitle = entry.subtitle,
-                        chevron = entry.chevron,
-                        danger = entry.danger,
-                        selected = rows.indexOf(entry) == selected,
-                        onLongClick = entry.onLongClick,
-                        onClick = entry.onClick ?: {},
+                    GamingLibraryFilterChoice(
+                        row = GamingFilterRow(
+                            title = entry.title,
+                            value = entry.value,
+                            subtitle = entry.subtitle,
+                            chevron = entry.chevron,
+                            danger = entry.danger,
+                            onLongClick = entry.onLongClick,
+                            action = entry.onClick ?: {},
+                        ),
+                        position = rows.indexOf(entry),
+                        selected = selected,
+                        navigation = navigation,
                     )
                 }
             }
