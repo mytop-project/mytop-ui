@@ -24,6 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
@@ -206,6 +212,7 @@ fun GamingSheetActionRow(
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     titleAdornment: (@Composable () -> Unit)? = null,
+    switchStateLabel: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val selectHovered by rememberUpdatedState(select)
@@ -216,10 +223,18 @@ fun GamingSheetActionRow(
     }
     val window = LocalShellWindow.current
     val click = activate?.let { Modifier.padRow(silent = select != null, interactionSource = interaction, onClick = it) } ?: Modifier
+    val switchSemantics = action.switchOn?.let { on ->
+        Modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(on)
+            stateDescription = switchStateLabel ?: if (on) "On" else "Off"
+        }
+    } ?: Modifier
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Md),
         modifier = modifier
+            .then(switchSemantics)
             .gamingMenuRowFrame(selected = selected)
             .then(if (select != null) Modifier.hoverable(interaction) else Modifier)
             .then(click)

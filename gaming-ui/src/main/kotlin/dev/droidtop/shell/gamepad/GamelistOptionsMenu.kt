@@ -22,12 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import dev.droidtop.ui.shared.R as SharedR
 import dev.droidtop.library.LibraryEntry
@@ -449,20 +443,15 @@ internal fun GamelistOptionsMenu(
             onPointerMove = { orphansArmed = false },
             row = { action, selected, activate, _ ->
                 val option = if (jumpMenu.pickingLetter) null else listOptions.firstOrNull { it.label == action.title }
-                val switchModifier = option?.on?.let { on ->
-                    val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
-                    Modifier.semantics {
-                        stateDescription = spoken
-                        role = Role.Switch
-                        toggleableState = ToggleableState(on)
-                    }
-                } ?: Modifier
+                val switchLabel = option?.on?.let { on ->
+                    stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
+                }
                 GamingSheetActionRow(
                     action = action,
                     selected = selected,
                     activate = activate,
                     value = option?.value,
-                    modifier = switchModifier,
+                    switchStateLabel = switchLabel,
                 )
             },
             footer = { status?.let { ResultText(it) } },
