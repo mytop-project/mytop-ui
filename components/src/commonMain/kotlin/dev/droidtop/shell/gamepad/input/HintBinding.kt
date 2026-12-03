@@ -51,6 +51,7 @@ fun themedGameListHints(
     HintBinding(GamepadAction.A, "Open", gameUnderCursor),
     HintBinding(GamepadAction.Y, "Info", gameUnderCursor),
     HintBinding(GamepadAction.X, "Favorite", gameUnderCursor),
+    HintBinding(GamepadAction.L2, "Game options", gameUnderCursor),
     HintBinding(GamepadAction.SELECT, "List options"),
     HintBinding(GamepadAction.B, "Back", backAvailable),
 ) + ShellMenuHints

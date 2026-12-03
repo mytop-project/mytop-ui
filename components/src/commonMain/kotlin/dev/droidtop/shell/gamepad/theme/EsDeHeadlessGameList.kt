@@ -35,10 +35,12 @@ fun handleEsDeGameListFaceAction(
     action: GamepadAction,
     showInfo: () -> Unit,
     toggleFavorite: () -> Unit,
+    showOptions: (() -> Unit)? = null,
 ): Boolean {
     when (action) {
         GamepadAction.Y -> showInfo()
         GamepadAction.X -> toggleFavorite()
+        GamepadAction.L2 -> showOptions?.invoke() ?: return false
         else -> return false
     }
     return true

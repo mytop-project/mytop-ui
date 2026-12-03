@@ -571,13 +571,17 @@ internal fun GamesSection(
                         selectGroup(next)
                         true
                     }
-                    GamepadAction.Y, GamepadAction.X -> {
+                    GamepadAction.Y, GamepadAction.X, GamepadAction.L2 -> {
                         if (group == null || !themed) return@onPad false
                         val entry = systemGamesForGroup.getOrNull(focusedGameIndex) ?: return@onPad false
                         dev.droidtop.shell.gamepad.theme.handleEsDeGameListFaceAction(
                             press.action,
                             showInfo = { onShowDetail(entry) },
                             toggleFavorite = { onToggleFavorite(entry) },
+                            showOptions = {
+                                optionsAnchor = null
+                                optionsFor = entry
+                            },
                         )
                     }
                     else -> false
