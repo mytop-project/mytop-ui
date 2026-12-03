@@ -49,6 +49,7 @@ fun GamingInPlaceTextField(
     showKeyboardOnFocus: Boolean = false,
     useSystemKeyboard: Boolean = true,
     systemBackHandler: @Composable (() -> Unit) -> Unit = {},
+    onFinishFromInput: () -> Unit = {},
     keyboardContent: @Composable () -> Unit = {},
 ) {
     var text by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
@@ -56,10 +57,11 @@ fun GamingInPlaceTextField(
     val keyboard = LocalSoftwareKeyboardController.current
     var finished by remember { mutableStateOf(false) }
     var hadFocus by remember { mutableStateOf(false) }
-    fun finish() {
+    fun finish(fromInput: Boolean = false) {
         if (finished) return
         finished = true
         keyboard?.hide()
+        if (fromInput) onFinishFromInput()
         onDone(text.text)
     }
     fun showKeyboard() {
@@ -69,7 +71,7 @@ fun GamingInPlaceTextField(
         requestFocusWhenAttached(focus, title ?: "Text field")
         showKeyboard()
     }
-    systemBackHandler(::finish)
+    systemBackHandler { finish(fromInput = true) }
     Column(modifier.fillMaxWidth()) {
         title?.let {
             Text(
@@ -109,7 +111,7 @@ fun GamingInPlaceTextField(
                     },
                     showKeyboardOnFocus = showKeyboardOnFocus,
                 ),
-                keyboardActions = KeyboardActions(onDone = { finish() }, onSearch = { finish() }),
+                keyboardActions = KeyboardActions(onDone = { finish(fromInput = true) }, onSearch = { finish(fromInput = true) }),
                 visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MenuTokens.OnSurface),
                 cursorBrush = SolidColor(MenuTokens.Accent),
@@ -124,7 +126,7 @@ fun GamingInPlaceTextField(
                     .onPad { press ->
                         when (press.action) {
                             GamepadAction.B -> {
-                                finish()
+                                finish(fromInput = true)
                                 true
                             }
                             // Off a one-line field the list moves on as usual: the text is kept and the press passes.
