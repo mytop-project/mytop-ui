@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.menuStep
@@ -95,6 +98,7 @@ fun GamingSearchResultRow(
     LaunchedEffect(selected) {
         if (selected) requester.bringIntoView()
     }
+    val rowSelected = selected
     Row(Modifier.bringIntoViewRequester(requester), verticalAlignment = Alignment.CenterVertically) {
         icon()
         cover?.invoke(Modifier.padding(end = 8.dp).size(width = 48.dp, height = 64.dp).clip(Corners.Crisp))
@@ -103,7 +107,7 @@ fun GamingSearchResultRow(
             selected = selected,
             activate = action.onSelect,
             value = value,
-            modifier = modifier.weight(1f),
+            modifier = modifier.weight(1f).semantics { selected = rowSelected },
             leading = leading,
             titleAdornment = titleAdornment,
         )
@@ -119,9 +123,14 @@ fun GamingSearchField(
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     onSubmit: (() -> Unit)? = null,
     submitWithConfirm: Boolean = true,
+    cursorOnField: Boolean? = null,
 ) {
     val style = MaterialTheme.typography.bodyLarge
     var focused by remember { mutableStateOf(false) }
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(cursorOnField) {
+        if (cursorOnField == true) bringIntoView.bringIntoView()
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -137,13 +146,15 @@ fun GamingSearchField(
             }
         },
         modifier = Modifier.fillMaxWidth().then(modifier)
+            .semantics { contentDescription = placeholder }
+            .bringIntoViewRequester(bringIntoView)
             .then(if (onSubmit == null || !submitWithConfirm) Modifier else Modifier.onPad(preview = true) { press ->
                 if (press.action != GamepadAction.A) return@onPad false
                 onSubmit()
                 true
             })
             .onFocusChanged { focused = it.isFocused }
-            .focusRing(focused, Corners.Crisp)
+            .focusRing(focused && cursorOnField != false, Corners.Crisp)
             .clip(Corners.Crisp)
             .background(MenuTokens.SurfaceSelected)
             .padding(12.dp),

@@ -1120,6 +1120,7 @@ internal fun LibrarySearchDialog(
                 },
                 // The search panel uses gamepad confirm to start typing or pick a result.
                 submitWithConfirm = false,
+                cursorOnField = focusKey == null,
                 modifier = Modifier
                     .padding(top = 12.dp)
                     // A tap on the field is choosing to type.
