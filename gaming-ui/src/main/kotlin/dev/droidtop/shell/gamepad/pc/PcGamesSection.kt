@@ -1869,19 +1869,6 @@ private fun PcShelvesHome(
     )
 }
 
-/**
- * Where each stop of the shelves page is in its one column (mytop-project/tracker#616). Home's strip is an item of its
- * own right after the first shelf, or first on an empty Home; the destinations end the column. PC Games' Overview
- * has no strip. Pure, for the tests.
- */
-internal object HomeColumn {
-    fun shelf(home: Boolean, shelf: Int): Int = if (home && shelf > 0) shelf + 1 else shelf
-
-    fun strip(shelfCount: Int): Int = if (shelfCount == 0) 0 else 1
-
-    fun destinations(home: Boolean, shelfCount: Int): Int = if (home) shelfCount + 1 else shelfCount
-}
-
 /** What Home adds to the shelves page: the band's data and taps, and the strip's cursor and taps. */
 internal class HomeParts(
     val strip: HomeStripData,

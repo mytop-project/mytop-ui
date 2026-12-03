@@ -156,6 +156,16 @@ fun <Shelf, Entry> GamingShelves(
 /** Home places the activity strip after the first shelf, or first when there are no shelves. */
 private const val HOME_STRIP_SHELF_BOUNDARY = 1
 
+/** Positions in the shelf column, accounting for the activity strip inserted after the first shelf. */
+object HomeColumn {
+    fun shelf(home: Boolean, shelf: Int): Int =
+        if (home && shelf >= HOME_STRIP_SHELF_BOUNDARY) shelf + 1 else shelf
+
+    fun strip(shelfCount: Int): Int = minOf(shelfCount, HOME_STRIP_SHELF_BOUNDARY)
+
+    fun destinations(home: Boolean, shelfCount: Int): Int = if (home) shelfCount + 1 else shelfCount
+}
+
 /** The shelf reached by moving from the strip, if there is one in that direction. */
 fun homeShelfFromStrip(shelfCount: Int, down: Boolean): Int? {
     val index = if (down) HOME_STRIP_SHELF_BOUNDARY else HOME_STRIP_SHELF_BOUNDARY - 1
