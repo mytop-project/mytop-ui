@@ -18,11 +18,15 @@ fun gamingDetailMetadataFact(label: String, value: String) =
 /** Detail sections supplied by a host with native focus and editable metadata. */
 fun LazyListScope.gamingFocusedGameDetails(
     metadata: List<Pair<String, String>>,
+    titleDraft: String?,
+    savingTitle: Boolean,
     notes: String,
     editingNotes: Boolean,
     savingNotes: Boolean,
     actionsEnabled: Boolean,
     onRename: () -> Unit,
+    onSaveTitle: (String) -> Unit,
+    titleStatus: @Composable () -> Unit,
     onEditNotes: () -> Unit,
     onSaveNotes: (String) -> Unit,
     notesStatus: @Composable () -> Unit,
@@ -31,7 +35,24 @@ fun LazyListScope.gamingFocusedGameDetails(
         item(key = "detail:metadata") { GamingDetailMetadata(metadata) }
     }
     item(key = "detail:rename") {
-        ShellChip("Rename game…", enabled = actionsEnabled, onClick = onRename)
+        Column {
+            if (titleDraft != null) {
+                GamingInPlaceTextField(
+                    initial = titleDraft,
+                    hint = "Game name",
+                    title = "Title",
+                    onDone = onSaveTitle,
+                )
+                Text("Press Esc or move focus to save.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                titleStatus()
+                ShellChip(
+                    if (savingTitle) "Saving…" else "Rename game…",
+                    enabled = actionsEnabled && !savingTitle,
+                    onClick = onRename,
+                )
+            }
+        }
     }
     item(key = "game-notes") {
         GamingGameNotes(notes, editingNotes, savingNotes, actionsEnabled, onEditNotes, onSaveNotes, notesStatus)
