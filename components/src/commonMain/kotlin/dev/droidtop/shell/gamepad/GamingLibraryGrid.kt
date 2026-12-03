@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -14,15 +17,25 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
+import dev.droidtop.shell.gamepad.QuickGlyph
+import dev.droidtop.shell.gamepad.QuickGlyphIcon
 import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 
 /** Renders the ordered library with stable identity and one capsule width per card-size tier. */
 @Composable
@@ -76,6 +89,40 @@ fun GamingLibraryEmptyState(
                 )
             }
             extra()
+        }
+    }
+}
+
+/** The first-run library view. Hosts supply the actions that can populate their library. */
+@Composable
+fun GamingEmptyLibrary(
+    message: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    actionFocus: FocusRequester,
+    canPlaceInitialFocus: Boolean = true,
+    actionEnabled: Boolean = true,
+    secondaryAction: @Composable () -> Unit,
+    feedback: @Composable () -> Unit = {},
+) {
+    val initialFocusPlaced = remember { mutableStateOf(false) }
+    Box(
+        Modifier.fillMaxSize().padding(horizontal = LocalShellWindow.current.edgePadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Lg)) {
+            QuickGlyphIcon(QuickGlyph.GAMEPAD, MenuTokens.OnSurfaceMuted, Modifier.size(48.dp))
+            Text(message, color = MenuTokens.OnSurface, style = TypeRole.body, textAlign = TextAlign.Center)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Md), verticalAlignment = Alignment.CenterVertically) {
+                ShellChip(actionLabel, modifier = Modifier.focusRequester(actionFocus), enabled = actionEnabled, onClick = onAction)
+                secondaryAction()
+            }
+            feedback()
+        }
+    }
+    LaunchedEffect(canPlaceInitialFocus, actionEnabled, actionFocus) {
+        if (canPlaceInitialFocus && actionEnabled && !initialFocusPlaced.value) {
+            initialFocusPlaced.value = requestFocusWhenAttached(actionFocus, "Empty library")
         }
     }
 }
