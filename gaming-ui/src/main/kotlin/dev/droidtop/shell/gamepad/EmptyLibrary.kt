@@ -19,6 +19,6 @@ internal fun EmptyLibrary(
         actionLabel = actionLabel,
         onAction = onAction,
         actionFocus = remember { FocusRequester() },
-        secondaryAction = { GetGamesChip(pc = pc, onChanged = onChanged) },
+        secondaryAction = { modifier -> GetGamesChip(modifier, pc = pc, onChanged = onChanged) },
     )
 }

@@ -110,10 +110,11 @@ fun GamingEmptyLibrary(
     actionFocus: FocusRequester,
     canPlaceInitialFocus: Boolean = true,
     actionEnabled: Boolean = true,
-    secondaryAction: @Composable () -> Unit,
+    secondaryAction: @Composable (Modifier) -> Unit,
     feedback: @Composable () -> Unit = {},
 ) {
     val initialFocusPlaced = remember { mutableStateOf(false) }
+    val secondaryFocus = remember { FocusRequester() }
     Box(
         Modifier.fillMaxSize().padding(horizontal = LocalShellWindow.current.edgePadding),
         contentAlignment = Alignment.Center,
@@ -123,14 +124,15 @@ fun GamingEmptyLibrary(
             Text(message, color = MenuTokens.OnSurface, style = TypeRole.body, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md), verticalAlignment = Alignment.CenterVertically) {
                 ShellChip(actionLabel, modifier = Modifier.focusRequester(actionFocus), enabled = actionEnabled, onClick = onAction)
-                secondaryAction()
+                secondaryAction(Modifier.focusRequester(secondaryFocus))
             }
             feedback()
         }
     }
     LaunchedEffect(canPlaceInitialFocus, actionEnabled, actionFocus) {
-        if (canPlaceInitialFocus && actionEnabled && !initialFocusPlaced.value) {
-            initialFocusPlaced.value = requestFocusWhenAttached(actionFocus, "Empty library")
+        if (canPlaceInitialFocus && !initialFocusPlaced.value) {
+            val initialTarget = if (actionEnabled) actionFocus else secondaryFocus
+            initialFocusPlaced.value = requestFocusWhenAttached(initialTarget, "Empty library")
         }
     }
 }
