@@ -2,7 +2,6 @@ package dev.droidtop.shell.gamepad.pc
 
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.LibraryEntryKind
-import dev.droidtop.lib.ui.format.ValueFormat
 import dev.droidtop.shell.gamepad.query.addedEpochMs
 
 /*
@@ -30,9 +29,13 @@ internal sealed interface HomeCard {
      * single game reads by its own name, "Added 2 days ago". [systemId] is null for PC games and apps.
      */
     data class Added(val place: String, val systemId: String?, val count: Int, val newestAt: Long, val single: LibraryEntry?, val now: Long) : HomeCard {
-        override val id: String get() = "added:${systemId ?: place}:${newestAt / HOME_NEWS_DAY_MS}"
-        override val title: String get() = single?.let { dev.droidtop.library.GameNaming.displayName(it.title) } ?: if (count == 1) "1 game added to $place" else "$count games added to $place"
-        override val line: String get() = "Added ${ValueFormat.daysAgo(now, newestAt)}"
+        private val card = gamingHomeAdditionCard(
+            systemId ?: place, place, count, newestAt, now,
+            single?.let { dev.droidtop.library.GameNaming.displayName(it.title) },
+        )
+        override val id: String get() = card.id
+        override val title: String get() = card.title
+        override val line: String get() = card.line
     }
 
     /** Plugin updates, all in one card: "3 plugin updates". Opens Plugins > Installed. */
@@ -44,9 +47,10 @@ internal sealed interface HomeCard {
 
     /** What the twelve-card cap left out. Opens Updates. */
     data class More(val count: Int) : HomeCard {
-        override val id: String get() = HOME_NEWS_MORE_ID
-        override val title: String get() = "+$count more"
-        override val line: String get() = "What's new"
+        private val card = gamingHomeMoreCard(count)
+        override val id: String get() = card.id
+        override val title: String get() = card.title
+        override val line: String get() = card.line
     }
 
     /** The chores, one card, always last: "3 things need attention". Opens the Needs attention page. */

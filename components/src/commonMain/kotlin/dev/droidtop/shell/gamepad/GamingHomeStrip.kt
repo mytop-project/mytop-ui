@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.droidtop.lib.ui.format.ValueFormat
 import dev.droidtop.library.settings.JobLook
 import dev.droidtop.shell.gamepad.Corners
 import dev.droidtop.shell.gamepad.LocalShellWindow
@@ -55,6 +56,23 @@ data class GamingHomeStripCard(
     val progress: Float? = null,
     val look: JobLook? = null,
 )
+
+/** Presents an addition using the same stable key and copy in both hosts. */
+fun gamingHomeAdditionCard(
+    placeKey: String,
+    placeName: String,
+    count: Int,
+    newestAt: Long,
+    now: Long,
+    singleTitle: String?,
+): GamingHomeStripCard = GamingHomeStripCard(
+    id = "added:$placeKey:${newestAt / HOME_NEWS_DAY_MS}",
+    title = singleTitle ?: if (count == 1) "1 game added to $placeName" else "$count games added to $placeName",
+    line = "Added ${ValueFormat.daysAgo(now, newestAt)}",
+)
+
+fun gamingHomeMoreCard(hidden: Int): GamingHomeStripCard =
+    GamingHomeStripCard(HOME_NEWS_MORE_ID, "+$hidden more", "What's new")
 
 enum class HomeTabKind(val empty: String, private val title: String) {
     WHATS_NEW("You're up to date", "What's new"),
