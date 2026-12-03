@@ -9,16 +9,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.droidtop.shell.gamepad.input.PadPress
 
-/** Core library menu rows, in shell order. Each action leaves the list menu before opening its destination. */
+/** Core library query actions in shell order. Hosts may provide a scoped Search row. */
 fun gamingLibraryQueryActions(
     onDismiss: () -> Unit,
     onSort: (() -> Unit)? = null,
     onFilter: (() -> Unit)? = null,
-    onSearch: (() -> Unit)? = null,
+    search: ActionRow? = null,
 ): List<ActionRow> = buildList {
     onSort?.let { sort -> add(ActionRow("Sort by", onSelect = { onDismiss(); sort() })) }
     onFilter?.let { filter -> add(ActionRow("Filter", onSelect = { onDismiss(); filter() })) }
-    onSearch?.let { search -> add(ActionRow("Search", onSelect = { onDismiss(); search() })) }
+    search?.let(::add)
 }
 
 /** The letter picker replaces the game-list actions in place and starts at the first row. */

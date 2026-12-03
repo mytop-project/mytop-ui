@@ -151,8 +151,14 @@ internal fun GamelistOptionsMenu(
         }
     }
     val chooseMatchesLabel = "${dev.droidtop.library.scraper.PcScraper.REVIEW_MATCHES} ($needPickCount)"
-    val queryActions = gamingLibraryQueryActions(onDismiss, onSort = onOpenSort, onFilter = onOpenFilter)
-        .associateBy(ActionRow::title)
+    val queryActions = if (libraryScope) emptyMap() else gamingLibraryQueryActions(
+        onDismiss,
+        onSort = onOpenSort,
+        onFilter = onOpenFilter,
+        search = if (onSearchTextChange != null && systemId != PC_SYSTEM_ID) {
+            ActionRow(searchRowLabel, onSelect = { searchOpen = true })
+        } else null,
+    ).associateBy(ActionRow::title)
     val actions = buildList {
         if (libraryScope) {
             // The library-wide actions that used to live in Settings. Getting new games is the left menu's place and
@@ -169,7 +175,6 @@ internal fun GamelistOptionsMenu(
             // Games tab's among them. A list never passes its own rows by these
             // names: this case catches them first (mytop-project/tracker#954 15b).
             addAll(queryActions.keys)
-            if (onSearchTextChange != null && systemId != PC_SYSTEM_ID) add(searchRowLabel)
             addAll(gameJumpActions.keys)
             // A console system's own rows. The PC Games tab is not a console
             // system (docs/SPEC.md 7i): its games have no system folder to
@@ -315,7 +320,6 @@ internal fun GamelistOptionsMenu(
                 systemLaunchScreen = next
                 systemId?.let { dev.droidtop.library.LaunchScreenMemory.setSystemChoice(context, it, next) }
             }
-            searchRowLabel -> searchOpen = true
             // One label for two lists (SCRAPE_PC_GAMES is the same text): a console system scrapes its
             // folders; the PC Games tab and a collection run the library job scoped to the PC and engine
             // games on screen. Until now the first arm took both, and the PC tab asked for a console system "pc".
