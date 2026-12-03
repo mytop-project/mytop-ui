@@ -128,7 +128,7 @@ import dev.droidtop.shell.gamepad.input.FocusedHintRow
 import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
 import dev.droidtop.shell.gamepad.input.GamingShellMenuOverlays
-import dev.droidtop.shell.gamepad.input.handleShellShortcut
+import dev.droidtop.shell.gamepad.input.gamingShellShortcuts
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
 import dev.droidtop.shell.gamepad.input.ShellMenuHints
 import dev.droidtop.shell.gamepad.input.ShellMenuState
@@ -1117,9 +1117,7 @@ internal fun GamepadShellBody(
             // two menus and the shoulders. Closest to the content, so a
             // screen that wants one of these presses for itself takes it
             // first (docs/SPEC.md 6e).
-            .onPad { press ->
-                shellMenus.handleShellShortcut(press.action, shoulderStrips, detailOpen = detailEntry != null)
-            },
+            .gamingShellShortcuts(shellMenus, shoulderStrips, detailOpen = detailEntry != null),
     ) {
         // Live setup progress (mytop-project/tracker#140): the launch path's
         // own lines about what a Windows setup is fetching, drawn as

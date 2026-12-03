@@ -6,6 +6,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import dev.droidtop.shell.gamepad.QuickSection
 import dev.droidtop.shell.gamepad.ShoulderStripRegistry
 
@@ -57,15 +58,19 @@ class ShellMenus(val openLeft: () -> Unit, val openQuick: () -> Unit) {
 
 val LocalShellMenus = compositionLocalOf<ShellMenus?> { null }
 
-/** Default shell shortcuts once the host has applied its input and overlay guards. */
-fun ShellMenus.handleShellShortcut(
-    action: GamepadAction,
+/** Handle shell shortcuts after the focused control had a chance to consume the press. */
+fun Modifier.gamingShellShortcuts(
+    menus: ShellMenus,
     shoulderStrips: ShoulderStripRegistry,
     detailOpen: Boolean,
+    enabled: Boolean = true,
     quickAvailable: Boolean = true,
-): Boolean = when (action) {
-    GamepadAction.L, GamepadAction.R -> shoulderStrips.handle(action, detailOpen = detailOpen)
-    else -> handle(action, quickAvailable = quickAvailable)
+): Modifier = onPad { press ->
+    if (!enabled) return@onPad false
+    when (press.action) {
+        GamepadAction.L, GamepadAction.R -> shoulderStrips.handle(press.action, detailOpen = detailOpen)
+        else -> menus.handle(press.action, quickAvailable = quickAvailable)
+    }
 }
 
 /** Compose the one menu that owns the shell overlay slot. */
