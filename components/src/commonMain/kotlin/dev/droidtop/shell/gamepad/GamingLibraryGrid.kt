@@ -132,10 +132,12 @@ fun handleGamingLibraryEntryAction(
     action: GamepadAction,
     onOpen: () -> Unit,
     onPlay: (() -> Unit)? = null,
+    onOptions: (() -> Unit)? = null,
 ): Boolean {
     val activate = when (action) {
         GamepadAction.A -> onOpen
         GamepadAction.X -> onPlay
+        GamepadAction.L2 -> onOptions
         else -> null
     } ?: return false
     activate()
