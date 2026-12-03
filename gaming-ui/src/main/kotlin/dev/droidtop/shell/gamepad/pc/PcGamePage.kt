@@ -1432,14 +1432,15 @@ internal fun activityRows(
     playedElsewhere: List<dev.droidtop.library.computers.ComputerLibrary.PlayElsewhere> = emptyList(),
 ): List<PageFact> {
     val kind = PageKind.of(entry)
-    return listOfNotNull(
-        listOfNotNull(entry.lastPlayedEpochMs, usedElsewhere).maxOrNull()?.let {
-            gamingActivityFact("Last ${kind.done}", dev.droidtop.lib.ui.format.ValueFormat.daysAgo(now, it).replaceFirstChar { c -> c.uppercase() })
-        },
-        // Play time is time; how many times is "Times played", said once (mytop-project/tracker#662). Over every device, with
-        // where it was played under it when another device played it (mytop-project/tracker#469).
-        playTimeFact(entry.playtimeSeconds, playedElsewhere)?.let { gamingActivityFact(kind.timeTitle, it.value, subtitle = it.note) },
-        entry.playCount.takeIf { it > 0 }?.let { gamingActivityFact("Times ${kind.done}", it.toString()) },
+    val playTime = playTimeFact(entry.playtimeSeconds, playedElsewhere)
+    return gamingPlayHistoryFacts(
+        nowMillis = now,
+        lastPlayedMillis = listOfNotNull(entry.lastPlayedEpochMs, usedElsewhere).maxOrNull(),
+        playTime = playTime?.value,
+        playCount = entry.playCount.toLong(),
+        playTimeNote = playTime?.note,
+        pastVerb = kind.done,
+        timeLabel = kind.timeTitle,
     )
 }
 
