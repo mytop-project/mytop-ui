@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.input
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -65,4 +66,19 @@ fun ShellMenus.handleShellShortcut(
 ): Boolean = when (action) {
     GamepadAction.L, GamepadAction.R -> shoulderStrips.handle(action, detailOpen = detailOpen)
     else -> handle(action, quickAvailable = quickAvailable)
+}
+
+/** Mount the Quick Menu for the active request, with a single route back to the shell. */
+@Composable
+fun GamingQuickMenuOverlay(
+    menus: ShellMenuState,
+    available: Boolean = true,
+    onDismissed: () -> Unit = {},
+    content: @Composable (QuickSection?, Int, () -> Unit) -> Unit,
+) {
+    if (!available || !menus.quickOpen) return
+    content(menus.quickStart, menus.quickRequestId) {
+        menus.quickOpen = false
+        onDismissed()
+    }
 }

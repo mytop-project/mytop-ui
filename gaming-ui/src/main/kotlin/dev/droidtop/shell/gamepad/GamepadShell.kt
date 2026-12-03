@@ -127,6 +127,7 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.FocusedHintRow
 import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
+import dev.droidtop.shell.gamepad.input.GamingQuickMenuOverlay
 import dev.droidtop.shell.gamepad.input.handleShellShortcut
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
 import dev.droidtop.shell.gamepad.input.ShellMenuHints
@@ -802,11 +803,14 @@ internal fun GamepadShellBody(
         }
     }
 
-    if (overlays.menus.quickOpen) {
+    GamingQuickMenuOverlay(
+        menus = overlays.menus,
+        onDismissed = { Log.i("droidtop.ReturnToGame", "Quick Menu closed") },
+    ) { startSection, requestId, dismiss ->
         QuickMenu(
             runningEntry = runningEntry,
-            startSection = overlays.menus.quickStart,
-            startRequestId = overlays.menus.quickRequestId,
+            startSection = startSection,
+            startRequestId = requestId,
             onOpenLeftMenu = {
                 overlays.menus.leftOpen = true
             },
@@ -817,10 +821,7 @@ internal fun GamepadShellBody(
                 } != null
             },
             placeAvailable = { screenId -> placeForScreen(screenId, uiMode) != null },
-            onDismiss = {
-                Log.i("droidtop.ReturnToGame", "Quick Menu closed")
-                overlays.menus.quickOpen = false
-            },
+            onDismiss = dismiss,
             // Power and mode's Search tile, the left menu's Search row until mytop-project/tracker#621 M4. Kiosk and Kid
             // keep the library and leave out what manages the device, downloads and settings with it.
             onSearch = if (menuSectionsFor(uiMode).any { it.managesDevice }) {
