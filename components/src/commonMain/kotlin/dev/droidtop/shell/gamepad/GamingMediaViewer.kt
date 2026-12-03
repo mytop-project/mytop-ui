@@ -1,6 +1,5 @@
 package dev.droidtop.shell.gamepad
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.onPad
+import dev.droidtop.ui.shared.holdKeyFocus
 
 /** Full-page Gaming Mode media browser. Hosts provide loading, artwork and window behavior. */
 @Composable
@@ -87,7 +86,7 @@ fun <Image> GamingMediaViewer(
 
     Box(
         modifier = Modifier.fillMaxSize().then(background)
-            .focusRequester(focus).focusable()
+            .holdKeyFocus(focus)
             .onPad { press -> act(press.action, press.repeat) },
         contentAlignment = Alignment.Center,
     ) {
@@ -126,6 +125,25 @@ fun <Image> GamingMediaViewer(
                 background = Color.Transparent,
                 press = { act(it) },
             )
+        }
+    }
+}
+
+/** Keeps a failed image actionable inside the viewer on either platform. */
+@Composable
+fun GamingMediaLoadFailure(
+    message: String,
+    actionLabel: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.Sm),
+        ) {
+            Text(message, color = MenuTokens.OnSurface)
+            ShellChip(actionLabel, onClick = onRetry)
         }
     }
 }
