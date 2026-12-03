@@ -106,6 +106,7 @@ fun GamingPageActionBand(
     optionsMenu: @Composable () -> Unit = {},
     runWithMenu: @Composable () -> Unit = {},
     useComposeFocus: Boolean = false,
+    favouriteModifier: Modifier = Modifier,
 ) {
     val (verb, detailText, pressable, progress, look) = primaryAction
     fun selectionFor(button: PageButton): Boolean? =
@@ -179,7 +180,7 @@ fun GamingPageActionBand(
                 enabled = secondaryEnabled,
                 selected = selectionFor(PageButton.FAVOURITE),
                 onClick = { onPress(PageButton.FAVOURITE) },
-                modifier = Modifier.revealAction(PageButton.FAVOURITE),
+                modifier = favouriteModifier.revealAction(PageButton.FAVOURITE),
             )
         }
     }

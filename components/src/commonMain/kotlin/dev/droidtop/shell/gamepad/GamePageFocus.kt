@@ -29,8 +29,9 @@ class GamingPageFocus internal constructor() {
     internal var initialFocusResolved = false
     internal var pendingRestore by mutableStateOf<PageButton?>(null)
 
-    var primaryFocused by mutableStateOf(false)
+    internal var focusedAction by mutableStateOf<PageButton?>(null)
         private set
+    val primaryFocused: Boolean get() = focusedAction == PageButton.PRIMARY
     var primaryCoordinates: LayoutCoordinates? = null
         private set
     var runWithCoordinates by mutableStateOf<LayoutCoordinates?>(null)
@@ -42,9 +43,17 @@ class GamingPageFocus internal constructor() {
         backFocused = it.isFocused
         if (it.isFocused) backWasFocused = true
     }
-    val primaryModifier = Modifier.focusRequester(primary).onFocusChanged { primaryFocused = it.isFocused }
-    val runWithModifier = Modifier.focusRequester(runWith).onGloballyPositioned { runWithCoordinates = it }
-    val optionsModifier = Modifier.focusRequester(options).onGloballyPositioned { optionsCoordinates = it }
+    private fun Modifier.observeAction(button: PageButton): Modifier = onFocusChanged {
+        if (it.isFocused) focusedAction = button
+        else if (focusedAction == button) focusedAction = null
+    }
+
+    val primaryModifier = Modifier.focusRequester(primary).observeAction(PageButton.PRIMARY)
+    val runWithModifier = Modifier.focusRequester(runWith).observeAction(PageButton.RUN_WITH)
+        .onGloballyPositioned { runWithCoordinates = it }
+    val optionsModifier = Modifier.focusRequester(options).observeAction(PageButton.OPTIONS)
+        .onGloballyPositioned { optionsCoordinates = it }
+    internal val favouriteModifier = Modifier.observeAction(PageButton.FAVOURITE)
 
     fun placePrimary(coordinates: LayoutCoordinates) {
         primaryCoordinates = coordinates

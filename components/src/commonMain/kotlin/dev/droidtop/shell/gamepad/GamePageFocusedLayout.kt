@@ -57,19 +57,27 @@ fun GamingFocusedGamePage(
         onStepTab = { onSelectTab(pageTabs.index + it) },
         onOptionsShortcut = onOptionsShortcut,
     ) == true
+    val buttons = pageButtons(hasEditMetadata = false, hasRunWith = hasRunWith)
+    val focusedAction = focus.focusedAction?.takeIf { it in buttons }
     val hints = if (actions != null && shortcutsEnabled) {
         activeHintPairs(gamePageHints(
             primaryVerb = primary.verb,
-            primaryAvailable = { primary.pressable && !focus.primaryFocused },
-            confirmLabel = pageActionLabel(PageButton.PRIMARY, primary.verb),
-            confirmAvailable = { primary.pressable && focus.primaryFocused },
+            primaryAvailable = { primary.pressable && focusedAction != PageButton.PRIMARY },
+            confirmLabel = focusedAction?.let { pageActionLabel(it, primary.verb) } ?: "Select",
+            confirmAvailable = {
+                when (focusedAction) {
+                    null -> false
+                    PageButton.PRIMARY -> primary.pressable
+                    else -> actions.secondaryAvailable
+                }
+            },
             secondaryAvailable = { actions.secondaryAvailable },
         ))
     } else listOf(GamepadAction.B to "Back")
     val currentHintAction by rememberUpdatedState<(GamepadAction) -> Unit> { action ->
         if (hints.any { it.first == action }) {
             when (action) {
-                GamepadAction.A -> actions?.press(PageButton.PRIMARY)
+                GamepadAction.A -> focusedAction?.let { actions?.press(it) }
                 GamepadAction.B -> onBack()
                 else -> shortcut(action)
             }
@@ -103,8 +111,8 @@ fun GamingFocusedGamePage(
                     GamingPageActionBand(
                         primaryAction = primary,
                         favourite = favourite,
-                        buttons = pageButtons(hasEditMetadata = false, hasRunWith = hasRunWith),
-                        selectedButton = null,
+                        buttons = buttons,
+                        selectedButton = focusedAction,
                         useComposeFocus = true,
                         strip = strip,
                         portrait = LocalShellWindow.current.portrait,
@@ -112,6 +120,7 @@ fun GamingFocusedGamePage(
                         primaryModifier = focus.primaryModifier,
                         runWithModifier = focus.runWithModifier,
                         optionsModifier = focus.optionsModifier,
+                        favouriteModifier = focus.favouriteModifier,
                         onPlayPlaced = focus::placePrimary,
                         onPress = { actions?.press(it) },
                     )
