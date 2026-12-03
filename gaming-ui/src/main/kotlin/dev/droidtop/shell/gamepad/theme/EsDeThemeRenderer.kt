@@ -1274,35 +1274,6 @@ private fun EsDeThemedVideo(element: EsDeThemeElement, viewWidth: Dp, viewHeight
 }
 
 /**
- * Which decode engine an `animation` element's `path` really selects --
- * transcribed from real ES-DE's own dispatch (SystemView.cpp:648-676 and
- * the identical GamelistView.cpp block): strictly by file extension,
- * ".json" -> LottieAnimComponent, ".gif" -> GIFAnimComponent, anything
- * else logs a warning and creates NO component at all ("Only .gif and
- * .json extensions are supported", THEMES.md's own `path` property doc).
- * droidtop's one deliberate extension beyond that real set: ".png"/
- * ".apng" -> APNG playback (docs/SPEC.md names "animation (GIF/APNG)" as
- * the goal), which real ES-DE would refuse -- APNG4Android decodes both
- * formats with one API, so supporting it costs nothing and loses no
- * real-theme compatibility (a real theme written for ES-DE can't be
- * using .apng paths anyway, so this only ever widens what renders).
- * Pure and JVM-testable -- no Android/filesystem dependency.
- */
-internal enum class EsDeAnimationKind { GIF, APNG, LOTTIE, UNSUPPORTED }
-
-internal fun esDeAnimationKind(path: String): EsDeAnimationKind {
-    // Extension of the FILENAME, not of the whole path -- a dot in a
-    // parent directory name must not read as an extension.
-    val extension = path.substringAfterLast('/').substringAfterLast('.', missingDelimiterValue = "").lowercase()
-    return when (extension) {
-        "gif" -> EsDeAnimationKind.GIF
-        "png", "apng" -> EsDeAnimationKind.APNG
-        "json" -> EsDeAnimationKind.LOTTIE
-        else -> EsDeAnimationKind.UNSUPPORTED
-    }
-}
-
-/**
  * Real `animation` element playback -- actual GIF/APNG frame animation
  * (APNG4Android's [GifDrawable]/[APNGDrawable], one shared
  * FrameAnimationDrawable API for both formats), replacing the static
