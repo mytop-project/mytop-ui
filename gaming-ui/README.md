@@ -1,16 +1,27 @@
 # Gaming Mode
 
-Droidtop includes this directory as its `:shell-gamepad` Gradle project.
-Use `-PgamingUiDir=/path/to/mytop-ui/gaming-ui` to build against a local copy.
-The project retains Droidtop's Android dependencies while the platform
-calls move into host adapters. The portable launch and library interfaces
-live in `src/main/kotlin/dev/mytop/gaming` and compile into both apps.
-The same source root carries the original section, back-stack, grid focus,
-and PC card title logic.
-Droidtop maps the common sections to its settings catalog.
-Droidtop's `:ui-shared` project builds the Gaming Mode support code in
-`android-support`. The font-role mapping is in the common components
-and is used by the Android theme.
+Both Droidtop and Pythia enter the common `GamingMode` composable in
+`components/src/commonMain`. That source set owns the shell frame, library and
+detail components, Quick Menu, launch feedback, focus and input primitives,
+and the portable `GameLauncher` and `GamingLibraryFeed` contracts.
+
+Droidtop mounts this directory as `:shell-gamepad`. Its `:ui-shared` project
+compiles `android-support/src/main/kotlin` and the common shell, UI and host
+contract sources directly. Its `:runtime-common` project compiles the common
+theme and settings models. `src/main/kotlin` here still relies on Android
+window, input, media and library services for the screen composition and
+actions wired through those services. `src/test` contains the Android shell
+tests, and portable component tests live in `components/src/commonTest`.
+
+Pythia includes the sibling `components` build and consumes its Linux native
+target. Its own `ui-native` sources adapt the native window, SDL input,
+artwork, and the Pythia backend. They do not compile this directory's Android
+source roots. Both projects accept `-PgamingUiDir=/path/to/mytop-ui/gaming-ui`
+to select the shared source checkout.
+
+The pinned themes and UI sounds are in `src/main/assets`. Droidtop packages
+them as Android assets. Pythia's Linux integration stages those same assets
+beside the frontend executable.
 
 Optional, toggleable gamepad-console-style launcher shell — a UX layer some
 users will want and others definitely won't, so it must stay an alternative
@@ -56,9 +67,6 @@ Card focus/navigation uses Compose's own default D-pad key handling (every
 controller's face button (A / cross) is handled explicitly since it's a
 distinct keycode from DPAD_CENTER on most Android gamepad mappings.
 
-**Known gap, not silent**: analog left-stick-as-navigation isn't
-implemented. A physical D-pad/hat press arrives as an ordinary `KeyEvent`
-(handled above), but a thumbstick reports raw `MotionEvent` axis data that
-Compose doesn't translate into focus movement on its own — doing that well
-needs deadzone/repeat-rate tuning against a real controller, which wasn't
-available while writing this.
+Android's input adapter reads hat and stick axes from `MotionEvent` and
+feeds them into Gaming Mode. Pythia's SDL adapter maps the D-pad and left
+stick into the same direction actions.
