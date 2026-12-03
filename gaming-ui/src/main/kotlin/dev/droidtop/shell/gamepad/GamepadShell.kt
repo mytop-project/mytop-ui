@@ -1039,9 +1039,7 @@ internal fun GamepadShellBody(
         // Home is the hub and the top of the shell, where back goes nowhere
         // (as on any Android home screen). From any other section whose own
         // handlers have nothing left to close, back returns to Home.
-        if (GamingSection.HOME in menuSectionsFor(uiMode) && section != GamingSection.HOME) {
-            selectSection(GamingSection.HOME)
-        }
+        nav.backToHome(homeAvailable = GamingSection.HOME in menuSectionsFor(uiMode))
     }
     // Real dispatcher-route for closing the detail screen with B/back --
     // same reason as the drill-up BackHandler in GamesSection.

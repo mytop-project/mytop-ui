@@ -127,6 +127,13 @@ class ShellBackStack(initialSection: GamingSection) {
     val canGoBack: Boolean get() = under != null
 
     /** Switching sections is a move at the top level: it leaves no group or detail open. */
+    /** Fallback after the active detail, group, or overlay has handled its own Back. */
+    fun backToHome(homeAvailable: Boolean = true): Boolean {
+        if (!homeAvailable || section == GamingSection.HOME) return false
+        openSection(GamingSection.HOME)
+        return true
+    }
+
     fun openSection(target: GamingSection) {
         section = target
         groupKey = null
