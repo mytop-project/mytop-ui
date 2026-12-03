@@ -171,6 +171,7 @@ fun Modifier.pressableRow(
     shape: androidx.compose.ui.graphics.Shape = Corners.Crisp,
     rest: Color = Color.Transparent,
     enabled: Boolean = true,
+    retainFocusWhenDisabled: Boolean = false,
 ): Modifier {
     var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
     return this
@@ -183,7 +184,7 @@ fun Modifier.pressableRow(
             }
         }
         .onFocusChanged { focused = it.isFocused }
-        .focusable(enabled = enabled)
+        .focusable(enabled = enabled || (retainFocusWhenDisabled && focused))
         .then(if (enabled) Modifier.padRow(onClick = onClick) else Modifier)
         .selectionFrame(focused, shape, rest = rest)
 }

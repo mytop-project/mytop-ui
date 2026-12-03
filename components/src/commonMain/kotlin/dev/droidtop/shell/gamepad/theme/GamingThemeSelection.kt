@@ -11,12 +11,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.pressableRow
+import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.Space
 
@@ -49,6 +58,15 @@ fun GamingThemeSelection(
     selectedThemeLabel: String? = null,
     status: @Composable () -> Unit,
 ) {
+    val pickerFocus = remember { FocusRequester() }
+    var defaultFocused by remember { mutableStateOf(false) }
+    var returnToPicker by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedTheme, busy, returnToPicker) {
+        if (!busy && selectedTheme == null && returnToPicker) {
+            requestFocusWhenAttached(pickerFocus, "Choose theme file")
+            returnToPicker = false
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Space.Xs)) {
         Text("Gaming Mode theme", style = MaterialTheme.typography.titleMedium)
         val selectedLabel = selectedTheme?.let { selectedThemeLabel ?: bundledThemes[it] ?: it }
@@ -58,12 +76,28 @@ fun GamingThemeSelection(
                 name = label,
                 status = if (id == selectedTheme) "Selected" else "Bundled theme",
                 enabled = !busy && id != selectedTheme,
+                retainFocusWhenDisabled = true,
                 onChoose = { onSelectTheme(id) },
             )
         }
-        ShellChip("Choose theme file…", enabled = !busy, onClick = onPickTheme)
+        ShellChip(
+            "Choose theme file…",
+            modifier = Modifier.focusRequester(pickerFocus),
+            enabled = !busy,
+            retainFocusWhenDisabled = true,
+            onClick = onPickTheme,
+        )
         if (selectedTheme != null) {
-            ShellChip("Use default appearance", enabled = !busy, onClick = onUseDefault)
+            ShellChip(
+                "Use default appearance",
+                modifier = Modifier.onFocusChanged { defaultFocused = it.isFocused },
+                enabled = !busy,
+                retainFocusWhenDisabled = true,
+                onClick = {
+                    returnToPicker = defaultFocused
+                    onUseDefault()
+                },
+            )
         }
         status()
     }
@@ -78,12 +112,19 @@ fun GamingThemeRow(
     byline: String? = null,
     warning: String? = null,
     enabled: Boolean = true,
+    retainFocusWhenDisabled: Boolean = false,
     image: (@Composable (Modifier) -> Unit)? = null,
     onChoose: () -> Unit,
 ) {
     Row(
         modifier = modifier.fillMaxWidth()
-            .pressableRow(onClick = onChoose, shape = RoundedCornerShape(12.dp), rest = MenuTokens.Card, enabled = enabled)
+            .pressableRow(
+                onClick = onChoose,
+                shape = RoundedCornerShape(12.dp),
+                rest = MenuTokens.Card,
+                enabled = enabled,
+                retainFocusWhenDisabled = retainFocusWhenDisabled,
+            )
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
