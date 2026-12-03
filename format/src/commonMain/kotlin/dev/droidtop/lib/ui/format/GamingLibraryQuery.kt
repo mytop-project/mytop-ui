@@ -16,7 +16,7 @@ class GamingSearch(query: String, private val normalize: (String) -> String) {
                 character in "’‘ʼ'`" -> Unit
                 character.category in combiningMarks -> Unit
                 character == '&' -> append(" and ")
-                character in 'a'..'z' || character in '0'..'9' -> append(character)
+                character.isLetterOrDigit() -> append(character)
                 else -> append(' ')
             }
         }

@@ -501,13 +501,13 @@ fun queryCountLine(shown: Int, total: Int, filtering: Boolean, scope: LibraryQue
 /**
  * The one search-text rule: a blank text matches everything, otherwise every word of it must be in the title as
  * stored, the name the lists show for it (GameNaming.displayName), the genre or the developer, folded the way titles
- * are compared (StoreIdentity.matchesSearch: "&" is "and", punctuation and accents folded). [LibraryQuery.matches],
+ * are compared ("&" is "and", punctuation and accents folded). [LibraryQuery.matches],
  * the console gamelist's search and the one search's device rows (docs/SPEC.md 12a) all call this, so a search means
  * the same thing in every list. Owner, 2026-10-16: "Love & Sex: Second Base ... can't be found using search".
  */
 fun matchesSearchText(entry: LibraryEntry, text: String): Boolean {
     if (text.isBlank()) return true
-    val search = GamingSearch(text, dev.droidtop.library.StoreIdentity::fold)
+    val search = GamingSearch(text) { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFKD) }
     return listOfNotNull(
         entry.title,
         dev.droidtop.library.GameNaming.displayName(entry.title),
