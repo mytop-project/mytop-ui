@@ -1105,6 +1105,10 @@ internal fun GamepadShellBody(
                 false
             }
             .gamingScreensaverInput(screensaverOn, ::dismissScreensaver)
+            .gamingLaunchInput(
+                showing = launchFeedback.current != null,
+                dismiss = { launchFeedback.dismiss() },
+            )
             // Outermost, so it sees only what nothing below wanted: the
             // shell owns the pad, and Android's generic fallbacks never
             // act on it (Modifier.ownPadButtons).
@@ -1340,12 +1344,7 @@ internal fun GamepadShellBody(
                 val entry = detailEntry?.takeIf { it.id == screenKey }
                 val shownSection = GamingSection.entries.firstOrNull { "section:${it.name}" == screenKey } ?: section
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .gamingLaunchInput(
-                            showing = launchFeedback.current != null,
-                            dismiss = { launchFeedback.dismiss() },
-                        ),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
