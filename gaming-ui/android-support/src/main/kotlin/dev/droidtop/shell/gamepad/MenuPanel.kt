@@ -12,6 +12,7 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
 import dev.droidtop.shell.gamepad.theme.UiSound
+import dev.droidtop.shell.gamepad.theme.menuMoveSound
 
 /** What the footer says while a [MenuPanel] is open and has no hints of its own to give. */
 private val PANEL_HINTS = listOf(HintBinding(GamepadAction.A, "Select"), HintBinding(GamepadAction.B, "Back"))
@@ -95,8 +96,5 @@ fun menuMove(index: Int, count: Int, press: PadPress): Int {
  * direction held against an end does not keep bumping.
  */
 fun moveCue(moved: Boolean, repeat: Boolean) {
-    when {
-        moved -> EsDeNavigationSounds.play(UiSound.MOVE)
-        !repeat -> EsDeNavigationSounds.play(UiSound.BUMP)
-    }
+    menuMoveSound(moved, repeat)?.let { EsDeNavigationSounds.play(it) }
 }

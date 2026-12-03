@@ -82,6 +82,13 @@ enum class UiSound(val themeName: String?, val move: Boolean = false) {
     val packFile: String get() = name.lowercase()
 }
 
+/** A fresh press at a menu edge bumps once; a held direction still cues each move. */
+fun menuMoveSound(moved: Boolean, repeat: Boolean): UiSound? = when {
+    moved -> UiSound.MOVE
+    !repeat -> UiSound.BUMP
+    else -> null
+}
+
 /** Where a role's sound comes from: the theme's sample, droidtop's bundled one, or nowhere. */
 sealed interface UiSoundSource {
     data class Theme(val name: String) : UiSoundSource
