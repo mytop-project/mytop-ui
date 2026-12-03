@@ -38,7 +38,18 @@ fun GamingQuickMenu(
     startRequestId: Int = 0,
     dialog: @Composable (() -> Unit, @Composable () -> Unit) -> Unit,
     sectionState: @Composable () -> GamingQuickMenuSections,
-    footer: (@Composable (close: () -> Unit) -> Unit)? = null,
+    footer: (@Composable (close: () -> Unit) -> Unit)? = { close ->
+        GamingHintBar(
+            hints = listOf(GamepadAction.START to "Menu", GamepadAction.B to "Close"),
+            press = { action ->
+                when (action) {
+                    GamepadAction.START -> openMainMenu()
+                    GamepadAction.B -> close()
+                    else -> Unit
+                }
+            },
+        )
+    },
     onPanelOpened: () -> Unit = {},
     onPanelClosed: () -> Unit = {},
     onStep: (Boolean) -> Unit = {},
