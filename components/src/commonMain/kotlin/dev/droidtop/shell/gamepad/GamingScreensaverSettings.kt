@@ -31,18 +31,26 @@ fun GamingScreensaverSettings(
                 modifier = if (index == 0) firstControl else Modifier,
                 on = mode == choice,
                 enabled = !saving,
+                retainFocusWhenDisabled = true,
                 onClick = { onMode(choice) },
             )
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
         for (content in ScreensaverContent.entries) {
-            ShellChip(content.label, on = look.content == content, enabled = !saving) {
+            ShellChip(
+                content.label,
+                on = look.content == content,
+                enabled = !saving,
+                retainFocusWhenDisabled = true,
+            ) {
                 onLook(look.copy(content = content))
             }
         }
-        ShellChip("Dim", on = look.dim, enabled = !saving) { onLook(look.copy(dim = !look.dim)) }
-        ShellChip("Show game name", on = look.showName, enabled = !saving) {
+        ShellChip("Dim", on = look.dim, enabled = !saving, retainFocusWhenDisabled = true) {
+            onLook(look.copy(dim = !look.dim))
+        }
+        ShellChip("Show game name", on = look.showName, enabled = !saving, retainFocusWhenDisabled = true) {
             onLook(look.copy(showName = !look.showName))
         }
     }
