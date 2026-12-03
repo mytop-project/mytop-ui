@@ -75,7 +75,9 @@ private fun LazyListScope.gamingPageChrome(
     actionStatus: (@Composable () -> Unit)? = null,
 ) {
     gamingPageHeader(hero, controlsModifier, actions)
-    if (actionStatus != null) item(key = "game-action-status") { actionStatus() }
+    if (actionStatus != null) item(key = "game-action-status") {
+        Column(controlsModifier) { actionStatus() }
+    }
     gamingPageTabs(
         pageState, tabState, tabs, tab, cursorOnTabs, shoulderGlyphs, onSelectTab,
         controlsModifier, previousLabel, nextLabel, useComposeFocus,
@@ -105,7 +107,9 @@ fun GamingGamePageLayout(
     tabContent: LazyListScope.(PageTab) -> Unit,
 ) {
     GamingPageList(pageState, modifier, arrangement) {
-        if (leadingControl != null) item(key = "game-leading-control") { leadingControl() }
+        if (leadingControl != null) item(key = "game-leading-control") {
+            Column(controlsModifier) { leadingControl() }
+        }
         if (ready) {
             gamingPageChrome(
                 pageState = pageState,
@@ -125,7 +129,9 @@ fun GamingGamePageLayout(
             )
             tabContent(pageTabs.selected)
         } else if (unavailable != null) {
-            item(key = "game-unavailable") { unavailable() }
+            item(key = "game-unavailable") {
+                Column(controlsModifier) { unavailable() }
+            }
         }
     }
 }
