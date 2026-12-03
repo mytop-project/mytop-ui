@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -94,14 +96,23 @@ fun GamingCollectionMembershipEditor(
             if (createCollection != null) item(key = "new-collection") {
                 val name = draft
                 if (name == null) {
-                    ShellChip("+ New collection", enabled = enabled, onClick = { draft = "" })
+                    ShellChip(
+                        "+ New collection",
+                        enabled = enabled,
+                        retainFocusWhenDisabled = true,
+                        onClick = { draft = "" },
+                    )
                 } else {
                     Column(Modifier.padding(vertical = 8.dp)) {
                         nameField(name, { draft = it }, enabled)
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ShellChip("Create", primary = true, enabled = enabled && name.isNotBlank(), onClick = {
-                                createCollection(name.trim()) { draft = null }
-                            })
+                            ShellChip(
+                                "Create",
+                                primary = true,
+                                enabled = enabled && name.isNotBlank(),
+                                retainFocusWhenDisabled = true,
+                                onClick = { createCollection(name.trim()) { draft = null } },
+                            )
                             ShellChip("Cancel", enabled = canClose, onClick = { draft = null })
                         }
                     }
@@ -133,6 +144,8 @@ fun LazyListScope.gamingCollectionMembershipRows(
                     true
                 }
                 .onFocusChanged { focused = it.isFocused }
+                .focusable(enabled = enabled || focused)
+                .focusProperties { canFocus = false }
                 .toggleable(
                     value = row.containsGame,
                     enabled = enabled,
