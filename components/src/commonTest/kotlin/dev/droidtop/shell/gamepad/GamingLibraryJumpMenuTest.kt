@@ -30,11 +30,12 @@ class GamingLibraryJumpMenuTest {
         var dismissed = 0
         val dismiss: () -> Unit = { dismissed++ }
         assertTrue(menu.gameActions(0, {}, dismiss).isEmpty())
+        menu.focus.intValue = 3
         menu.gameActions(1, {}, dismiss).first().onSelect?.invoke()
         menu.focus.intValue = 1
         menu.back(dismiss)
         assertFalse(menu.pickingLetter)
-        assertEquals(0, menu.focus.intValue)
+        assertEquals(3, menu.focus.intValue)
         assertEquals(0, dismissed)
         menu.back(dismiss)
         assertEquals(1, dismissed)

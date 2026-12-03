@@ -28,6 +28,7 @@ class GamingLibraryJumpMenu {
     var pickingLetter by mutableStateOf(false)
         private set
     private var visibleLetters: List<String> = emptyList()
+    private var parentFocus = 0
 
     fun gameActions(gameCount: Int, onJump: (Int) -> Unit, onDismiss: () -> Unit): List<ActionRow> {
         val indices = 0 until gameCount
@@ -65,6 +66,7 @@ class GamingLibraryJumpMenu {
     }
 
     private fun openLetters() {
+        parentFocus = focus.intValue
         pickingLetter = true
         focus.intValue = 0
     }
@@ -72,7 +74,7 @@ class GamingLibraryJumpMenu {
     private fun closeLetters() {
         pickingLetter = false
         visibleLetters = emptyList()
-        focus.intValue = 0
+        focus.intValue = parentFocus
     }
 
     fun back(onDismiss: () -> Unit) {
