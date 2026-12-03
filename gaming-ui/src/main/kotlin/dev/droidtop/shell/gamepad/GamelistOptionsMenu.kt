@@ -50,8 +50,6 @@ private const val SCRAPE_ALL_PC = "Scrape PC and engine games"
 // settings area.
 // Opens the Game sources place (mytop-project/tracker#571 row 4: the "PC setup" screen of links is gone).
 private const val PC_SETUP = "Game sources"
-private const val SORT_BY = "Sort by"
-private const val FILTER = "Filter"
 private const val SYSTEM_SETTINGS = "System settings"
 private const val ORPHANS_FIND = "Find orphaned media"
 private const val ORPHANS_DELETE = "Delete orphaned media"
@@ -153,6 +151,8 @@ internal fun GamelistOptionsMenu(
         }
     }
     val chooseMatchesLabel = "${dev.droidtop.library.scraper.PcScraper.REVIEW_MATCHES} ($needPickCount)"
+    val queryActions = gamingLibraryQueryActions(onDismiss, onSort = onOpenSort, onFilter = onOpenFilter)
+        .associateBy(ActionRow::title)
     val actions = buildList {
         if (libraryScope) {
             // The library-wide actions that used to live in Settings. Getting new games is the left menu's place and
@@ -168,8 +168,7 @@ internal fun GamelistOptionsMenu(
             // (dev.droidtop.shell.gamepad.query, docs/SPEC.md 7j), the PC
             // Games tab's among them. A list never passes its own rows by these
             // names: this case catches them first (mytop-project/tracker#954 15b).
-            if (onOpenSort != null) add(SORT_BY)
-            if (onOpenFilter != null) add(FILTER)
+            addAll(queryActions.keys)
             if (onSearchTextChange != null && systemId != PC_SYSTEM_ID) add(searchRowLabel)
             addAll(gameJumpActions.keys)
             // A console system's own rows. The PC Games tab is not a console
@@ -224,8 +223,8 @@ internal fun GamelistOptionsMenu(
             return
         }
         val label = actions[index]
-        gameJumpActions[label]?.onSelect?.let { jump ->
-            jump()
+        (queryActions[label] ?: gameJumpActions[label])?.onSelect?.let { runAction ->
+            runAction()
             return
         }
         when (label) {
@@ -306,14 +305,6 @@ internal fun GamelistOptionsMenu(
                     }
                     busy = false
                 }
-            }
-            SORT_BY -> {
-                onDismiss()
-                onOpenSort?.invoke()
-            }
-            FILTER -> {
-                onDismiss()
-                onOpenFilter?.invoke()
             }
             "Open games on: " + (systemLaunchScreen?.label ?: "Ask each time") -> {
                 val next = when (systemLaunchScreen) {
