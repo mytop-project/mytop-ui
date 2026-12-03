@@ -29,7 +29,7 @@ import androidx.compose.runtime.compositionLocalOf
  */
 class OverlayKeys {
     private val stack = ArrayList<Any>()
-    private val holder = HashMap<Int, Any>()
+    private val holder = HashMap<Long, Any>()
 
     /** Whether any overlay is open. */
     val open: Boolean get() = stack.isNotEmpty()
@@ -54,7 +54,10 @@ class OverlayKeys {
      * Whether a key event for the window at [layer] is delivered (true) or
      * swallowed (false). [repeatCount] is the platform's own.
      */
-    fun route(layer: Int, keyCode: Int, down: Boolean, repeatCount: Int): Boolean {
+    fun route(layer: Int, keyCode: Int, down: Boolean, repeatCount: Int): Boolean =
+        route(layer, keyCode.toLong(), down, repeatCount)
+
+    fun route(layer: Int, keyCode: Long, down: Boolean, repeatCount: Int): Boolean {
         val covered = stack.size > layer
         val window = stack.getOrNull(layer - 1) ?: ROOT_WINDOW
         if (down) {

@@ -88,6 +88,19 @@ class OverlayKeysTest {
     }
 
     @Test
+    fun tracksNativeKeyCodesWithoutNarrowingThem() {
+        val rootKey = 1L
+        val overlayKey = 1L shl 32
+        assertTrue(keys.route(0, rootKey, down = true, repeatCount = 0))
+        keys.push(menu)
+        val layer = keys.layerOf(menu)
+        assertTrue(keys.route(layer, overlayKey, down = true, repeatCount = 0))
+        assertFalse(keys.route(layer, rootKey, down = false, repeatCount = 0))
+        assertTrue(keys.route(layer, overlayKey, down = true, repeatCount = 1))
+        assertTrue(keys.route(layer, overlayKey, down = false, repeatCount = 0))
+    }
+
+    @Test
     fun `without overlays every press and release is delivered`() {
         assertTrue(library(dpadDown, down = true))
         assertTrue(library(dpadDown, down = true, repeat = 1))
