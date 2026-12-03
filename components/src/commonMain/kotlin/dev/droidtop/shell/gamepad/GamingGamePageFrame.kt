@@ -307,7 +307,6 @@ fun <Mark> GamingGamePageFrame(
                                         options()
                                     }
                                 },
-                                uniformSummaryLines = if (fact.plainRow) null else if (fact.subtitle != null) 2 else 0,
                                 modifier = rowModifier(fact),
                                 titleAdornment = if (mark != null && titleAdornment != null) {
                                     { titleAdornment(mark) }

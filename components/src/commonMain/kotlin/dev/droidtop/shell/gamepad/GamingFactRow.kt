@@ -139,7 +139,11 @@ fun GamingDetailFactRow(
     useComposeFocus: Boolean = false,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    uniformSummaryLines: Int? = null,
+    uniformSummaryLines: Int? = when {
+        showFullDescription || fact.plainRow -> null
+        fact.subtitle != null -> 2
+        else -> 0
+    },
     titleAdornment: (@Composable () -> Unit)? = null,
 ) {
     val window = LocalShellWindow.current
