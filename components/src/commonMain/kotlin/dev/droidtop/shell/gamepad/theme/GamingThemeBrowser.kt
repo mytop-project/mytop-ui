@@ -20,7 +20,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
@@ -31,7 +30,7 @@ import dev.droidtop.shell.gamepad.ShellLoading
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.onPad
 import dev.droidtop.shell.gamepad.padRow
-import kotlinx.coroutines.delay
+import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 
 /** The theme catalog surface. The host supplies catalog data, previews, and downloads. */
 @Composable
@@ -52,15 +51,10 @@ fun <Entry> GamingThemeBrowser(
 ) {
     val firstFocus = remember { FocusRequester() }
     val emptyFocus = remember { FocusRequester() }
-    LaunchedEffect(entries.isEmpty(), loading) {
-        if (entries.isEmpty() && !loading) runCatching { emptyFocus.requestFocus() }
-    }
-    LaunchedEffect(entries) {
-        if (entries.isEmpty()) return@LaunchedEffect
-        repeat(10) {
-            if (runCatching { firstFocus.requestFocus(FocusDirection.Enter) }.getOrDefault(false)) return@LaunchedEffect
-            delay(50)
-        }
+    LaunchedEffect(entries, loading) {
+        if (loading) return@LaunchedEffect
+        val focus = if (entries.isEmpty()) emptyFocus else firstFocus
+        requestFocusWhenAttached(focus, "Theme browser")
     }
     Box(modifier.fillMaxSize().onPad { press ->
         if (press.action == GamepadAction.B) {
