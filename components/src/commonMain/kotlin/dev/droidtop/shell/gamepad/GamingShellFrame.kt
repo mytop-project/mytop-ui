@@ -54,7 +54,9 @@ fun <Screen : Any> ColumnScope.GamingShellFrame(
                     label = "shell screen",
                     modifier = Modifier.fillMaxSize(),
                 ) { key ->
-                    screen(key)
+                    Box(Modifier.fillMaxSize().blockGamingPageInput(key != screenKey)) {
+                        screen(key)
+                    }
                 }
             } else {
                 screen(screenKey)

@@ -383,20 +383,19 @@ internal fun GamepadShellBody(
     // open and the scan says what that entry is. An entry a rescan no
     // longer finds closes its own detail instead of showing a game that
     // is not there any more.
+    fun findDetail(id: String): LibraryEntry? =
+        // Prefer the folded row, which carries update and DLC information for a base game.
+        foldedGameEntries.orEmpty().firstOrNull { it.id == id }
+            ?: gameEntries.orEmpty().firstOrNull { it.id == id }
+            ?: appEntries.orEmpty().firstOrNull { it.id == id }
+
+    fun detailRestricted(entry: LibraryEntry): Boolean =
+        uiMode.kidGamesOnly && entry.kind != LibraryEntryKind.NATIVE_ANDROID_APP && !entry.kidGame
+
     val detailCandidate = remember(nav.detailId, gameEntries, appEntries, foldedGameEntries) {
-        nav.detailId?.let { id ->
-            // The folded row first: for a Switch base game it is the row
-            // that knows the game's update and DLC; its id is the base
-            // file's own, so the raw lookup behind it still finds the
-            // same game when the fold has not run or said nothing.
-            foldedGameEntries.orEmpty().firstOrNull { it.id == id }
-                ?: gameEntries.orEmpty().firstOrNull { it.id == id }
-                ?: appEntries.orEmpty().firstOrNull { it.id == id }
-        }
+        nav.detailId?.let(::findDetail)
     }
-    val blockedDetail = detailCandidate?.takeIf {
-        uiMode.kidGamesOnly && it.kind != LibraryEntryKind.NATIVE_ANDROID_APP && !it.kidGame
-    }
+    val blockedDetail = detailCandidate?.takeIf(::detailRestricted)
     val detailEntry = detailCandidate.takeIf { blockedDetail == null }
     LaunchedEffect(blockedDetail?.id) {
         if (blockedDetail != null && nav.detailId == blockedDetail.id) nav.back()
@@ -1342,7 +1341,8 @@ internal fun GamepadShellBody(
                 // Use the transition's screen identity for the outgoing section.
                 val screenKey = screen.key
                 val shownDetail = (screen as? ShellPlace.Detail)?.entryId
-                val entry = detailEntry?.takeIf { it.id == shownDetail }
+                val entry = if (screen == currentScreen) detailEntry
+                    else shownDetail?.let(::findDetail)?.takeUnless(::detailRestricted)
                 val shownSection = (screen as? ShellPlace.Section)?.section ?: section
                 Box(
                     modifier = Modifier.fillMaxSize(),
