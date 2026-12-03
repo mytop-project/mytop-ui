@@ -1946,20 +1946,12 @@ internal val HOME_DESTINATIONS = listOf(
  */
 @Composable
 private fun HomeDestinations(selected: Int?, onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val window = LocalShellWindow.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Space.Md),
-        modifier = modifier.fillMaxWidth().padding(horizontal = window.edgePadding),
-    ) {
-        HOME_DESTINATIONS.forEachIndexed { index, destination ->
-            dev.droidtop.shell.gamepad.ShellChip(
-                destination.label,
-                large = true,
-                selected = selected == index,
-                onClick = { onOpen(index) },
-            )
-        }
-    }
+    GamingHomeDestinations(
+        labels = HOME_DESTINATIONS.map(HomeDestination::label),
+        onOpen = onOpen,
+        modifier = modifier,
+        selected = selected,
+    )
 }
 
 /** The most PC games the search lists as rows; the grid behind it narrows to all of them. */

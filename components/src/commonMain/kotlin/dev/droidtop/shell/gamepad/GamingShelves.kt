@@ -2,6 +2,7 @@ package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import dev.droidtop.shell.gamepad.Corners
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
+import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
 import dev.droidtop.shell.gamepad.focusRing
@@ -154,6 +156,31 @@ fun <Shelf, Entry> GamingShelves(
 }
 
 /** Home places the activity strip after the first shelf, or first when there are no shelves. */
+/** Home's large library destinations. A host can supply focus modifiers for its native controls. */
+@Composable
+fun GamingHomeDestinations(
+    labels: List<String>,
+    onOpen: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Int? = null,
+    tileModifier: (Int) -> Modifier = { Modifier },
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.Md),
+        modifier = modifier.fillMaxWidth().padding(horizontal = LocalShellWindow.current.edgePadding),
+    ) {
+        labels.forEachIndexed { index, label ->
+            ShellChip(
+                label,
+                modifier = tileModifier(index),
+                large = true,
+                selected = selected == index,
+                onClick = { onOpen(index) },
+            )
+        }
+    }
+}
+
 private const val HOME_STRIP_SHELF_BOUNDARY = 1
 
 /** Positions in the shelf column, accounting for the activity strip inserted after the first shelf. */
