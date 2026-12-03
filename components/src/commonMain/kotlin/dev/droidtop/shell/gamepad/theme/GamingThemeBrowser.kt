@@ -51,13 +51,15 @@ fun <Entry> GamingThemeBrowser(
 ) {
     val firstFocus = remember { FocusRequester() }
     val emptyFocus = remember { FocusRequester() }
-    LaunchedEffect(entries, loading) {
+    val firstEntryKey = entries.firstOrNull()?.let(entryKey)
+    LaunchedEffect(firstEntryKey, loading) {
         if (loading) return@LaunchedEffect
-        val focus = if (entries.isEmpty()) emptyFocus else firstFocus
+        // Metadata and status updates for an existing catalog should not move the cursor.
+        val focus = if (firstEntryKey == null) emptyFocus else firstFocus
         requestFocusWhenAttached(focus, "Theme browser")
     }
     Box(modifier.fillMaxSize().onPad { press ->
-        if (press.action == GamepadAction.B) {
+        if (press.action == GamepadAction.B || press.action == GamepadAction.BACK) {
             onDismiss()
             true
         } else false
