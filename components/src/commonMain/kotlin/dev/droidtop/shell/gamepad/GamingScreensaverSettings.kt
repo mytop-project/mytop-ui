@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import dev.droidtop.library.settings.ScreensaverContent
 import dev.droidtop.library.settings.ScreensaverLook
 import dev.droidtop.library.settings.ScreensaverMode
@@ -18,12 +19,20 @@ fun GamingScreensaverSettings(
     saving: Boolean,
     onMode: (ScreensaverMode) -> Unit,
     onLook: (ScreensaverLook) -> Unit,
+    showHeading: Boolean = true,
+    firstControl: Modifier = Modifier,
     status: @Composable () -> Unit,
 ) {
-    Text("Screensaver", style = MaterialTheme.typography.titleMedium)
+    if (showHeading) Text("Screensaver", style = MaterialTheme.typography.titleMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
-        for (choice in ScreensaverMode.entries) {
-            ShellChip(choice.label, on = mode == choice, enabled = !saving, onClick = { onMode(choice) })
+        for ((index, choice) in ScreensaverMode.entries.withIndex()) {
+            ShellChip(
+                choice.label,
+                modifier = if (index == 0) firstControl else Modifier,
+                on = mode == choice,
+                enabled = !saving,
+                onClick = { onMode(choice) },
+            )
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
