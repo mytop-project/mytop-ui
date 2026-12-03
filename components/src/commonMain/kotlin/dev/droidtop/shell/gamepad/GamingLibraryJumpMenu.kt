@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.droidtop.shell.gamepad.input.PadPress
+import dev.droidtop.shell.gamepad.pc.GamingLibraryDisplayOption
 
 /** Core library query actions in shell order. Hosts may provide a scoped Search row. */
 fun gamingLibraryQueryActions(
@@ -95,9 +96,9 @@ fun GamingLibraryOptionsBody(
     header: @Composable () -> Unit = {},
     footer: @Composable () -> Unit = {},
     onPointerMove: () -> Unit = {},
-    row: @Composable (ActionRow, Boolean, (() -> Unit)?, () -> Unit) -> Unit = { action, selected, activate, select ->
-        GamingSheetActionRow(action, selected, activate, select)
-    },
+    displayOptions: List<GamingLibraryDisplayOption> = emptyList(),
+    selectOnHover: Boolean = false,
+    switchStateLabel: @Composable (Boolean) -> String? = { null },
 ) {
     val letterLabels = letters.map(ActionRow::title)
     LaunchedEffect(menu, menu.pickingLetter, letterLabels) { menu.reconcileLetters(letterLabels) }
@@ -124,7 +125,15 @@ fun GamingLibraryOptionsBody(
                     choose()
                 }
             }
-            row(action, index == selected, activate, select)
+            val option = if (menu.pickingLetter) null else displayOptions.firstOrNull { it.label == action.title }
+            GamingSheetActionRow(
+                action = action,
+                selected = index == selected,
+                activate = activate,
+                select = select.takeIf { selectOnHover },
+                value = option?.value,
+                switchStateLabel = option?.checked?.let { switchStateLabel(it) },
+            )
         }
         footer()
     }

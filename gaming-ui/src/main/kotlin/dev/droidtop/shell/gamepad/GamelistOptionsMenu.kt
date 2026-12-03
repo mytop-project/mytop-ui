@@ -435,18 +435,9 @@ internal fun GamelistOptionsMenu(
                 )
             },
             onPointerMove = { orphansArmed = false },
-            row = { action, selected, activate, _ ->
-                val option = if (jumpMenu.pickingLetter) null else listOptions.firstOrNull { it.label == action.title }
-                val switchLabel = option?.checked?.let { on ->
-                    stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
-                }
-                GamingSheetActionRow(
-                    action = action,
-                    selected = selected,
-                    activate = activate,
-                    value = option?.value,
-                    switchStateLabel = switchLabel,
-                )
+            displayOptions = listOptions,
+            switchStateLabel = { on ->
+                stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
             },
             footer = { status?.let { ResultText(it) } },
         )
