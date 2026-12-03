@@ -68,6 +68,19 @@ internal fun ActionSheetBody(
     modifier: Modifier = Modifier,
     useGamingActionRows: Boolean = false,
 ) {
+    if (useGamingActionRows && rows.all { it is ActionRow }) {
+        AndroidGamingActionSheet(
+            title = title,
+            rows = rows.filterIsInstance<ActionRow>(),
+            onDismiss = onDismiss,
+            subtitle = subtitle,
+            onBack = onBack,
+            focus = focus,
+            focusLabel = focusLabel,
+            modifier = modifier,
+        )
+        return
+    }
     GamingActionSheetItems(
         items = rows,
         focus = focus,
@@ -123,5 +136,38 @@ internal fun ActionSheetBody(
     )
 }
 
-val ACTION_SHEET_CLOSE_HINT = listOf(HintBinding(GamepadAction.B, "Close"))
-val ACTION_SHEET_HINTS = listOf(HintBinding(GamepadAction.A, "Choose")) + ACTION_SHEET_CLOSE_HINT
+/** Shared game-action content with Android's footer, modal sounds and scrim. */
+@Composable
+fun AndroidGamingActionSheet(
+    title: String,
+    rows: List<ActionRow>,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    onBack: () -> Unit = onDismiss,
+    focus: MutableIntState = remember(rows.size) { mutableIntStateOf(0) },
+    focusLabel: String = title,
+    modifier: Modifier = Modifier,
+) {
+    GamingActionSheet(
+        title = title,
+        actions = rows,
+        onDismiss = onDismiss,
+        subtitle = subtitle,
+        onBack = onBack,
+        focus = focus,
+        move = ::menuMove,
+        panel = { canChoose, onPad, content ->
+            MenuPanel(
+                modifier = modifier,
+                focusLabel = focusLabel,
+                title = title,
+                hints = if (canChoose) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT,
+                onPad = onPad,
+                content = content,
+            )
+        },
+    )
+}
+
+private val ACTION_SHEET_CLOSE_HINT = listOf(HintBinding(GamepadAction.B, "Close"))
+private val ACTION_SHEET_HINTS = listOf(HintBinding(GamepadAction.A, "Choose")) + ACTION_SHEET_CLOSE_HINT

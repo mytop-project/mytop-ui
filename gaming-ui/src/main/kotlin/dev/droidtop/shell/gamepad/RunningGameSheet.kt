@@ -27,6 +27,7 @@ import dev.droidtop.library.settings.GameControls
 import dev.droidtop.library.settings.GameRow
 import dev.droidtop.library.settings.GameRunner
 import dev.droidtop.library.settings.UiModeRefresh
+import dev.droidtop.shell.gamepad.input.HideSystemBarsInThisDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -277,25 +278,14 @@ internal fun RunningGameSheet(
         if (GameRow.KILL in shown) add(ending(GameRow.KILL, "Force-stops it; unsaved progress is lost", { library.killRunning(context, entry) }))
     }
     val window = LocalShellWindow.current
-    val title = GameNaming.displayName(entry.title)
     ShellDialog(onDismissRequest = onDismiss) {
-        GamingActionSheet(
-            title = title,
+        HideSystemBarsInThisDialog()
+        AndroidGamingActionSheet(
+            title = GameNaming.displayName(entry.title),
             subtitle = entry.kind.itemName(),
-            actions = rows,
-            move = ::menuMove,
+            rows = rows,
             onDismiss = onDismiss,
-            panel = { canChoose, onPad, content ->
-                val hints = if (canChoose) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT
-                MenuPanel(
-                    modifier = Modifier.width(window.panelWidth(480.dp)),
-                    focusLabel = title,
-                    title = title,
-                    hints = hints,
-                    onPad = onPad,
-                    content = content,
-                )
-            },
+            modifier = Modifier.width(window.panelWidth(480.dp)),
         )
     }
     pending?.let { ask ->
