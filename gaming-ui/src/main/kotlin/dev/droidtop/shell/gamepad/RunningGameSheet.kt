@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -10,7 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import dev.droidtop.library.GameNaming
 import dev.droidtop.library.Library
 import dev.droidtop.library.LibraryEntry
@@ -24,6 +27,7 @@ import dev.droidtop.library.settings.GameControls
 import dev.droidtop.library.settings.GameRow
 import dev.droidtop.library.settings.GameRunner
 import dev.droidtop.library.settings.UiModeRefresh
+import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,7 +81,7 @@ internal fun GameOptionsOfRunningGame(content: @Composable () -> Unit) {
 }
 
 /**
- * The running game's sheet, one [ActionSheet] wherever it is drawn: L2 on the running game in Gaming, and HOME + L2
+ * The running game's sheet, one [GamingActionSheet] wherever it is drawn: L2 on the running game in Gaming, and HOME + L2
  * over it (docs/SPEC.md "In-game overlays: HOME chords"). It is what the Quick Menu's Game section held, which R2 no
  * longer has (mytop-project/tracker#740), with the overlay's own rows:
  *
@@ -170,7 +174,7 @@ internal fun RunningGameSheet(
         }
     }
 
-    val rows = buildList<ActionSheetItem> {
+    val rows = buildList<ActionRow> {
         if (GameRow.RESUME in shown) add(ActionRow("Resume", resumeDetail, onSelect = onResume))
         if (entry.systemId != null) {
             add(
@@ -273,12 +277,18 @@ internal fun RunningGameSheet(
         }
         if (GameRow.KILL in shown) add(ending(GameRow.KILL, "Force-stops it; unsaved progress is lost", { library.killRunning(context, entry) }))
     }
-    ActionSheet(
-        title = GameNaming.displayName(entry.title),
-        subtitle = entry.kind.itemName(),
-        rows = rows,
-        onDismiss = onDismiss,
-    )
+    val window = LocalShellWindow.current
+    ShellDialog(onDismissRequest = onDismiss) {
+        GatePadInThisDialog()
+        GamingActionSheet(
+            title = GameNaming.displayName(entry.title),
+            subtitle = entry.kind.itemName(),
+            actions = rows,
+            move = ::menuMove,
+            onDismiss = onDismiss,
+            modifier = Modifier.width(window.panelWidth(480.dp)),
+        )
+    }
     pending?.let { ask ->
         ConfirmDialog(ask.question, ask.action, onConfirm = { pending = null; ask.run() }, onCancel = { pending = null })
     }
