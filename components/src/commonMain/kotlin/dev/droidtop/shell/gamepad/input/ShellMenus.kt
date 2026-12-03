@@ -82,3 +82,12 @@ fun GamingQuickMenuOverlay(
         onDismissed()
     }
 }
+
+/** Mount the main menu while it owns the shell's active menu slot. */
+@Composable
+fun GamingMainMenuOverlay(
+    menus: ShellMenuState,
+    content: @Composable (() -> Unit) -> Unit,
+) {
+    if (menus.leftOpen) content { menus.leftOpen = false }
+}

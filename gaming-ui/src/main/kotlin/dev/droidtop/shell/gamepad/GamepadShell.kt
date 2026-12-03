@@ -127,6 +127,7 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.FocusedHintRow
 import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
+import dev.droidtop.shell.gamepad.input.GamingMainMenuOverlay
 import dev.droidtop.shell.gamepad.input.GamingQuickMenuOverlay
 import dev.droidtop.shell.gamepad.input.handleShellShortcut
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
@@ -834,24 +835,24 @@ internal fun GamepadShellBody(
             },
         )
     }
-    if (overlays.menus.leftOpen) {
+    GamingMainMenuOverlay(overlays.menus) { dismiss ->
         LeftMenu(
             entries = leftMenuEntries(menuSectionsFor(uiMode)),
             current = section,
             runningTitle = runningEntry?.let { dev.droidtop.library.GameNaming.displayName(it.title) },
             // The Quick Menu Game section's Resume: the one launch path, reused.
             onResume = {
-                overlays.menus.leftOpen = false
+                dismiss()
                 runningEntry?.let(onLaunch)
             },
             onSelect = { entry ->
-                overlays.menus.leftOpen = false
+                dismiss()
                 selectSection(entry.section)
             },
             onOpenQuickMenu = {
                 overlays.menus.quickOpen = true
             },
-            onDismiss = { overlays.menus.leftOpen = false },
+            onDismiss = dismiss,
         )
     }
     if (overlays.globalSearchOpen) {
