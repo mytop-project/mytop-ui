@@ -35,6 +35,7 @@ fun <Tile> GamingQuickSettingsPane(
     onAdjust: (Int, Int) -> Unit = { _, _ -> },
     onBack: (() -> Unit)? = null,
     focusOnEntry: Boolean = false,
+    moveCue: (moved: Boolean, repeat: Boolean) -> Unit = { _, _ -> },
     header: @Composable () -> Unit = {},
     sliders: @Composable () -> Unit = {},
     footer: @Composable () -> Unit = {},
@@ -59,6 +60,7 @@ fun <Tile> GamingQuickSettingsPane(
                         press, cursor, sliderCount, tiles.size, columns,
                         onMove = { index, repeat ->
                             repeatedMove = repeat
+                            moveCue(index != cursor, repeat)
                             onSelect(index)
                         },
                         onActivate = { onActivate(tiles[it]) },

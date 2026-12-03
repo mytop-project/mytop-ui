@@ -200,6 +200,7 @@ internal fun QuickSettingsPanel(
         },
         onBack = onDismiss,
         focusOnEntry = true,
+        moveCue = ::moveCue,
         header = { if (section == QuickSection.SYSTEM) QuickStatusHeader() },
         sliders = {
             panel.sliders.forEachIndexed { index, item ->
