@@ -24,8 +24,8 @@ import dev.droidtop.ui.shared.Motion
 
 /** Places the page, status and help row within the Gaming Mode window. */
 @Composable
-fun ColumnScope.GamingShellFrame(
-    screenKey: String,
+fun <Screen : Any> ColumnScope.GamingShellFrame(
+    screenKey: Screen,
     focusAnchor: FocusRequester,
     helpOwner: HelpRowOwner,
     helpClaim: HelpRowClaim,
@@ -36,7 +36,7 @@ fun ColumnScope.GamingShellFrame(
     themedHelpRow: (@Composable () -> Unit)? = null,
     menus: ShellMenus? = LocalShellMenus.current,
     shoulderStrips: ShoulderStripRegistry? = LocalShoulderStrips.current,
-    screen: @Composable (String) -> Unit,
+    screen: @Composable (Screen) -> Unit,
 ) {
     val portrait = LocalShellWindow.current.portrait
     Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {

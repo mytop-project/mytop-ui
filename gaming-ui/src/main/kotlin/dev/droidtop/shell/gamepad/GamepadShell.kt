@@ -1049,7 +1049,9 @@ internal fun GamepadShellBody(
     androidx.activity.compose.BackHandler(enabled = detailEntry != null) { nav.back() }
     // Which screen is on top right now. One expression, read by the
     // Crossfade below as its target and by the help-row claim.
-    val currentScreenKey = nav.detailId?.takeIf { blockedDetail == null } ?: "section:${section.name}"
+    val currentScreen = nav.detailId?.takeIf { blockedDetail == null }?.let { ShellPlace.Detail(it) }
+        ?: ShellPlace.Section(section)
+    val currentScreenKey = currentScreen.key
     // A claim counts only while the screen that made it is the screen on
     // top; anything else -- a plain droidtop screen, a screen whose theme
     // declares no <helpsystem>, a stale claim from a screen that has left
@@ -1308,7 +1310,7 @@ internal fun GamepadShellBody(
             )
         }
         GamingShellFrame(
-            screenKey = currentScreenKey,
+            screenKey = currentScreen,
             focusAnchor = tabBarFocus,
             helpOwner = helpRowOwner,
             helpClaim = helpRowClaim,
@@ -1336,12 +1338,12 @@ internal fun GamepadShellBody(
                     )
                 }
             },
-            screen = { screenKey ->
-                // Read out of the KEY, not out of the live state: the copy
-                // that is leaving has to keep drawing the screen it was, or
-                // this is a dim rather than a transition.
-                val entry = detailEntry?.takeIf { it.id == screenKey }
-                val shownSection = GamingSection.entries.firstOrNull { "section:${it.name}" == screenKey } ?: section
+            screen = { screen ->
+                // Use the transition's screen identity for the outgoing section.
+                val screenKey = screen.key
+                val shownDetail = (screen as? ShellPlace.Detail)?.entryId
+                val entry = detailEntry?.takeIf { it.id == shownDetail }
+                val shownSection = (screen as? ShellPlace.Section)?.section ?: section
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
