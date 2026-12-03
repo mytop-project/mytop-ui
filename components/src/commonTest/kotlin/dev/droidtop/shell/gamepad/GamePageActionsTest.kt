@@ -1,8 +1,10 @@
 package dev.droidtop.shell.gamepad
 
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.activeHintPairs
 import dev.droidtop.shell.gamepad.pc.GamingPageActions
 import dev.droidtop.shell.gamepad.pc.PageButton
+import dev.droidtop.shell.gamepad.pc.gamePageHints
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,5 +64,29 @@ class GamePageActionsTest {
             assertTrue(page.shortcut(GamepadAction.X, {}))
             assertEquals(if (shortcutAvailable) listOf("choose runner") else emptyList(), actions)
         }
+    }
+
+    @Test
+    fun disabledSecondaryActionsDoNotRunOrAppearInTheFooter() {
+        val page = GamingPageActions(
+            onPrimary = {},
+            onFavourite = { error("Favourite should be disabled") },
+            onOptions = { error("Options should be disabled") },
+            onRunWith = { error("Run with should be disabled") },
+            secondaryAvailable = false,
+        )
+
+        page.press(PageButton.RUN_WITH)
+        assertTrue(page.shortcut(GamepadAction.Y, {}))
+        assertTrue(page.shortcut(GamepadAction.L2, {}))
+        assertTrue(page.shortcut(GamepadAction.SELECT, {}, onSelectedRowOptions = { error("Row options should be disabled") }))
+        val hints = activeHintPairs(gamePageHints(
+            primaryVerb = "Play",
+            primaryAvailable = { false },
+            confirmAvailable = { false },
+            rowOptionsAvailable = { true },
+            secondaryAvailable = { page.secondaryAvailable },
+        ))
+        assertEquals(listOf(GamepadAction.B to "Back"), hints)
     }
 }

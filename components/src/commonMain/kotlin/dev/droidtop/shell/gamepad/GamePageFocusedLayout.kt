@@ -39,7 +39,6 @@ fun GamingFocusedGamePage(
     hasRunWith: Boolean,
     strip: List<StripFact>,
     actions: GamingPageActions?,
-    secondaryEnabled: Boolean,
     shortcutsEnabled: Boolean,
     backLabel: String,
     onBack: () -> Unit,
@@ -63,6 +62,7 @@ fun GamingFocusedGamePage(
             primaryVerb = primary.verb,
             primaryAvailable = { primary.pressable },
             confirmAvailable = { false },
+            secondaryAvailable = { actions.secondaryAvailable },
         ))
     } else listOf(GamepadAction.B to "Back")
     val currentHintAction by rememberUpdatedState<(GamepadAction) -> Unit> { action ->
@@ -103,7 +103,7 @@ fun GamingFocusedGamePage(
                         useComposeFocus = true,
                         strip = strip,
                         portrait = LocalShellWindow.current.portrait,
-                        secondaryEnabled = secondaryEnabled,
+                        secondaryEnabled = actions?.secondaryAvailable == true,
                         primaryModifier = focus.primaryModifier,
                         runWithModifier = focus.runWithModifier,
                         optionsModifier = focus.optionsModifier,

@@ -137,8 +137,10 @@ class GamingPageActions(
     private val onEditMetadata: () -> Unit = {},
     private val primaryAvailable: Boolean = true,
     private val primaryShortcutAvailable: Boolean = primaryAvailable,
+    val secondaryAvailable: Boolean = true,
 ) {
     fun press(button: PageButton) {
+        if (button != PageButton.PRIMARY && !secondaryAvailable) return
         when (button) {
             PageButton.PRIMARY -> if (primaryAvailable) onPrimary()
             PageButton.RUN_WITH -> onRunWith()
@@ -160,8 +162,8 @@ class GamingPageActions(
             GamepadAction.R -> onStepTab(1)
             GamepadAction.X -> if (primaryShortcutAvailable) onPrimary()
             GamepadAction.Y -> press(PageButton.FAVOURITE)
-            GamepadAction.L2 -> onOptionsShortcut()
-            GamepadAction.SELECT -> (onSelectedRowOptions ?: onOptionsShortcut)()
+            GamepadAction.L2 -> if (secondaryAvailable) onOptionsShortcut()
+            GamepadAction.SELECT -> if (secondaryAvailable) (onSelectedRowOptions ?: onOptionsShortcut)()
             else -> return false
         }
         return true
@@ -176,11 +178,12 @@ fun gamePageHints(
     confirmAvailable: () -> Boolean = { true },
     optionsLabel: String = "Game options",
     rowOptionsAvailable: () -> Boolean = { false },
+    secondaryAvailable: () -> Boolean = { true },
 ): List<HintBinding> = listOf(
     HintBinding(GamepadAction.A, confirmLabel, confirmAvailable),
     HintBinding(GamepadAction.X, primaryVerb, primaryAvailable),
-    HintBinding(GamepadAction.Y, "Favourite"),
-    HintBinding(GamepadAction.L2, optionsLabel),
-    HintBinding(GamepadAction.SELECT, "Copy options", rowOptionsAvailable),
+    HintBinding(GamepadAction.Y, "Favourite", secondaryAvailable),
+    HintBinding(GamepadAction.L2, optionsLabel, secondaryAvailable),
+    HintBinding(GamepadAction.SELECT, "Copy options") { secondaryAvailable() && rowOptionsAvailable() },
     HintBinding(GamepadAction.B, "Back"),
 )
