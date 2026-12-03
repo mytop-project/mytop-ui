@@ -1198,7 +1198,11 @@ internal fun PcGamesSection(
                                 pinned != null -> tabMenu = pinned.view
                                 state.home && state.onShelves && state.headingFocused -> rowMenu = currentShelf
                                 focusedTile != null -> tileMenu = focusedTile
-                                focusedEntry != null -> openOptions(focusedEntry)
+                                focusedEntry != null -> handleGamingLibraryEntryAction(
+                                    press.action,
+                                    onOpen = { activate(focusedEntry) },
+                                    onOptions = { openOptions(focusedEntry) },
+                                )
                                 else -> return@onPad false
                             }
                         }
