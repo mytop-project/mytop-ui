@@ -25,7 +25,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -99,6 +99,13 @@ data class GamingScreensaverSlide(val title: String, val media: String)
 
 private const val SLIDE_SECONDS = 12L
 
+/** Holds a wake key through its release, even before the screensaver's focus target attaches. */
+fun Modifier.gamingScreensaverInput(showing: Boolean, onDismiss: () -> Unit): Modifier =
+    if (showing) onPreviewKeyEvent { event ->
+        if (event.type == KeyEventType.KeyUp) onDismiss()
+        true
+    } else this
+
 /** The shared idle screen. The host supplies artwork loading and its preferred clock format. */
 @Composable
 fun GamingScreensaver(
@@ -124,11 +131,7 @@ fun GamingScreensaver(
     val dismiss by rememberUpdatedState(onDismiss)
     val dismissModifier = Modifier
         .focusRequester(focus)
-        .onKeyEvent { event ->
-            // Stay mounted through the whole key press so its release cannot activate the library.
-            if (event.type == KeyEventType.KeyUp) dismiss()
-            true
-        }
+        .gamingScreensaverInput(showing = true) { dismiss() }
         .focusable()
         .pointerInput(Unit) { detectTapGestures { dismiss() } }
     // Dim: the whole screensaver drawn darker over black (a dark room, and less burn-in on an OLED panel).

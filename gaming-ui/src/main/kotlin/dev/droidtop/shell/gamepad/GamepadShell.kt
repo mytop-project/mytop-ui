@@ -63,7 +63,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -1097,6 +1097,11 @@ internal fun GamepadShellBody(
             // appears while somebody is tapping. Initial pass, so it
             // observes without consuming anything.
             .observeGamingIdlePointer(idleTimer)
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) idleTimer.noteInput()
+                false
+            }
+            .gamingScreensaverInput(screensaverOn, ::dismissScreensaver)
             // Outermost, so it sees only what nothing below wanted: the
             // shell owns the pad, and Android's generic fallbacks never
             // act on it (Modifier.ownPadButtons).
@@ -1115,12 +1120,6 @@ internal fun GamepadShellBody(
                         shoulderStrips.handle(press.action, detailOpen = detailEntry != null)
                     else -> false
                 }
-            }
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) idleTimer.noteInput()
-                if (!screensaverOn) return@onKeyEvent false
-                if (event.type == KeyEventType.KeyUp) dismissScreensaver()
-                true
             },
     ) {
         // Live setup progress (mytop-project/tracker#140): the launch path's
