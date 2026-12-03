@@ -108,7 +108,7 @@ fun GamingScreensaver(
     formatClock: (Long) -> String,
     onDismiss: () -> Unit,
     ground: Modifier = Modifier,
-    artwork: @Composable (String, Modifier) -> Unit,
+    artwork: @Composable (String, Modifier, onUnavailable: () -> Unit) -> Unit,
 ) {
     // Owns focus and input: any key or tap dismisses it. Without this
     // the shell's own key handler never runs, because entering this
@@ -116,7 +116,11 @@ fun GamingScreensaver(
     // Compose tree receives no key events (confirmed on device: the
     // screensaver appeared and could not be dismissed).
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { requestFocusWhenAttached(focus, "Screensaver") }
+    var unavailable by remember(slides) { mutableStateOf(emptySet<String>()) }
+    val available = remember(slides, unavailable) { slides?.filterNot { it.media in unavailable } }
+    LaunchedEffect(look.content, available?.isNotEmpty()) {
+        requestFocusWhenAttached(focus, "Screensaver")
+    }
     val dismiss by rememberUpdatedState(onDismiss)
     val dismissModifier = Modifier
         .focusRequester(focus)
@@ -145,7 +149,7 @@ fun GamingScreensaver(
     }
 
     val screenshots = look.content == ScreensaverContent.SCREENSHOTS
-    val withArt = slides ?: run {
+    val withArt = available ?: run {
         // Still being looked up: a black screen, so the menu is gone at once.
         Box(Modifier.fillMaxSize().background(Color.Black).then(dismissModifier))
         return
@@ -159,7 +163,11 @@ fun GamingScreensaver(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (screenshots) "No screenshots scraped yet" else "Nothing scraped yet",
+                when {
+                    !slides.isNullOrEmpty() -> "Artwork couldn’t be loaded"
+                    screenshots -> "No screenshots scraped yet"
+                    else -> "Nothing scraped yet"
+                },
                 color = MenuTokens.Placeholder,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.alpha(shade),
@@ -169,11 +177,12 @@ fun GamingScreensaver(
     }
     var index by remember(withArt) { mutableStateOf(withArt.indices.random()) }
     LaunchedEffect(withArt) {
+        if (withArt.size < 2) return@LaunchedEffect
         while (true) {
             delay(SLIDE_SECONDS * 1000)
             // Random rather than sequential: a library browsed in order
             // would show the same opening run every single idle period.
-            index = withArt.indices.random()
+            index = (index + (1 until withArt.size).random()) % withArt.size
         }
     }
     val slide = withArt[index.coerceIn(withArt.indices)]
@@ -182,7 +191,9 @@ fun GamingScreensaver(
         Box(Modifier.fillMaxSize().alpha(shade).then(ground)) {
             Crossfade(targetState = slide, animationSpec = Motion.ambientFade(), label = "screensaver-slide") { shown ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    artwork(shown.media, Modifier.fillMaxSize().padding(32.dp).alpha(0.9f))
+                    artwork(shown.media, Modifier.fillMaxSize().padding(32.dp).alpha(0.9f)) {
+                        unavailable = unavailable + shown.media
+                    }
                 }
             }
             if (look.showName) {

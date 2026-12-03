@@ -45,8 +45,14 @@ internal fun Screensaver(entries: List<LibraryEntry>, onDismiss: () -> Unit) {
         formatClock = { DateFormat.getTimeFormat(context).format(Date(it)) },
         onDismiss = onDismiss,
         ground = Modifier.groundBackground(),
-    ) { media, modifier ->
-        AsyncImage(model = media, contentDescription = null, contentScale = ContentScale.Fit, modifier = modifier)
+    ) { media, modifier, onUnavailable ->
+        AsyncImage(
+            model = media,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = modifier,
+            onError = { onUnavailable() },
+        )
     }
 }
 
