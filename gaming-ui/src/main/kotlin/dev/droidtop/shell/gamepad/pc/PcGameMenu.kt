@@ -2,6 +2,7 @@ package dev.droidtop.shell.gamepad.pc
 
 import dev.droidtop.library.settings.words
 import androidx.compose.ui.res.stringResource
+import dev.droidtop.shell.gamepad.gamingFavouriteActionLabel
 import dev.droidtop.shell.gamepad.R
 import dev.droidtop.runtime.FailureText
 import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
@@ -1512,7 +1513,7 @@ private fun rememberPcActions(
         play = storeRows?.play.orEmpty() + streamRows + listOfNotNull(
             onOpenPage?.let { ActionRow("Game page", "Its artwork, facts and the one Play button", onSelect = it) },
             ActionRow(
-                if (favorite) "Remove from favourites" else "Add to favourites",
+                gamingFavouriteActionLabel(favorite),
                 if (favorite) "It is in your Favourites collection" else "Puts it in your Favourites collection",
                 onSelect = onToggleFavorite,
             ),

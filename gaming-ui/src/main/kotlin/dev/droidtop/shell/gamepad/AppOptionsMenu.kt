@@ -83,7 +83,7 @@ private fun AppOptionsSheet(
                 },
             )
         }
-        add(ActionRow(if (entry.favorite) "Remove from favourites" else "Add to favourites", onSelect = onToggleFavorite))
+        add(ActionRow(gamingFavouriteActionLabel(entry.favorite), onSelect = onToggleFavorite))
         // Only an installed app has a category to mark; the other kinds of this tab have none.
         if (entry.appFacts != null && onMarkGame != null) add(markGameRow(isGame, onMarkGame))
         if (entry.appFacts != null && onToggleHidden != null) add(hideAppRow(hidden, onToggleHidden))

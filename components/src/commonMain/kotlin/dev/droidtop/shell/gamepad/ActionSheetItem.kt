@@ -3,6 +3,9 @@ package dev.droidtop.shell.gamepad
 /** What an action sheet lists: its rows, and the headings and notes between them that the cursor passes over. */
 sealed interface ActionSheetItem
 
+fun gamingFavouriteActionLabel(favourite: Boolean): String =
+    if (favourite) "Remove from favourites" else "Add to favourites"
+
 /**
  * One row of an action sheet: what it is called, a line under it when the name needs one, and what A on it does;
  * null where the row states something and has nothing to do (a version already open). [danger] draws a row that

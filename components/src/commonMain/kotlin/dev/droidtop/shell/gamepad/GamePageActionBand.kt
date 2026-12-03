@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.droidtop.shell.gamepad.gamingFavouriteActionLabel
 import dev.droidtop.shell.gamepad.Corners
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.ShellChip
@@ -173,7 +174,7 @@ fun GamingPageActionBand(
             }
             PageIconButton(
                 glyph = if (favourite) "★" else "☆",
-                description = if (favourite) "Remove from favourites" else "Add to favourites",
+                description = gamingFavouriteActionLabel(favourite),
                 on = favourite,
                 enabled = secondaryEnabled,
                 selected = selectionFor(PageButton.FAVOURITE),
