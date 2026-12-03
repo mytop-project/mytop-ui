@@ -68,26 +68,20 @@ fun ShellMenus.handleShellShortcut(
     else -> handle(action, quickAvailable = quickAvailable)
 }
 
-/** Mount the Quick Menu for the active request, with a single route back to the shell. */
+/** Compose the one menu that owns the shell overlay slot. */
 @Composable
-fun GamingQuickMenuOverlay(
+fun GamingShellMenuOverlays(
     menus: ShellMenuState,
-    available: Boolean = true,
-    onDismissed: () -> Unit = {},
-    content: @Composable (QuickSection?, Int, () -> Unit) -> Unit,
+    quickAvailable: Boolean = true,
+    onQuickDismissed: () -> Unit = {},
+    mainMenu: @Composable (() -> Unit) -> Unit,
+    quickMenu: @Composable (QuickSection?, Int, () -> Unit) -> Unit,
 ) {
-    if (!available || !menus.quickOpen) return
-    content(menus.quickStart, menus.quickRequestId) {
-        menus.quickOpen = false
-        onDismissed()
+    when {
+        menus.leftOpen -> mainMenu { menus.leftOpen = false }
+        quickAvailable && menus.quickOpen -> quickMenu(menus.quickStart, menus.quickRequestId) {
+            menus.quickOpen = false
+            onQuickDismissed()
+        }
     }
-}
-
-/** Mount the main menu while it owns the shell's active menu slot. */
-@Composable
-fun GamingMainMenuOverlay(
-    menus: ShellMenuState,
-    content: @Composable (() -> Unit) -> Unit,
-) {
-    if (menus.leftOpen) content { menus.leftOpen = false }
 }

@@ -127,8 +127,7 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.FocusedHintRow
 import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
-import dev.droidtop.shell.gamepad.input.GamingMainMenuOverlay
-import dev.droidtop.shell.gamepad.input.GamingQuickMenuOverlay
+import dev.droidtop.shell.gamepad.input.GamingShellMenuOverlays
 import dev.droidtop.shell.gamepad.input.handleShellShortcut
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
 import dev.droidtop.shell.gamepad.input.ShellMenuHints
@@ -804,57 +803,58 @@ internal fun GamepadShellBody(
         }
     }
 
-    GamingQuickMenuOverlay(
+    GamingShellMenuOverlays(
         menus = overlays.menus,
-        onDismissed = { Log.i("droidtop.ReturnToGame", "Quick Menu closed") },
-    ) { startSection, requestId, dismiss ->
-        QuickMenu(
-            runningEntry = runningEntry,
-            startSection = startSection,
-            startRequestId = requestId,
-            onOpenLeftMenu = {
-                overlays.menus.leftOpen = true
-            },
-            openPlace = { screenId ->
-                placeForScreen(screenId, uiMode)?.let { place ->
-                    overlays.menus.quickOpen = false
-                    nav.openSection(place)
-                } != null
-            },
-            placeAvailable = { screenId -> placeForScreen(screenId, uiMode) != null },
-            onDismiss = dismiss,
-            // Power and mode's Search tile, the left menu's Search row until mytop-project/tracker#621 M4. Kiosk and Kid
-            // keep the library and leave out what manages the device, downloads and settings with it.
-            onSearch = if (menuSectionsFor(uiMode).any { it.managesDevice }) {
-                {
-                    overlays.menus.quickOpen = false
-                    overlays.globalSearchOpen = true
-                }
-            } else {
-                null
-            },
-        )
-    }
-    GamingMainMenuOverlay(overlays.menus) { dismiss ->
-        LeftMenu(
-            entries = leftMenuEntries(menuSectionsFor(uiMode)),
-            current = section,
-            runningTitle = runningEntry?.let { dev.droidtop.library.GameNaming.displayName(it.title) },
-            // The Quick Menu Game section's Resume: the one launch path, reused.
-            onResume = {
-                dismiss()
-                runningEntry?.let(onLaunch)
-            },
-            onSelect = { entry ->
-                dismiss()
-                selectSection(entry.section)
-            },
-            onOpenQuickMenu = {
-                overlays.menus.quickOpen = true
-            },
-            onDismiss = dismiss,
-        )
-    }
+        onQuickDismissed = { Log.i("droidtop.ReturnToGame", "Quick Menu closed") },
+        mainMenu = { dismiss ->
+            LeftMenu(
+                entries = leftMenuEntries(menuSectionsFor(uiMode)),
+                current = section,
+                runningTitle = runningEntry?.let { dev.droidtop.library.GameNaming.displayName(it.title) },
+                // The Quick Menu Game section's Resume: the one launch path, reused.
+                onResume = {
+                    dismiss()
+                    runningEntry?.let(onLaunch)
+                },
+                onSelect = { entry ->
+                    dismiss()
+                    selectSection(entry.section)
+                },
+                onOpenQuickMenu = {
+                    overlays.menus.quickOpen = true
+                },
+                onDismiss = dismiss,
+            )
+        },
+        quickMenu = { startSection, requestId, dismiss ->
+            QuickMenu(
+                runningEntry = runningEntry,
+                startSection = startSection,
+                startRequestId = requestId,
+                onOpenLeftMenu = {
+                    overlays.menus.leftOpen = true
+                },
+                openPlace = { screenId ->
+                    placeForScreen(screenId, uiMode)?.let { place ->
+                        overlays.menus.quickOpen = false
+                        nav.openSection(place)
+                    } != null
+                },
+                placeAvailable = { screenId -> placeForScreen(screenId, uiMode) != null },
+                onDismiss = dismiss,
+                // Power and mode's Search tile, the left menu's Search row until mytop-project/tracker#621 M4. Kiosk and Kid
+                // keep the library and leave out what manages the device, downloads and settings with it.
+                onSearch = if (menuSectionsFor(uiMode).any { it.managesDevice }) {
+                    {
+                        overlays.menus.quickOpen = false
+                        overlays.globalSearchOpen = true
+                    }
+                } else {
+                    null
+                },
+            )
+        },
+    )
     if (overlays.globalSearchOpen) {
         dev.droidtop.shell.gamepad.query.LauncherSearchScreen(
             initialText = "",
