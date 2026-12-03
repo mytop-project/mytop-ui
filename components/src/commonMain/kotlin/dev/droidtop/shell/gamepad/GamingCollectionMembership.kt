@@ -62,8 +62,11 @@ fun GamingCollectionMembershipEditor(
 ) {
     var draft by remember { mutableStateOf<String?>(null) }
     val back = remember { FocusRequester() }
+    var initialFocusPlaced by remember { mutableStateOf(false) }
     LaunchedEffect(back, canClose) {
-        if (canClose) requestFocusWhenAttached(back, "Collections Back")
+        if (canClose && !initialFocusPlaced) {
+            initialFocusPlaced = requestFocusWhenAttached(back, "Collections Back")
+        }
     }
     Column(
         Modifier.fillMaxSize().then(background)

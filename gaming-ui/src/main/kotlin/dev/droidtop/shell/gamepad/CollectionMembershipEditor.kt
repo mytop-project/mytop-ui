@@ -11,6 +11,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +39,7 @@ import kotlinx.coroutines.launch
  * immediately joins the new collection in one real action.
  */
 @Composable
-internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, onDismiss: () -> Unit) {
+internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, onDismiss: () -> Unit): Unit = key(library, entry.id) {
     val scope = rememberCoroutineScope()
     var collections by remember { mutableStateOf<List<CollectionEntity>>(emptyList()) }
     var membership by remember { mutableStateOf<Set<String>>(emptySet()) }
