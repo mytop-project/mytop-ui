@@ -21,6 +21,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +34,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,7 +53,7 @@ data class GamingLaunchPresentation(
 class GamingLaunchFeedbackState<Feedback : Any> {
     var current by mutableStateOf<Feedback?>(null)
         private set
-    var attempt = 0
+    var attempt by mutableIntStateOf(0)
         private set
 
     fun show(feedback: Feedback): Int {
@@ -70,14 +75,17 @@ fun <Art : Any> GamingLaunchFeedback(
     screenOrigin: (LayoutCoordinates) -> Offset,
     background: Modifier = Modifier.gamingThemeGround(),
     artworkCandidates: List<Art>,
+    attempt: Int = 0,
     artwork: @Composable (Art, Modifier, ContentScale, () -> Unit) -> Unit,
 ) {
-    var unavailable by remember(presentation.id, artworkCandidates) { mutableStateOf(emptySet<Art>()) }
+    var unavailable by remember(presentation.id, artworkCandidates, attempt) { mutableStateOf(emptySet<Art>()) }
     val candidate = artworkCandidates.firstOrNull { it !in unavailable }
     GamingLaunchOverlay {
-        GamingLaunchScreen(presentation, screenOrigin, background) { modifier, scale ->
-            if (candidate != null) {
-                artwork(candidate, modifier, scale) { unavailable = unavailable + candidate }
+        key(attempt) {
+            GamingLaunchScreen(presentation, screenOrigin, background) { modifier, scale ->
+                if (candidate != null) {
+                    artwork(candidate, modifier, scale) { unavailable = unavailable + candidate }
+                }
             }
         }
     }
@@ -131,7 +139,8 @@ private fun GamingLaunchScreen(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 64.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 64.dp)
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             ) {
                 Text(
                     title,

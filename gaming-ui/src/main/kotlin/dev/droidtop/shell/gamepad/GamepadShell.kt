@@ -1555,7 +1555,7 @@ internal fun GamepadShellBody(
                         }
                     }
                     launchFeedback.current?.let { starting ->
-                        LaunchScreen(starting)
+                        LaunchScreen(starting, launchFeedback.attempt)
                         // A launch that never produces a window must remain dismissible.
                         androidx.activity.compose.BackHandler(enabled = true) { launchFeedback.dismiss() }
                     }

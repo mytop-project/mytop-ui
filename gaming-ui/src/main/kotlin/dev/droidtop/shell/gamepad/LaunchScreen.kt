@@ -10,10 +10,11 @@ internal data class AndroidLaunchFeedback(
 )
 
 @Composable
-internal fun LaunchScreen(launch: AndroidLaunchFeedback) {
+internal fun LaunchScreen(launch: AndroidLaunchFeedback, attempt: Int) {
     val view = LocalView.current
     GamingLaunchFeedback(
         presentation = launch.presentation,
+        attempt = attempt,
         screenOrigin = { screenRect(it, view).topLeft },
         artworkCandidates = listOfNotNull(launch.artworkUri),
     ) { art, modifier, scale, onUnavailable ->
