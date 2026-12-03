@@ -3,6 +3,9 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.key.KeyEventType
@@ -15,6 +18,24 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.LocalGamingPadAction
+
+/** Keeps a detail open until its exit animation reaches the originating card. */
+class GamingDetailTransition(initialOrigin: Rect? = null) {
+    var origin by mutableStateOf(initialOrigin)
+        private set
+    var leaving by mutableStateOf(false)
+        private set
+
+    fun reset(origin: Rect? = null) {
+        this.origin = origin
+        leaving = false
+    }
+
+    fun requestClose(onClose: () -> Unit) {
+        if (leaving) return
+        if (origin == null) onClose() else leaving = true
+    }
+}
 
 /** Mounts the game-detail page and keeps it in composition while a launch overlay is visible. */
 @Composable

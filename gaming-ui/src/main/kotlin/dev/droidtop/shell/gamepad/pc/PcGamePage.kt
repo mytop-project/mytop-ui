@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.pc
 
+import dev.droidtop.shell.gamepad.GamingDetailTransition
 import dev.droidtop.library.settings.words
 import dev.droidtop.shell.gamepad.R
 import dev.droidtop.shell.gamepad.padRow
@@ -557,9 +558,8 @@ internal fun PcGamePage(
     // The page grows out of the capsule it was opened from and draws back
     // into it on B (PageFlood.kt); Play grows into the launch screen.
     val view = LocalView.current
-    val origin = remember(entry.id) { FloodOrigin.capsuleRect(entry.id) }
-    var leaving by remember(entry.id) { mutableStateOf(false) }
-    val closePage: () -> Unit = { if (!leaving) leaving = true }
+    val detailTransition = remember(entry.id) { GamingDetailTransition(FloodOrigin.capsuleRect(entry.id)) }
+    val closePage: () -> Unit = { detailTransition.requestClose(onClose) }
     var playAt by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
 
     // The primary action, from its button and from X.
@@ -628,7 +628,7 @@ internal fun PcGamePage(
         SideEffect { dialogWindow?.setDimAmount(0f) }
         // The page is a window of its own: it hosts its own sliding ring.
         FocusGlideHost(Modifier.fillMaxSize()) {
-          PageFlood(from = origin, leaving = leaving, onLeft = onClose) {
+          PageFlood(from = detailTransition.origin, leaving = detailTransition.leaving, onLeft = onClose) {
             GamePageFrame(
                 entry = entry,
                 play = play,
