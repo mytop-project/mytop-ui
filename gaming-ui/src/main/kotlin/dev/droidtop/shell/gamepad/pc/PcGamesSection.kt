@@ -56,7 +56,6 @@ import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.ActionSheet
 import dev.droidtop.shell.gamepad.AppOptionsMenu
 import dev.droidtop.shell.gamepad.GamelistOptionsMenu
-import dev.droidtop.shell.gamepad.ListOption
 import dev.droidtop.shell.gamepad.HelpRowClaim
 import dev.droidtop.shell.gamepad.GamingSection
 import dev.droidtop.shell.gamepad.LocalShellWindow
@@ -1543,24 +1542,22 @@ internal fun PcGamesSection(
             // The ownership List options (docs/SPEC.md 7j) and the strip's
             // optional tabs (7i): global, not part of a view.
             listOptions = listOf(
-                ListOption("Favourites tab", on = stripTabs.favourites) {
+                GamingLibraryDisplayOption("Favourites tab", checked = stripTabs.favourites) {
                     setStripTabs(stripTabs.copy(favourites = !stripTabs.favourites))
                 },
-                ListOption("Collections tab", on = stripTabs.collections) {
+                GamingLibraryDisplayOption("Collections tab", checked = stripTabs.collections) {
                     setStripTabs(stripTabs.copy(collections = !stripTabs.collections))
                 },
-                *gamingLibraryDisplayOptions(namesUnder, cardSize, { setNamesUnder(it) }, { setCardSize(it) }).map { option ->
-                    ListOption(option.label, on = option.checked, value = option.value, action = option.onSelect)
-                }.toTypedArray(),
+                *gamingLibraryDisplayOptions(namesUnder, cardSize, { setNamesUnder(it) }, { setCardSize(it) }).toTypedArray(),
                 // Full ("PC · GOG", "Engine · Ren'Py"), Kind only ("PC"), Off: what a capsule's badge says.
-                ListOption("Capsule badge", value = badgeStyle.label) {
+                GamingLibraryDisplayOption("Capsule badge", value = badgeStyle.label) {
                     val styles = dev.droidtop.library.CapsuleBadgeStyle.entries
                     setBadgeStyle(styles[(styles.indexOf(badgeStyle) + 1) % styles.size])
                 },
-                ListOption("Show games shared with you", on = ownership.showShared) {
+                GamingLibraryDisplayOption("Show games shared with you", checked = ownership.showShared) {
                     setOwnership(ownership.copy(showShared = !ownership.showShared))
                 },
-                ListOption("Show free-to-play games not in your library", on = ownership.showFree) {
+                GamingLibraryDisplayOption("Show free-to-play games not in your library", checked = ownership.showFree) {
                     setOwnership(ownership.copy(showFree = !ownership.showFree))
                 },
             ),

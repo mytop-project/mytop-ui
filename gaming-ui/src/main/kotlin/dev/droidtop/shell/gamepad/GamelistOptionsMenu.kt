@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad
 
+import dev.droidtop.shell.gamepad.pc.GamingLibraryDisplayOption
 import dev.droidtop.library.settings.words
 import dev.droidtop.runtime.FailureText
 import dev.droidtop.shell.gamepad.input.PressWords
@@ -66,8 +67,6 @@ private const val ORPHANS_DELETE = "Delete orphaned media"
  * group's), run in place with live status, and never navigate away.
  */
 /** One of a list's own options: [on] for an on/off one (drawn as a switch), [value] for a choice, and what A does. */
-internal class ListOption(val label: String, val on: Boolean? = null, val value: String? = null, val action: () -> Unit)
-
 @Composable
 internal fun GamelistOptionsMenu(
     groupKey: String,
@@ -97,7 +96,7 @@ internal fun GamelistOptionsMenu(
     onOpenFilter: (() -> Unit)? = null,
     // The list's own options (the PC library's ownership options, docs/SPEC.md 7j): a switch for an on/off one, its
     // value for a choice, and the action that changes it.
-    listOptions: List<ListOption> = emptyList(),
+    listOptions: List<GamingLibraryDisplayOption> = emptyList(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -364,7 +363,7 @@ internal fun GamelistOptionsMenu(
                 if (screen != null) acquireScreen = screen else status = "Settings screen unavailable"
             }
             "Close" -> onDismiss()
-            else -> listOptions.firstOrNull { it.label == actions[index] }?.action?.invoke()
+            else -> listOptions.firstOrNull { it.label == actions[index] }?.onSelect?.invoke()
         }
     }
 
@@ -401,7 +400,7 @@ internal fun GamelistOptionsMenu(
             ActionRow(
                 title = if (label == ORPHANS_DELETE) "$label: ${PressWords.again}" else label,
                 danger = label == ORPHANS_DELETE,
-                switchOn = option?.on,
+                switchOn = option?.checked,
                 onSelect = {
                     activate(index)
                 },
@@ -438,7 +437,7 @@ internal fun GamelistOptionsMenu(
             onPointerMove = { orphansArmed = false },
             row = { action, selected, activate, _ ->
                 val option = if (jumpMenu.pickingLetter) null else listOptions.firstOrNull { it.label == action.title }
-                val switchLabel = option?.on?.let { on ->
+                val switchLabel = option?.checked?.let { on ->
                     stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
                 }
                 GamingSheetActionRow(
