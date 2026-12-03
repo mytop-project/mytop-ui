@@ -409,6 +409,10 @@ internal fun GamepadShellBody(
     var dispatchingLaunch by remember { mutableStateOf(false) }
     val idleTimer = remember { GamingIdleTimer() }
     var screensaverOn by remember { mutableStateOf(false) }
+    fun dismissScreensaver() {
+        screensaverOn = false
+        idleTimer.noteInput()
+    }
     // Gaming's Animations switch and Android's animator scale (docs/SPEC.md
     // "Gaming motion and focus"), observed for as long as the shell is drawn.
     MotionSync()
@@ -422,13 +426,6 @@ internal fun GamepadShellBody(
             nav.openSection(GamingSection.GAMES)
         }
     }
-    GamingIdleScreensaver(
-        timer = idleTimer,
-        mode = screensaverMode,
-        allowed = launchFeedback.current == null,
-        onIdle = { screensaverOn = true },
-        onUnavailable = { screensaverOn = false },
-    )
     // Never-crash boundary: a launch failure (bad emulator preset, missing
     // app, malformed template) must NEVER kill the shell -- confirmed
     // live: the first real on-device game launch threw from a preset's
@@ -509,6 +506,15 @@ internal fun GamepadShellBody(
     // The music waits while a game runs.
     val musicGame by dev.droidtop.library.LaunchDisplay.running.collectAsState()
     LaunchedEffect(musicGame != null) { BackgroundMusic.gameRunning(context, musicGame != null) }
+    GamingIdleScreensaver(
+        timer = idleTimer,
+        mode = screensaverMode,
+        allowed = windowInfo.isWindowFocused && musicGame == null && launchFeedback.current == null &&
+            !overlays.menus.leftOpen && !overlays.menus.quickOpen && !overlays.runningGameOpen &&
+            !overlays.globalSearchOpen && overlays.systemSearch == null && !focusedHints.layerOpen,
+        onIdle = { screensaverOn = true },
+        onUnavailable = { screensaverOn = false },
+    )
     // "Press the button labelled A": asked for from the Quick Menu, or lightly when the pad's
     // earlier answer no longer holds and nothing else says what it is.
     if (ControllerLayouts.captureRequested || ControllerLayouts.needsRecapture) {
@@ -1113,10 +1119,7 @@ internal fun GamepadShellBody(
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) idleTimer.noteInput()
                 if (!screensaverOn) return@onKeyEvent false
-                if (event.type == KeyEventType.KeyUp) {
-                    screensaverOn = false
-                    idleTimer.noteInput()
-                }
+                if (event.type == KeyEventType.KeyUp) dismissScreensaver()
                 true
             },
     ) {
@@ -1357,12 +1360,9 @@ internal fun GamepadShellBody(
                                 foldedGameEntries.orEmpty().filter { !uiMode.kidGamesOnly || it.kidGame }
                             }
                             androidx.compose.runtime.key(uiMode.kidGamesOnly) {
-                                Screensaver(screensaverGames) {
-                                    screensaverOn = false
-                                    idleTimer.noteInput()
-                                }
+                                Screensaver(screensaverGames, onDismiss = ::dismissScreensaver)
                             }
-                            androidx.activity.compose.BackHandler(enabled = true) { screensaverOn = false }
+                            androidx.activity.compose.BackHandler(enabled = true, onBack = ::dismissScreensaver)
                         }
                         // The loading spinner gates only the sections that need scan
                         // data: Settings is a static list and never waits on a scan.
