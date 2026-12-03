@@ -127,6 +127,7 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.FocusedHintRow
 import dev.droidtop.shell.gamepad.input.FocusedHints
 import dev.droidtop.shell.gamepad.input.LocalFocusedHints
+import dev.droidtop.shell.gamepad.input.handleShellShortcut
 import dev.droidtop.shell.gamepad.input.LocalShellMenus
 import dev.droidtop.shell.gamepad.input.ShellMenuHints
 import dev.droidtop.shell.gamepad.input.ShellMenuState
@@ -1111,15 +1112,7 @@ internal fun GamepadShellBody(
             // screen that wants one of these presses for itself takes it
             // first (docs/SPEC.md 6e).
             .onPad { press ->
-                when (press.action) {
-                    // The focused screen sees the press before the shell's default menu shortcuts.
-                    GamepadAction.R2, GamepadAction.START -> shellMenus.handle(press.action)
-                    // L1/R1 step the page's own nearest strip only. A page
-                    // without one leaves these presses unhandled.
-                    GamepadAction.L, GamepadAction.R ->
-                        shoulderStrips.handle(press.action, detailOpen = detailEntry != null)
-                    else -> false
-                }
+                shellMenus.handleShellShortcut(press.action, shoulderStrips, detailOpen = detailEntry != null)
             },
     ) {
         // Live setup progress (mytop-project/tracker#140): the launch path's

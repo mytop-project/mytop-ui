@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.droidtop.shell.gamepad.QuickSection
+import dev.droidtop.shell.gamepad.ShoulderStripRegistry
 
 /** The main menu and Quick Menu cannot cover the shell at the same time. */
 @Stable
@@ -54,3 +55,14 @@ class ShellMenus(val openLeft: () -> Unit, val openQuick: () -> Unit) {
 }
 
 val LocalShellMenus = compositionLocalOf<ShellMenus?> { null }
+
+/** Default shell shortcuts once the host has applied its input and overlay guards. */
+fun ShellMenus.handleShellShortcut(
+    action: GamepadAction,
+    shoulderStrips: ShoulderStripRegistry,
+    detailOpen: Boolean,
+    quickAvailable: Boolean = true,
+): Boolean = when (action) {
+    GamepadAction.L, GamepadAction.R -> shoulderStrips.handle(action, detailOpen = detailOpen)
+    else -> handle(action, quickAvailable = quickAvailable)
+}
