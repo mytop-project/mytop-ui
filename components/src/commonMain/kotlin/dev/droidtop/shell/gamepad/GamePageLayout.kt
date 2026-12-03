@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.droidtop.shell.gamepad.LocalGamingHintLabels
@@ -133,6 +134,20 @@ fun GamingGamePageLayout(
                 Column(controlsModifier) { unavailable() }
             }
         }
+    }
+}
+
+internal fun <Mark> LazyListScope.gamingDetailFacts(
+    tab: PageTab,
+    facts: List<GamingPageFact<Mark>>,
+    done: String = "played",
+    keys: List<String> = gamingFactRowKeys("fact:$tab", facts),
+    row: @Composable (Int, GamingPageFact<Mark>) -> Unit,
+) {
+    if (facts.isEmpty()) {
+        item(key = "empty:${tab.name}") { GamingEmptyPageTab(tab, done) }
+    } else {
+        itemsIndexed(facts, key = { index, _ -> keys[index] }) { index, fact -> row(index, fact) }
     }
 }
 

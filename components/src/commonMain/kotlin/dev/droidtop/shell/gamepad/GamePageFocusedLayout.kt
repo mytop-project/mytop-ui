@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -142,19 +141,14 @@ fun LazyListScope.gamingFocusedDetailFacts(
     showFullDescription: Boolean = false,
     rowModifier: (Int) -> Modifier = { Modifier },
 ) {
-    if (facts.isEmpty()) {
-        item(key = "empty:${tab.name}") { GamingEmptyPageTab(tab) }
-    } else {
-        val keys = gamingFactRowKeys(tab.name, facts)
-        itemsIndexed(facts, key = { index, _ -> keys[index] }) { index, fact ->
-            GamingDetailFactRow(
-                fact,
-                onSelect = fact.onActivate,
-                showFullDescription = showFullDescription,
-                modifier = rowModifier(index),
-                useComposeFocus = true,
-            )
-        }
+    gamingDetailFacts(tab, facts) { index, fact ->
+        GamingDetailFactRow(
+            fact,
+            onSelect = fact.onActivate,
+            showFullDescription = showFullDescription,
+            modifier = rowModifier(index),
+            useComposeFocus = true,
+        )
     }
 }
 

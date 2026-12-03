@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -274,52 +273,46 @@ fun <Mark> GamingGamePageFrame(
                     )
                 },
             ) { selectedTab ->
-                if (current.isEmpty()) {
-                    item(key = "empty:${selectedTab.name}") {
-                        GamingEmptyPageTab(selectedTab, doneLabel)
-                    }
-                } else {
-                    itemsIndexed(current, key = { index, _ -> rowKeys[index] }) { index, fact ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = window.edgePadding, vertical = MenuTokens.RowSpacing / 2),
-                        ) {
-                            val typed = fact.typed
-                            if (typed != null && typingRow == index) {
-                                editField(
-                                    typed.initial,
-                                    typed.hint,
-                                    fact.title,
-                                    { text ->
-                                        typingRow = null
-                                        typed.onDone(text)
-                                    },
-                                )
-                            } else {
-                                val mark = fact.mark
-                                GamingDetailFactRow(
-                                    fact = fact,
-                                    selected = zone == PageZone.CONTENT && row == index,
-                                    onSelect = {
+                gamingDetailFacts(selectedTab, current, done = doneLabel, keys = rowKeys) { index, fact ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = window.edgePadding, vertical = MenuTokens.RowSpacing / 2),
+                    ) {
+                        val typed = fact.typed
+                        if (typed != null && typingRow == index) {
+                            editField(
+                                typed.initial,
+                                typed.hint,
+                                fact.title,
+                                { text ->
+                                    typingRow = null
+                                    typed.onDone(text)
+                                },
+                            )
+                        } else {
+                            val mark = fact.mark
+                            GamingDetailFactRow(
+                                fact = fact,
+                                selected = zone == PageZone.CONTENT && row == index,
+                                onSelect = {
+                                    zone = PageZone.CONTENT
+                                    row = index
+                                    if (typed != null) typingRow = index else fact.onActivate?.invoke()
+                                },
+                                onLongClick = fact.onOptions?.let { options ->
+                                    {
                                         zone = PageZone.CONTENT
                                         row = index
-                                        if (typed != null) typingRow = index else fact.onActivate?.invoke()
-                                    },
-                                    onLongClick = fact.onOptions?.let { options ->
-                                        {
-                                            zone = PageZone.CONTENT
-                                            row = index
-                                            options()
-                                        }
-                                    },
-                                    uniformSummaryLines = if (fact.plainRow) null else if (fact.subtitle != null) 2 else 0,
-                                    modifier = rowModifier(fact),
-                                    titleAdornment = if (mark != null && titleAdornment != null) {
-                                        { titleAdornment(mark) }
-                                    } else null,
-                                )
-                            }
+                                        options()
+                                    }
+                                },
+                                uniformSummaryLines = if (fact.plainRow) null else if (fact.subtitle != null) 2 else 0,
+                                modifier = rowModifier(fact),
+                                titleAdornment = if (mark != null && titleAdornment != null) {
+                                    { titleAdornment(mark) }
+                                } else null,
+                            )
                         }
                     }
                 }
