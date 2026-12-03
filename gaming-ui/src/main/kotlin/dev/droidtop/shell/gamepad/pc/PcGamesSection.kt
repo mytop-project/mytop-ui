@@ -61,7 +61,6 @@ import dev.droidtop.shell.gamepad.HelpRowClaim
 import dev.droidtop.shell.gamepad.GamingSection
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
-import dev.droidtop.shell.gamepad.ShellLoading
 import dev.droidtop.shell.gamepad.OwnShoulders
 import dev.droidtop.shell.gamepad.StatusClusterRoom
 import dev.droidtop.shell.gamepad.ViewStrip
@@ -1243,15 +1242,7 @@ internal fun PcGamesSection(
                 state = stripState,
             )
             when {
-                games == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Space.Sm),
-                    ) {
-                        ShellLoading()
-                        Text(stringResource(R.string.pc_library_loading), color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
-                    }
-                }
+                games == null -> GamingLibraryLoading(stringResource(R.string.pc_library_loading))
                 onTiles -> PcCollectionsView(
                     groups = collectionGroupList,
                     selected = state.itemIndex.takeIf { !state.stripFocused },

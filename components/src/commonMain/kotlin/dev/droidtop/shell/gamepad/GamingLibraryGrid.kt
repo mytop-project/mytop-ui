@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.droidtop.shell.gamepad.GamingLoadingStatus
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.QuickGlyph
@@ -36,6 +37,13 @@ import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.requestFocusWhenAttached
+
+@Composable
+fun GamingLibraryLoading(label: String = "Loading your game library…") {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        GamingLoadingStatus(label)
+    }
+}
 
 /** Renders the ordered library with stable identity and one capsule width per card-size tier. */
 @Composable
