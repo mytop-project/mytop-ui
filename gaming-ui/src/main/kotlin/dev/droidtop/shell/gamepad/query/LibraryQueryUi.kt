@@ -34,7 +34,7 @@ import dev.droidtop.shell.gamepad.GamingSearchPanel
 import dev.droidtop.shell.gamepad.GamingSearchResultRow
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.CatalogGlyph
-import dev.droidtop.shell.gamepad.gamingSearchMove
+import dev.droidtop.shell.gamepad.handleGamingSearchPress
 import dev.droidtop.shell.gamepad.GamingSearchField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -1025,12 +1025,10 @@ internal fun LibrarySearchDialog(
                 // keys it types (SPEC 6e).
                 .onPad(preview = true) { press ->
                     val at = entries.indexOfFirst { it.key == focusKey }
-                    when (press.action) {
-                        GamepadAction.B -> {
-                            // From the places of one game, B goes back to the results. With a keyboard up, B puts it
-                            // away and keeps the query and its results, the cursor on the first result (owner,
-                            // 2026-11-15, mytop-project/tracker#938: "dismiss it from the gamepad without closing the search
-                            // results"). Otherwise B closes.
+                    val handled = handleGamingSearchPress(
+                        press.action, at, entries.size,
+                        onBack = {
+                            // Close the source chooser or the keyboard before closing search.
                             when {
                                 choosing != null -> choosing = null
                                 keyboardUp -> {
@@ -1040,21 +1038,8 @@ internal fun LibrarySearchDialog(
                                 }
                                 else -> onDismiss()
                             }
-                            true
-                        }
-                        // On the source filter's row, Left and Right move between its chips.
-                        GamepadAction.LEFT, GamepadAction.RIGHT -> {
-                            val chips = entries.getOrNull(at) as? SearchLine.Chips
-                            if (chips == null) {
-                                false
-                            } else {
-                                val step = if (press.action == GamepadAction.RIGHT) 1 else -1
-                                chipAt = (chips.at + step).coerceIn(0, chips.chips.lastIndex)
-                                true
-                            }
-                        }
-                        GamepadAction.DOWN, GamepadAction.UP -> {
-                            val next = gamingSearchMove(at, entries.size, press.action) ?: return@onPad false
+                        },
+                        onMove = { next ->
                             moveCue(next != at, press.repeat)
                             if (at < 0) {
                                 keyboard?.hide()
@@ -1065,20 +1050,27 @@ internal fun LibrarySearchDialog(
                                 runCatching { fieldFocus.requestFocus() }
                                 if (typing) androidKeyboard()
                             }
-                            true
-                        }
-                        GamepadAction.A -> if (at >= 0) {
-                            entries[at].onPick()
-                            true
-                        } else {
-                            // A on the field is choosing to type.
-                            typing = true
-                            runCatching { fieldFocus.requestFocus() }
-                            androidKeyboard()
-                            true
-                        }
-                        else -> false
+                        },
+                        onConfirm = { index ->
+                            if (index >= 0) {
+                                entries[index].onPick()
+                            } else {
+                                typing = true
+                                runCatching { fieldFocus.requestFocus() }
+                                androidKeyboard()
+                            }
+                        },
+                    )
+                    if (handled) return@onPad true
+                    // On the source filter's row, Left and Right move between its chips.
+                    val chips = entries.getOrNull(at) as? SearchLine.Chips ?: return@onPad false
+                    val step = when (press.action) {
+                        GamepadAction.LEFT -> -1
+                        GamepadAction.RIGHT -> 1
+                        else -> return@onPad false
                     }
+                    chipAt = (chips.at + step).coerceIn(0, chips.chips.lastIndex)
+                    true
                 }
                 // Under the handler, so it always hears the pad: Back hiding the on-screen keyboard clears the
                 // field's focus, and with no focus inside the panel D-pad Up and A did nothing while a tap still

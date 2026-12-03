@@ -55,6 +55,24 @@ fun gamingSearchMove(current: Int, count: Int, action: GamepadAction): Int? = wh
     else -> null
 }
 
+/** Routes search navigation while the host owns typing, result activation and dismissal. */
+fun handleGamingSearchPress(
+    action: GamepadAction,
+    current: Int,
+    count: Int,
+    onMove: (Int) -> Unit,
+    onConfirm: (Int) -> Unit,
+    onBack: () -> Unit,
+): Boolean {
+    when (action) {
+        GamepadAction.UP, GamepadAction.DOWN -> onMove(gamingSearchMove(current, count, action) ?: return false)
+        GamepadAction.A -> onConfirm(current)
+        GamepadAction.B, GamepadAction.BACK -> onBack()
+        else -> return false
+    }
+    return true
+}
+
 /** Shared search panel. The host supplies its window input and any keyboard insets. */
 @Composable
 fun GamingSearchPanel(
