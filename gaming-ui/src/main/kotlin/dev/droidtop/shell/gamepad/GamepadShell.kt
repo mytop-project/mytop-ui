@@ -1104,10 +1104,11 @@ internal fun GamepadShellBody(
                 if (event.type == KeyEventType.KeyDown) idleTimer.noteInput()
                 false
             }
-            .gamingScreensaverInput(screensaverOn, ::dismissScreensaver)
-            .gamingLaunchInput(
-                showing = launchFeedback.current != null,
-                dismiss = { launchFeedback.dismiss() },
+            .gamingShellOverlayInput(
+                screensaverShowing = screensaverOn,
+                dismissScreensaver = ::dismissScreensaver,
+                launchShowing = launchFeedback.current != null,
+                dismissLaunch = { launchFeedback.dismiss() },
             )
             // Outermost, so it sees only what nothing below wanted: the
             // shell owns the pad, and Android's generic fallbacks never

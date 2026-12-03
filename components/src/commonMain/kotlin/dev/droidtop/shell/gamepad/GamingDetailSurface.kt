@@ -44,6 +44,21 @@ fun Modifier.blockGamingPageInput(blocked: Boolean): Modifier = if (blocked) {
     }
 } else this
 
+/**
+ * The active full-screen overlay owns shell input. During a transition the screensaver has priority
+ * until it leaves, so one Cancel cannot dismiss both overlays.
+ */
+fun Modifier.gamingShellOverlayInput(
+    screensaverShowing: Boolean,
+    dismissScreensaver: () -> Unit,
+    launchShowing: Boolean,
+    dismissLaunch: () -> Unit,
+): Modifier = when {
+    screensaverShowing -> gamingScreensaverInput(showing = true, onDismiss = dismissScreensaver)
+    launchShowing -> gamingLaunchInput(showing = true, dismiss = dismissLaunch)
+    else -> this
+}
+
 /** Keeps key presses away from the shell while its launch screen covers the page. */
 fun Modifier.gamingLaunchInput(showing: Boolean, dismiss: () -> Unit): Modifier = if (showing) {
     composed {
