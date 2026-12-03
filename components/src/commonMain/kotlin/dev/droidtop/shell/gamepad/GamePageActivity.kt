@@ -28,13 +28,7 @@ fun gamingPlayHistoryFacts(
 
 fun gamingPlayTime(hours: Double): String? {
     if (!hours.isFinite() || hours <= 0) return null
-    val minutes = (hours * 60).roundToLong()
-    return when {
-        minutes == 0L -> "under 1 min"
-        minutes < 60 -> "$minutes min"
-        minutes % 60 == 0L -> "${minutes / 60} hr"
-        else -> "${minutes / 60} hr ${minutes % 60} min"
-    }
+    return ValueFormat.duration((hours * 3600).roundToLong().coerceAtLeast(1L))
 }
 
 fun LazyListScope.gamingPageActivity(
