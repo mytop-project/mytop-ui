@@ -170,6 +170,8 @@ fun GamingActionSheet(
     focus: MutableIntState = remember(title) { mutableIntStateOf(0) },
     subtitle: String? = null,
     move: (Int, Int, PadPress) -> Int = ::gamingMenuMove,
+    panel: @Composable (Boolean, (PadPress) -> Boolean, @Composable ColumnScope.() -> Unit) -> Unit =
+        { _, onPad, content -> GamingMenuPanel(modifier, title, title, onPad, content) },
     summary: @Composable ColumnScope.() -> Unit = {},
 ) {
     GamingActionSheetItems(
@@ -179,8 +181,8 @@ fun GamingActionSheet(
         onDismiss = onDismiss,
         subtitle = subtitle,
         move = move,
-        panel = { _, onPad, content ->
-            GamingMenuPanel(modifier, title, title, onPad) {
+        panel = { canChoose, onPad, content ->
+            panel(canChoose, onPad) {
                 summary()
                 content()
             }

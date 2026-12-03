@@ -123,5 +123,5 @@ internal fun ActionSheetBody(
     )
 }
 
-private val ACTION_SHEET_CLOSE_HINT = listOf(HintBinding(GamepadAction.B, "Close"))
-private val ACTION_SHEET_HINTS = listOf(HintBinding(GamepadAction.A, "Choose")) + ACTION_SHEET_CLOSE_HINT
+val ACTION_SHEET_CLOSE_HINT = listOf(HintBinding(GamepadAction.B, "Close"))
+val ACTION_SHEET_HINTS = listOf(HintBinding(GamepadAction.A, "Choose")) + ACTION_SHEET_CLOSE_HINT
