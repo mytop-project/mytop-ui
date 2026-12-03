@@ -1956,14 +1956,6 @@ internal object CollectionsRefresh {
 internal fun LibraryEntry.gameGroup(): GameGroup =
     GameGroup.System(checkNotNull(systemId) { "Retro Games entries must have a console system id" })
 
-/**
- * The card a list starts on when it is rebuilt: the one whose [keys] entry is
- * [focusKey], else the first. By id, so the order changing under a rescan
- * does not move it (mytop-project/tracker#642).
- */
-internal fun restoredFocusIndex(keys: List<String>, focusKey: String?): Int =
-    keys.indexOf(focusKey).coerceAtLeast(0)
-
 /** System cards shown by Retro Games after applying its PC Games ownership rule. */
 internal fun retroGamesSystemIds(entries: List<LibraryEntry>): List<String> =
     entries.asSequence()

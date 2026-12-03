@@ -47,6 +47,10 @@ sealed interface ShellPlace {
     }
 }
 
+/** Restore focus by stable key after a list refresh, falling back to its first item. */
+fun <Key> restoredFocusIndex(keys: List<Key>, focusKey: Key?): Int =
+    keys.indexOfFirst { it == focusKey }.coerceAtLeast(0)
+
 /** Order system cards and game-list siblings by the name shown to the player. */
 fun <T> orderGamingSystems(systems: List<T>, displayName: (T) -> String): List<T> =
     systems.sortedBy { displayName(it).lowercase() }
