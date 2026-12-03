@@ -20,6 +20,7 @@ fun Modifier.padRow(
     onLongClick: (() -> Unit)? = null,
     silent: Boolean = false,
     interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
+    onClickLabel: String? = null,
     onClick: () -> Unit,
 ): Modifier {
     val press = when {
@@ -27,12 +28,13 @@ fun Modifier.padRow(
             interactionSource = interactionSource,
             indication = null,
             enabled = enabled,
+            onClickLabel = onClickLabel,
             onLongClick = onLongClick,
             onClick = onClick,
         )
-        silent -> Modifier.clickable(interactionSource = interactionSource, indication = null, enabled = enabled, onClick = onClick)
-        onLongClick != null -> Modifier.combinedClickable(enabled = enabled, onLongClick = onLongClick, onClick = onClick)
-        else -> Modifier.clickable(enabled = enabled, onClick = onClick)
+        silent -> Modifier.clickable(interactionSource = interactionSource, indication = null, enabled = enabled, onClickLabel = onClickLabel, onClick = onClick)
+        onLongClick != null -> Modifier.combinedClickable(enabled = enabled, onClickLabel = onClickLabel, onLongClick = onLongClick, onClick = onClick)
+        else -> Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel, onClick = onClick)
     }
     return this.focusProperties { canFocus = false }.then(press)
 }

@@ -236,6 +236,7 @@ fun SharedRunningAppsList(
                 title = app.label,
                 subtitle = rowText ?: TaskPolicy.displayLabel(app.displayId),
                 onOpen = { onSwitch(i, app) },
+                openLabel = "Switch to app",
                 modifier = Modifier.bringIntoViewRequester(bringIntoView),
                 selected = selected,
                 onClose = { onClose(i, app) },
