@@ -17,6 +17,39 @@ data class GamingLibraryFacet(
     val choose: (Set<String>) -> Unit,
 )
 
+/** The facet and option rows used by both filter sheets. */
+data class GamingFilterRow(
+    val title: String,
+    val value: String?,
+    val chevron: Boolean = false,
+    val danger: Boolean = false,
+    val action: () -> Unit,
+)
+
+fun gamingFilterFacetRow(
+    title: String,
+    selected: Set<String>,
+    label: (String) -> String,
+    open: () -> Unit,
+): GamingFilterRow {
+    val value = when (selected.size) {
+        0 -> null
+        1 -> label(selected.first())
+        else -> "${selected.size} selected"
+    }
+    return GamingFilterRow(title, value, chevron = true, action = open)
+}
+
+fun gamingFilterOptionRow(
+    title: String,
+    selected: Boolean,
+    count: Int? = null,
+    choose: () -> Unit,
+): GamingFilterRow {
+    val value = listOfNotNull("✓".takeIf { selected }, count?.toString()).joinToString(" ").ifEmpty { null }
+    return GamingFilterRow(title, value, action = choose)
+}
+
 @Composable
 fun GamingLibraryFilters(
     facets: List<GamingLibraryFacet>,
@@ -30,23 +63,18 @@ fun GamingLibraryFilters(
     val rows = if (facet != null) {
         (facet.options + facet.selected).distinct().map { option ->
             val checked = option in facet.selected
-            FilterRow(facet.label(option), "✓".takeIf { checked }) {
+            gamingFilterOptionRow(facet.label(option), checked) {
                 facet.choose(if (checked) facet.selected - option else facet.selected + option)
             }
-        } + FilterRow("Back", null) { navigation.back(onDismiss) }
+        } + GamingFilterRow("Back", null) { navigation.back(onDismiss) }
     } else {
         facets.filter { it.options.isNotEmpty() || it.selected.isNotEmpty() }.map { choice ->
-            val value = when (choice.selected.size) {
-                0 -> null
-                1 -> choice.label(choice.selected.first())
-                else -> "${choice.selected.size} selected"
-            }
-            FilterRow(choice.title, value, chevron = true) {
+            gamingFilterFacetRow(choice.title, choice.selected, choice.label) {
                 navigation.open(choice.title)
             }
         } + toggles.map { (label, enabled, toggle) ->
-            FilterRow(label, if (enabled) "On" else "Off", action = toggle)
-        } + FilterRow("Clear filters", null, danger = true, action = onClear)
+            GamingFilterRow(label, if (enabled) "On" else "Off", action = toggle)
+        } + GamingFilterRow("Clear filters", null, danger = true, action = onClear)
     }
     GamingLibraryFilterDialog(
         navigation = navigation,
@@ -67,14 +95,6 @@ fun GamingLibraryFilters(
         }
     }
 }
-
-private data class FilterRow(
-    val title: String,
-    val value: String?,
-    val chevron: Boolean = false,
-    val danger: Boolean = false,
-    val action: () -> Unit,
-)
 
 /** One filter dialog input path with room for each host's window and hints. */
 @Composable

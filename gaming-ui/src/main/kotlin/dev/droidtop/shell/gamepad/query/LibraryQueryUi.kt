@@ -97,6 +97,9 @@ import dev.droidtop.shell.gamepad.GamingLibrarySortSheet
 import dev.droidtop.shell.gamepad.GamingLibraryFilterDialog
 import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
 import dev.droidtop.shell.gamepad.GamingFilterNavigation
+import dev.droidtop.shell.gamepad.GamingFilterRow
+import dev.droidtop.shell.gamepad.gamingFilterFacetRow
+import dev.droidtop.shell.gamepad.gamingFilterOptionRow
 import dev.droidtop.shell.gamepad.GamingSortChoice
 import dev.droidtop.shell.gamepad.MenuRow
 import dev.droidtop.shell.gamepad.MenuSectionLabel
@@ -132,6 +135,10 @@ private sealed interface FilterEntry {
         val onClick: (() -> Unit)? = null,
     ) : FilterEntry
 }
+
+private fun GamingFilterRow.asFilterEntry() = FilterEntry.Row(
+    title, value, chevron = chevron, danger = danger, onClick = action,
+)
 
 /** A row a list adds to a sheet: a facet's own extra (Usage access under Recently used) or a foot action. */
 internal data class SheetAction(val title: String, val subtitle: String? = null, val onClick: () -> Unit)
@@ -195,20 +202,11 @@ internal fun LibraryFilterSheet(
                     )
                 }
                 offers.forEach { offer ->
-                    val selected = query.selected(offer.facet)
+                    val facet = offer.facet
                     add(
-                        FilterEntry.Row(
-                            offer.facet.label,
-                            value = when (selected.size) {
-                                0 -> null
-                                1 -> offer.facet.valueLabel(selected.first(), scope.context)
-                                else -> "${selected.size} selected"
-                            },
-                            chevron = true,
-                            onClick = {
-                                navigation.open(offer.facet)
-                            },
-                        ),
+                        gamingFilterFacetRow(facet.label, query.selected(facet), { facet.valueLabel(it, scope.context) }) {
+                            navigation.open(facet)
+                        }.asFilterEntry(),
                     )
                 }
                 if (savedViews.isNotEmpty()) {
@@ -240,11 +238,9 @@ internal fun LibraryFilterSheet(
                 offers.firstOrNull { it.facet == facet }?.values?.forEach { entry ->
                     val on = entry.value in query.selected(facet)
                     add(
-                        FilterEntry.Row(
-                            facet.valueLabel(entry.value, scope.context),
-                            value = (if (on) "✓ " else "") + entry.count,
-                            onClick = { onQueryChange(query.withToggled(facet, entry.value, !on)) },
-                        ),
+                        gamingFilterOptionRow(facet.valueLabel(entry.value, scope.context), on, entry.count) {
+                            onQueryChange(query.withToggled(facet, entry.value, !on))
+                        }.asFilterEntry(),
                     )
                 }
                 facetActions[facet].orEmpty().forEach { add(FilterEntry.Row(it.title, subtitle = it.subtitle, onClick = it.onClick)) }
