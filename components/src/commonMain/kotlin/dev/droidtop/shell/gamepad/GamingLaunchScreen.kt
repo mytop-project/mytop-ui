@@ -68,6 +68,10 @@ class GamingLaunchFeedbackState<Feedback : Any> {
     }
 }
 
+/** Wide game art has priority on the full-screen launch surface, with cover art as the fallback. */
+fun <Art : Any> gamingLaunchArtwork(wide: List<Art>, cover: Art?): List<Art> =
+    (wide + listOfNotNull(cover)).distinct()
+
 /** Covers the current Gaming Mode page with launch feedback and blocks pointer input behind it. */
 @Composable
 fun <Art : Any> GamingLaunchFeedback(

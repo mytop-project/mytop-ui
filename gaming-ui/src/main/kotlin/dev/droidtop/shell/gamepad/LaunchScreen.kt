@@ -6,7 +6,7 @@ import coil3.compose.AsyncImage
 
 internal data class AndroidLaunchFeedback(
     val presentation: GamingLaunchPresentation,
-    val artworkUri: String?,
+    val artworkCandidates: List<String>,
 )
 
 @Composable
@@ -16,7 +16,7 @@ internal fun LaunchScreen(launch: AndroidLaunchFeedback, attempt: Int) {
         presentation = launch.presentation,
         attempt = attempt,
         screenOrigin = { screenRect(it, view).topLeft },
-        artworkCandidates = listOfNotNull(launch.artworkUri),
+        artworkCandidates = launch.artworkCandidates,
     ) { art, modifier, scale, onUnavailable ->
         AsyncImage(
             model = art,

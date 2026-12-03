@@ -101,6 +101,7 @@ import dev.droidtop.shell.gamepad.query.rememberSavedViews
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.needsInstall
 import dev.droidtop.library.scraper.isPcOrEngineGame
+import dev.droidtop.shell.gamepad.pc.heroArt
 import dev.droidtop.shell.gamepad.pc.CapsuleStatusBadge
 import dev.droidtop.shell.gamepad.pc.onPcGamesTab
 import dev.droidtop.library.LibraryEntryKind
@@ -660,10 +661,11 @@ internal fun GamepadShellBody(
     val dispatchLaunch: (LibraryEntry, String?) -> Unit = dispatch@{ entry, via ->
         if (dispatchingLaunch || displayChoice != null || launchFeedback.current != null) return@dispatch
         dispatchingLaunch = true
+        val art = entry.heroArt()
         val attempt = launchFeedback.show(
             AndroidLaunchFeedback(
                 presentation = GamingLaunchPresentation(entry.id, entry.title, via, FloodOrigin.takeLaunch()),
-                artworkUri = entry.artworkUri,
+                artworkCandidates = gamingLaunchArtwork(listOfNotNull(art.landscape), art.boxOverBlur),
             ),
         )
         // Real ES-DE launch sound -- played unconditionally on any game
