@@ -1,3 +1,12 @@
+public final class dev/droidtop/lib/ui/format/GamingLibraryQueryKt {
+	public static final fun gamingLibrarySort (Ljava/util/Comparator;Ljava/util/Comparator;Lkotlin/jvm/functions/Function1;)Ljava/util/Comparator;
+}
+
+public final class dev/droidtop/lib/ui/format/GamingSearch {
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun matches (Ljava/lang/String;)Z
+}
+
 public final class dev/droidtop/lib/ui/format/ValueFormat {
 	public static final field INSTANCE Ldev/droidtop/lib/ui/format/ValueFormat;
 	public final fun ago (JJ)Ljava/lang/String;
@@ -37,5 +46,15 @@ public final class dev/droidtop/lib/ui/format/ValueFormat$State : java/lang/Enum
 
 public final class dev/droidtop/lib/ui/format/ValueFormat$State$Companion {
 	public final fun of (Ljava/lang/String;)Ldev/droidtop/lib/ui/format/ValueFormat$State;
+}
+
+public final class dev/droidtop/library/integrations/SearchRank {
+	public static final field CONTAINS I
+	public static final field EXACT I
+	public static final field INSTANCE Ldev/droidtop/library/integrations/SearchRank;
+	public static final field OTHER I
+	public static final field PREFIX I
+	public static final field WORD I
+	public final fun score (Ljava/lang/String;Ljava/lang/String;)I
 }
 

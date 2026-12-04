@@ -1,0 +1,352 @@
+package dev.droidtop.shell.gamepad
+
+import dev.droidtop.runtime.FailureText
+import dev.droidtop.shell.gamepad.input.PressWords
+import android.text.format.DateFormat
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.droidtop.library.settings.ActionItem
+import dev.droidtop.library.settings.AsyncActionItem
+import dev.droidtop.library.settings.CatalogGroup
+import dev.droidtop.library.settings.CatalogItem
+import dev.droidtop.library.settings.CatalogScreen
+import dev.droidtop.library.settings.ChoiceItem
+import dev.droidtop.library.settings.GamingSettingsCatalog
+import dev.droidtop.library.settings.NestedScreenItem
+import dev.droidtop.library.settings.SliderItem
+import dev.droidtop.runtime.systemstatus.SystemStatus
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.HintBinding
+import dev.droidtop.shell.gamepad.input.HintRow
+import dev.droidtop.shell.gamepad.input.onPad
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Date
+
+/**
+ * The Quick Menu's tile sections, System, Audio and Display: Android's
+ * quick-settings shape (directed 2026-09-10) -- a status header (System
+ * only), sliders, then a grid of large tiles -- over the settings
+ * catalog's own System group plus the display-role rows, split between
+ * the three by [QuickTiles.sectionGroups]. It replaces a
+ * narrow centred list of settings ROWS; what it renders is unchanged,
+ * because it is still a view of the catalog and every press goes back to
+ * the catalog item's own write path.
+ *
+ * Controller-first exactly as before: D-pad moves across the strip and
+ * the grid as one selection, Left/Right adjusts a focused slider, A acts
+ * on a tile (toggles, cycles a small choice, opens a big one or a nested
+ * screen, runs an action), B closes. Touch works on every tile too.
+ */
+@Composable
+internal fun QuickSettingsPanel(
+    section: QuickSection,
+    openPlace: (screenId: String) -> Boolean,
+    onDismiss: () -> Unit,
+    onSearch: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val search by rememberUpdatedState(onSearch)
+    val scope = rememberCoroutineScope()
+    var version by remember { mutableStateOf(0) }
+    var focusIndex by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    var nested by remember { mutableStateOf<CatalogScreen?>(null) }
+    var picking by remember { mutableStateOf<ChoiceItem?>(null) }
+    var confirmArmedId by remember { mutableStateOf<String?>(null) }
+    val statusById = remember { mutableStateMapOf<String, String>() }
+
+    // The live catalog, rebuilt after every change -- a few preference
+    // and system reads, off the main thread because SystemStatus takes a
+    // battery broadcast and a connectivity query.
+    // What is playing (mytop-project/tracker#716): the System tab is read again whenever the session changes.
+    var mediaVersion by remember { mutableStateOf(0) }
+    if (section == QuickSection.SYSTEM) {
+        DisposableEffect(context) {
+            val stop = dev.droidtop.runtime.systemstatus.MediaNow.watch(context) { mediaVersion++ }
+            onDispose { stop() }
+        }
+    }
+    val groups by produceState(initialValue = emptyList<CatalogGroup>(), version, mediaVersion) {
+        value = withContext(Dispatchers.IO) {
+            var groups = quickSectionGroups(GamingSettingsCatalog.groups(context), section, dev.droidtop.library.settings.UiModePrefs.get(context))
+            if (section == QuickSection.SYSTEM) {
+                val media = dev.droidtop.runtime.systemstatus.MediaNow.controller(context)
+                val now = dev.droidtop.runtime.systemstatus.MediaNow.nowPlaying(context, media)
+                groups = QuickTiles.withNowPlaying(groups, now) { press ->
+                    val controls = media?.transportControls
+                    when (press) {
+                        MediaPress.PLAY_PAUSE -> if (now?.playing == true) controls?.pause() else controls?.play()
+                        MediaPress.NEXT -> controls?.skipToNext()
+                        MediaPress.PREVIOUS -> controls?.skipToPrevious()
+                    }
+                }
+            }
+            if (section == QuickSection.SYSTEM && search != null) QuickTiles.withSearch(groups) { search?.invoke() } else groups
+        }
+    }
+    val panel = remember(groups) { QuickTiles.panel(groups) }
+
+    fun refresh() {
+        version++
+    }
+
+    // A nested catalog screen (software updates, the Android settings
+    // index) opens in the sheet through the SAME navigator the Settings
+    // section uses, so a screen never renders twice in two ways.
+    val nestedScreen = nested
+    if (nestedScreen != null) {
+        CatalogNavigator(root = nestedScreen, onExit = { nested = null; refresh() })
+        return
+    }
+    val pickingItem = picking
+    if (pickingItem != null) {
+        CatalogChoicePicker(
+            item = pickingItem,
+            onPick = { value ->
+                pickingItem.onSelect(context, value)
+                picking = null
+                refresh()
+            },
+            onDismiss = { picking = null },
+        )
+        return
+    }
+
+    fun activate(item: CatalogItem) {
+        when (QuickTiles.pressKind(item)) {
+            QuickPress.TOGGLE, QuickPress.CYCLE -> if (adjustCatalogItem(context, item, +1)) refresh()
+            QuickPress.PICK -> picking = item as ChoiceItem
+            QuickPress.OPEN -> {
+                // A screen the left menu lists as a place opens there, not as a copy in this sheet.
+                if ((item as NestedScreenItem).registryId?.let(openPlace) == true) return
+                val child = item.resolve()
+                if (child != null) nested = child else statusById[item.id] = "Screen unavailable"
+            }
+            QuickPress.RUN -> {
+                val action = item as? ActionItem ?: return
+                if (action.confirmTitle != null && confirmArmedId != action.id) {
+                    confirmArmedId = action.id
+                    return
+                }
+                confirmArmedId = null
+                action.run(context)
+                refresh()
+            }
+            QuickPress.RUN_ASYNC -> {
+                val action = item as AsyncActionItem
+                if (action.confirmTitle != null && confirmArmedId != action.id) {
+                    confirmArmedId = action.id
+                    return
+                }
+                confirmArmedId = null
+                statusById[action.id] = "Working..."
+                scope.launch {
+                    statusById[action.id] = withContext(Dispatchers.IO) {
+                        runCatching { action.run(context) { text -> statusById[action.id] = text } }
+                            .getOrElse { "Failed: ${FailureText.of("QuickSettings", it)}" }
+                    }
+                    refresh()
+                }
+            }
+        }
+    }
+
+    GamingQuickSettingsPane(
+        tiles = panel.tiles,
+        selected = focusIndex,
+        onSelect = {
+            confirmArmedId = null
+            focusIndex = it
+        },
+        onActivate = { activate(it.item) },
+        tileKey = { it.item.id },
+        sliderCount = panel.sliders.size,
+        onAdjust = { index, step ->
+            val slider = panel.sliders[index]
+            if (adjustCatalogItem(context, slider, step * QuickTiles.sliderStep(slider))) refresh()
+        },
+        onBack = onDismiss,
+        focusOnEntry = true,
+        moveCue = ::moveCue,
+        header = { if (section == QuickSection.SYSTEM) QuickStatusHeader() },
+        sliders = {
+            panel.sliders.forEachIndexed { index, item ->
+                QuickSliderRow(
+                    item = item,
+                    focused = focusIndex == index,
+                    onSet = { value ->
+                        focusIndex = index
+                        item.onChange(context, value)
+                        refresh()
+                    },
+                )
+            }
+        },
+        footer = {
+            HintRow(
+                bindings = listOf(
+                    HintBinding(GamepadAction.LEFT, "Lower") { focusIndex < panel.sliders.size },
+                    HintBinding(GamepadAction.RIGHT, "Raise") { focusIndex < panel.sliders.size },
+                    HintBinding(GamepadAction.A, "Act"),
+                    HintBinding(GamepadAction.B, "Close"),
+                ),
+                background = Color.Transparent,
+            )
+        },
+    ) { tile, focused, onClick ->
+        val armed = confirmArmedId == tile.item.id
+        GamingQuickTile(
+            label = if (armed) "${tile.label}: ${PressWords.again}" else tile.label,
+            glyph = tile.glyph,
+            focused = focused,
+            on = tile.on,
+            opens = tile.opens,
+            confirmArmed = armed,
+            detail = statusById[tile.item.id] ?: tile.value,
+            onClick = onClick,
+        )
+    }
+}
+
+/**
+ * The header Android's quick settings shade carries: what time it is,
+ * what the battery is doing, what the network is, and -- because this is
+ * a handheld whose pad may be the built-in one or a paired controller --
+ * which controller is connected.
+ */
+@Composable
+private fun QuickStatusHeader() {
+    val context = LocalContext.current
+    val initial = remember { SystemStatus.snapshot(context) }
+    val flow = remember { SystemStatus.flow(context) }
+    val status by flow.collectAsState(initial = initial)
+    // A clock has to tick: recomposed every 20 seconds, which is finer
+    // than the minute it displays and costs nothing while the sheet is
+    // closed (this composition does not exist then).
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Date()
+            delay(20_000)
+        }
+    }
+    val clock = remember(now) { DateFormat.getTimeFormat(context).format(now) }
+    val controller = remember(now) { QuickTiles.describeControllers(connectedControllerNames()) }
+    GamingQuickStatusHeader(clock, status.gamingStatus(), controller, vpnActive = status.vpnActive)
+}
+
+/** A quick-settings slider: label, value, and the shell's one slider, which the D-pad moves. */
+@Composable
+private fun QuickSliderRow(item: SliderItem, focused: Boolean, onSet: (Int) -> Unit) {
+    val span = (item.max - item.min).coerceAtLeast(1)
+    val fraction = ((item.current - item.min).toFloat() / span).coerceIn(0f, 1f)
+    var rowWidthPx by remember { mutableStateOf(0) }
+    fun setFromX(x: Float) {
+        if (rowWidthPx <= 0) return
+        val f = (x / rowWidthPx).coerceIn(0f, 1f)
+        onSet(item.min + kotlin.math.round(f * span).toInt())
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(MenuTokens.RowShape)
+            .selectionFrame(focused, MenuTokens.RowShape)
+            .onSizeChanged { rowWidthPx = it.width }
+            // Touch sets the value where you touch, and follows a
+            // drag -- what a slider does everywhere else. It used to
+            // step up on a tap and WRAP to the minimum at the top,
+            // which on a phone means a stray tap at full brightness
+            // drops the screen to its dimmest. The D-pad keeps its own
+            // stepping; this is the pointer's route to the same write.
+            .pointerInput(item.min, item.max, item.current) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset -> setFromX(offset.x) },
+                ) { change, _ -> setFromX(change.position.x) }
+            }
+            .pointerInput(item.min, item.max) {
+                detectTapGestures { offset -> setFromX(offset.x) }
+            }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QuickGlyphIcon(
+                glyph = QuickTiles.glyphFor(item),
+                tint = if (focused) MenuTokens.OnSurface else MenuTokens.Value,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                item.title,
+                color = MenuTokens.OnSurface,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${(fraction * 100).toInt()}%",
+                color = MenuTokens.Value,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        // The one slider look, Settings' too (ShellSlider).
+        ShellSlider(fraction, focused, Modifier.fillMaxWidth().padding(top = 8.dp))
+    }
+}
+
+/**
+ * The catalog groups one tile section (System, Audio or Display) shows: the one place that list is made, drawn by
+ * the Quick Menu here and by the companion's System tab (docs/SPEC.md "The companion's tabs"), so the two never
+ * differ. The System section also carries the two controller tiles (SPEC 7b), which live in this module because
+ * they act on the shell's own controller resolver. [catalog] is the live Gaming catalog
+ * ([GamingSettingsCatalog.groups], built off the main thread).
+ */
+fun quickSectionGroups(
+    catalog: List<CatalogGroup>,
+    section: QuickSection,
+    mode: dev.droidtop.library.settings.UiMode,
+): List<CatalogGroup> {
+    val base = QuickTiles.sectionGroups(catalog, section, mode)
+    return if (section != QuickSection.SYSTEM) base else base.map { it.copy(items = it.items + ControllerLayoutTiles.items()) }
+}
+
+/**
+ * Gamepads Android currently reports. One detector for the whole app:
+ * [dev.droidtop.shell.gamepad.input.ControllerLayouts.attachedControllers]
+ * answers this here and in onboarding's Controller step.
+ */
+private fun connectedControllerNames(): List<String> =
+    dev.droidtop.shell.gamepad.input.ControllerLayouts.attachedControllers().map { it.name }

@@ -1,6 +1,10 @@
 package dev.droidtop.shell.gamepad
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
 
 /**
  * Requests focus once the [androidx.compose.ui.focus.FocusRequester]'s
@@ -27,7 +31,7 @@ var focusAttachFailed: (tag: String, message: String) -> Unit = { tag, message -
 suspend fun requestFocusWhenAttached(
     focusRequester: androidx.compose.ui.focus.FocusRequester,
     tag: String,
-) {
+): Boolean {
     val taken = retryEachFrame(
         attempts = FOCUS_ATTEMPTS,
         attempt = { runCatching { focusRequester.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter) }.getOrDefault(false) },
@@ -36,6 +40,7 @@ suspend fun requestFocusWhenAttached(
     if (!taken) {
         focusAttachFailed("droidtop.GamepadShell", "$tag focus never attached after $FOCUS_ATTEMPTS frames")
     }
+    return taken
 }
 
 /** Runs [attempt] once a frame until it returns true, at most [attempts] times; whether it ever did. Pure. */
@@ -48,3 +53,34 @@ suspend fun retryEachFrame(attempts: Int, attempt: () -> Boolean, nextFrame: sus
 }
 
 internal const val FOCUS_ATTEMPTS = 60
+
+/** A route and the focused child captured before an overlay takes focus. */
+class GamingFocusReturn<Route>(val route: Route, private val savedChild: Boolean) {
+    internal suspend fun restore(group: FocusRequester, fallback: FocusRequester, label: String) {
+        if (!savedChild || !group.restoreFocusedChild()) requestFocusWhenAttached(fallback, label)
+    }
+}
+
+/** Restores an overlay's focus only on the route that opened it, once its window is ready. */
+@Composable
+fun <Route> RestoreGamingFocus(
+    request: GamingFocusReturn<Route>?,
+    route: Route,
+    ready: Boolean,
+    group: FocusRequester,
+    fallback: FocusRequester,
+    label: String,
+    onConsumed: () -> Unit,
+) {
+    val consume = rememberUpdatedState(onConsumed)
+    LaunchedEffect(request, route, ready, group, fallback) {
+        request ?: return@LaunchedEffect
+        if (request.route != route) {
+            consume.value()
+        } else if (ready) {
+            withFrameNanos {}
+            request.restore(group, fallback, label)
+            consume.value()
+        }
+    }
+}

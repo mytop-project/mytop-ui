@@ -1,20 +1,26 @@
 package dev.droidtop.shell.gamepad
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.droidtop.ui.shared.Motion
 
@@ -102,6 +108,22 @@ fun ShellLoading(modifier: Modifier = Modifier.width(ProgressLook.LoadingWidth))
     })
 }
 
+/** Indeterminate work with a visible label and polite accessibility announcement. */
+@Composable
+fun GamingLoadingStatus(label: String = "Working…", modifier: Modifier = Modifier) {
+    Row(
+        modifier.semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            stateDescription = label
+        },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShellLoading()
+        Text(label, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}
+
 /** Gaming's colours for a job's bar and mark. */
 @Composable
 fun shellJobColors(): dev.droidtop.ui.shared.JobProgressColors {
@@ -116,3 +138,24 @@ fun shellJobColors(): dev.droidtop.ui.shared.JobProgressColors {
 private val SliderHeight = 20.dp
 private val SliderTrack = 4.dp
 private val SliderThumb = 7.dp
+
+
+/** The progress line beneath a job title in Gaming Mode. */
+@Composable
+fun GamingJobProgress(
+    fraction: Float,
+    look: dev.droidtop.library.settings.JobLook = requireNotNull(dev.droidtop.library.settings.JobLook.of(fraction)),
+    parts: Int = 0,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        Modifier.padding(top = Space.Sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Sm),
+    ) {
+        leading?.invoke()
+        ShellProgressBar(fraction, Modifier.weight(1f), look, parts = parts)
+        trailing?.invoke()
+    }
+}

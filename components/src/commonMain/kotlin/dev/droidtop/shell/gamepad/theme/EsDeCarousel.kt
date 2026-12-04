@@ -1,0 +1,822 @@
+package dev.droidtop.shell.gamepad.theme
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.droidtop.library.theme.EsDeCarouselPlacement
+import dev.droidtop.library.theme.EsDeCarouselType
+import dev.droidtop.library.theme.EsDeHorizontalAlign
+import dev.droidtop.library.theme.EsDeLetterCase
+import dev.droidtop.library.theme.EsDeThemeElement
+import dev.droidtop.library.theme.EsDeThemeValue
+import dev.droidtop.library.theme.EsDeVerticalAlign
+import dev.droidtop.library.theme.esDeCarouselConfig
+import dev.droidtop.library.theme.esDeEntryLabel
+import dev.droidtop.library.theme.esDeHorizontalReturnLengthPx
+import dev.droidtop.library.theme.esDeHorizontalScrollSpeedPxPerSec
+import dev.droidtop.library.theme.esDeHorizontalScrollState
+import dev.droidtop.library.theme.layoutEsDeCarousel
+import dev.droidtop.library.theme.strOrNull
+import dev.droidtop.shell.gamepad.padRow
+
+/**
+ * Real ES-DE carousel rendering. All FOUR carousel types (`horizontal`,
+ * `vertical`, `horizontalWheel`, `verticalWheel`) render with their own
+ * geometry.
+ *
+ * The geometry itself lives in [layoutEsDeCarousel]
+ * (runtime-common's own `EsDeCarouselLayout.kt`), a literal, unit-tested
+ * port of real `CarouselComponent<T>::render()`; this composable is only
+ * the drawing half -- it asks where each item goes and paints it. That
+ * split is deliberate: the maths is the part that can be verified
+ * against the real source without a device, and it is where the
+ * layout properties live (`type`, `itemStacking`,
+ * `itemsBeforeCenter`/`itemsAfterCenter`, `itemRotation`/
+ * `itemRotationOrigin`/`itemAxisHorizontal`/`itemAxisRotation`,
+ * `itemHorizontalAlignment`/`itemVerticalAlignment`,
+ * `wheelHorizontalAlignment`/`wheelVerticalAlignment`,
+ * `horizontalOffset`/`verticalOffset`, `itemLinearScale`/
+ * `itemLinearSpacing`, `selectedItemOffset`, `itemDiagonalOffset`).
+ *
+ * `camOffset` is real, continuous, eased animation -- ported directly
+ * from `CarouselComponent::onCursorChanged`'s own real
+ * `LambdaAnimation`: ease-out-quad (`t = 1 - (1-t)^2`), duration 400ms by
+ * default, scaled down (`clamp(distance * 1.5 * 400, 200, 400)`) when the
+ * animation restarts mid-flight at a fractional distance rather than a
+ * full one-item step. `itemTransitions="instant"` skips the animation
+ * entirely, which is exactly what real ES-DE's own
+ * `mInstantItemTransitions` does. `camOffset` is also real ES-DE's
+ * wraparound "shortest path" logic (`onCursorChanged`'s `posMax`
+ * handling, ported as [shortestCamOffsetStep]): the target is the
+ * SHORTEST signed step from wherever `camOffset` already is, never the
+ * raw `focusedIndex`, so stepping forward off the last item animates one
+ * step further in the same direction (into `entryCount`, which
+ * [layoutEsDeCarousel] already reduces by modulo when it draws) instead
+ * of animating backward through every item to reach `0`. `camOffset`
+ * itself is therefore unbounded -- it is the on-screen INDEX that wraps,
+ * via modulo, not this animated position (owner, on the RP5 console,
+ * 2026-09-25: "it cycles back to the beginning, but by darting back, not
+ * continuing to go forward").
+ *
+ * `imageType` IS now honored (the library-core data-model change it was
+ * blocked on landed as `LibraryEntry.mediaLocator`) -- see
+ * `EsDeListItem.esDePrimaryImage`, which is where the real per-entry resolution and
+ * the real two-entry cap live.
+ *
+ * `imageColorEnd`/`imageGradientType`/`imageSelectedColorEnd`/
+ * `imageSelectedGradientType` ARE now honored: the positional gradient a
+ * `ColorFilter` cannot express is drawn as a [BlendMode.Modulate] pass
+ * over the image instead, which is the same multiply ES-DE's own shader
+ * performs -- see [esDeColorShiftGradient]. `imageInterpolation` IS
+ * honored too (see esDeFilterQuality).
+ *
+ * `textRelativeScale`, `lineSpacing`, `imageCornerRadius`,
+ * `textBackgroundCornerRadius` and the four `textHorizontalScroll*`
+ * properties are all honored now too -- see [EsDeCarouselItemText].
+ */
+@Composable
+internal fun EsDeCarousel(
+    element: EsDeThemeElement?,
+    items: List<EsDePrimaryEntry>,
+    firstItemFocus: FocusRequester?,
+    modifier: Modifier,
+    onFocusedIndexChanged: (Int) -> Unit = {},
+    screenWidth: Dp,
+    screenHeight: Dp,
+    onCamOffsetChanged: ((Float) -> Unit)? = null,
+    initialFocusIndex: Int = 0,
+    itemFontFamily: FontFamily? = null,
+    spokenList: (Int) -> Modifier = { Modifier },
+    image: @Composable (EsDePrimaryImage) -> Unit,
+) {
+    // Real default text color/background (CarouselComponent's own real
+    // constructor defaults, distinct from a generic "text" element's own
+    // defaults): 0x000000FF (black) text, fully transparent background --
+    // NOT droidtop's own previous white-on-dark-card guess.
+    val textColor = element?.valueOrNull<EsDeThemeValue.Color>("textColor")?.let { colorOf(it) } ?: Color.Black
+    val textBackgroundColor = element?.valueOrNull<EsDeThemeValue.Color>("textBackgroundColor")?.let { colorOf(it) } ?: Color.Transparent
+    val textSelectedColor = element?.valueOrNull<EsDeThemeValue.Color>("textSelectedColor")?.let { colorOf(it) } ?: textColor
+    val textSelectedBackgroundColor = element?.valueOrNull<EsDeThemeValue.Color>("textSelectedBackgroundColor")?.let { colorOf(it) } ?: textBackgroundColor
+    // Real `imageInterpolation` (CarouselComponent.h's own applyTheme,
+    // the same two "nearest"/"linear" literals as every other element's
+    // `interpolation`) -- see esDeFilterQuality for the one honest
+    // divergence from real ES-DE's magnify-only filter flag. Four of the
+    // ten themes measured for this pass set it on their carousel, all of
+    // them to keep pixel-art system logos crisp.
+    val imageFilterQuality = element?.let { esDeFilterQuality(it, "imageInterpolation") } ?: FilterQuality.Low
+    val imageCropAlignment =
+        if (element == null) androidx.compose.ui.Alignment.Center else esDeCropAlignment(element, "imageCropPos")
+    // Real carousel-wide background bar (CarouselComponent::render's own
+    // single drawRect call, behind every item) -- real default 0xFFFFFFD8
+    // (translucent white), confirmed against the real constructor default.
+    val carouselColor = element?.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) } ?: Color(0xFF, 0xFF, 0xFF, 0xD8)
+    val carouselColorEnd = element?.valueOrNull<EsDeThemeValue.Color>("colorEnd")?.let { colorOf(it) } ?: carouselColor
+    // Real `gradientType` (CarouselComponent.h:1414-1429), which is what
+    // the schema calls this property.
+    val colorGradientHorizontal =
+        element?.valueOrNull<EsDeThemeValue.Str>("gradientType")?.value != "vertical"
+    // The text-fallback item renderer takes this element's own `fontSize`,
+    // never Compose's ~14sp Text() default (checked against the bundled
+    // theme's own reference sys.png). Real ES-DE's own default
+    // (`Font::getFromTheme`'s fallback, `FONT_SIZE_LARGE_FIXED`) is a
+    // fixed absolute size, not a screen-height fraction -- but every real
+    // theme declares its own real `fontSize`, so the 0.045f fallback here
+    // only matters for a theme that genuinely omits it.
+    val fontSizeFraction = element?.valueOrNull<EsDeThemeValue.FloatValue>("fontSize")?.value ?: 0.045f
+    val fontSizeSp = with(LocalDensity.current) { (fontSizeFraction * esDeFontScreenSize(screenWidth, screenHeight).value).dp.toSp() }
+    // Real CarouselComponent item-image properties (its own
+    // mImageColorShift/mImageSaturation/mImageBrightness, applied per item
+    // -- see that real source): `imageColor` is a color SHIFT (multiply,
+    // the same real modulate semantics as ImageComponent::setColorShift),
+    // `imageSelectedColor` replaces it for the focused item.
+    val imageColor = element?.valueOrNull<EsDeThemeValue.Color>("imageColor")?.let { colorOf(it) }
+    val imageSelectedColor = element?.valueOrNull<EsDeThemeValue.Color>("imageSelectedColor")?.let { colorOf(it) } ?: imageColor
+    // Real `imageColorEnd`/`imageGradientType`/`imageSelectedColorEnd`/
+    // `imageSelectedGradientType` (CarouselComponent.h:1628-1649 and the
+    // identical `imageSelectedColor*` block). The fallback chain is real
+    // ES-DE's own, not per-property constants: `imageColor` also sets the
+    // end color, the selected pair starts out as the unselected pair, and
+    // `imageSelectedColor` in turn sets `imageSelectedColorEnd`. Both
+    // gradient axes default to horizontal independently -- the selected
+    // one does NOT inherit `imageGradientType`.
+    val imageColorEnd = element?.valueOrNull<EsDeThemeValue.Color>("imageColorEnd")?.let { colorOf(it) } ?: imageColor
+    val imageSelectedColorEnd = element?.valueOrNull<EsDeThemeValue.Color>("imageSelectedColorEnd")?.let { colorOf(it) }
+        ?: element?.valueOrNull<EsDeThemeValue.Color>("imageSelectedColor")?.let { colorOf(it) }
+        ?: imageColorEnd
+    val imageGradientHorizontal = element.strOrNull("imageGradientType") != "vertical"
+    val imageSelectedGradientHorizontal = element.strOrNull("imageSelectedGradientType") != "vertical"
+    // Real `imageFit` (CarouselComponent.h:1515-1534): contain (default) /
+    // fill / cover map onto exactly Compose's Fit / FillBounds / Crop.
+    val imageFit = when (element?.valueOrNull<EsDeThemeValue.Str>("imageFit")?.value) {
+        "fill" -> ContentScale.FillBounds
+        "cover" -> ContentScale.Crop
+        else -> ContentScale.Fit
+    }
+
+    // Every real layout-affecting property, resolved against the themed
+    // area exactly as real ES-DE resolves them against its screen. Dp is
+    // used as the unit throughout (rather than raw pixels) because every
+    // one of these is a proportion of that same area, so the density
+    // conversion cancels out.
+    val config = remember(element, screenWidth, screenHeight) {
+        esDeCarouselConfig(element, screenWidth.value, screenHeight.value)
+    }
+
+    val startIndex = initialFocusIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+    var focusedIndex by remember { mutableStateOf(startIndex) }
+    var positiveDirection by remember { mutableStateOf(false) }
+    // ES-DE's IList scroll state: the direction the pad is moving the cursor (`mScrollVelocity`: 1, -1, or 0 for a
+    // move that is not the pad's, such as a tap; each move sets it), whether a held direction has started running
+    // (`isScrolling`: a repeat came), and a tick for the release that ends a run (`CURSOR_STOPPED`,
+    // CarouselComponent::input).
+    var scrollVelocity by remember { mutableIntStateOf(0) }
+    var scrolling by remember { mutableStateOf(false) }
+    var stoppedTick by remember { mutableIntStateOf(0) }
+
+    val camOffset = rememberEsDeCarouselCamera(
+        startIndex = startIndex,
+        focusedIndex = focusedIndex,
+        entryCount = items.size,
+        stoppedTick = stoppedTick,
+        scrollVelocity = scrollVelocity,
+        instantItemTransitions = config.instantItemTransitions,
+        onCamOffsetChanged = onCamOffsetChanged,
+    )
+
+    // Real ES-DE input architecture: the CAROUSEL is the focus/input
+    // target (`CarouselComponent::input` -> `List::listInput`), items are
+    // render entries with no input identity of their own. Which axis
+    // moves the cursor is real, type-dependent behavior
+    // (CarouselComponent.h:588-622): the vertical types step on UP/DOWN,
+    // the horizontal ones on LEFT/RIGHT. The cross-axis keys are
+    // consumed as no-ops so a stray press cannot escape the carousel and
+    // land Compose focus on droidtop's own chrome, after which every
+    // arrow key would move the wrong surface.
+    val itemTextStyle = EsDeCarouselItemText(
+        color = textColor,
+        backgroundColor = textBackgroundColor,
+        selectedColor = textSelectedColor,
+        selectedBackgroundColor = textSelectedBackgroundColor,
+        letterCase = config.letterCase,
+        fontSize = fontSizeSp,
+        fontFamily = itemFontFamily,
+        lineSpacing = config.lineSpacing,
+        relativeScale = config.textRelativeScale,
+        backgroundCornerRadius = config.textBackgroundCornerRadius.dp,
+        horizontalAlignment = config.itemHorizontalAlignment,
+        verticalAlignment = config.itemVerticalAlignment,
+        scrolling = if (config.textHorizontalScrolling) {
+            EsDeItemLabelScroll(
+                speed = config.textHorizontalScrollSpeed,
+                delayMs = config.textHorizontalScrollDelayMs,
+                gap = config.textHorizontalScrollGap,
+            )
+        } else {
+            null
+        },
+        letterCaseAutoCollections = config.letterCaseAutoCollections,
+        letterCaseCustomCollections = config.letterCaseCustomCollections,
+        systemNameSuffix = config.systemNameSuffix,
+        letterCaseSystemNameSuffix = config.letterCaseSystemNameSuffix,
+    )
+
+    val verticalType = config.type == EsDeCarouselType.VERTICAL || config.type == EsDeCarouselType.VERTICAL_WHEEL
+    fun step(delta: Int, byPad: Boolean = false, repeat: Boolean = false): Boolean {
+        if (items.isEmpty()) return true
+        scrollVelocity = if (byPad) delta.coerceIn(-1, 1) else 0
+        scrolling = byPad && repeat
+        positiveDirection = delta > 0
+        focusedIndex = (focusedIndex + delta + items.size) % items.size
+        onFocusedIndexChanged(focusedIndex)
+        return true
+    }
+
+    BoxWithConstraints(
+        modifier = (if (firstItemFocus != null) modifier.focusRequester(firstItemFocus) else modifier)
+            .focusable()
+            .then(spokenList(focusedIndex))
+            .esDeCarouselInput(
+                vertical = verticalType,
+                fastScrolling = config.fastScrolling,
+                onStep = ::step,
+                onRelease = {
+                    // Restart over the remaining distance using the last held direction.
+                    if (scrolling) stoppedTick++
+                    scrolling = false
+                },
+                onSelect = { items.getOrNull(focusedIndex)?.onSelect?.invoke() },
+            )
+            .background(
+                if (colorGradientHorizontal) {
+                    Brush.horizontalGradient(listOf(carouselColor, carouselColorEnd))
+                } else {
+                    Brush.verticalGradient(listOf(carouselColor, carouselColorEnd))
+                },
+            ),
+    ) {
+        val itemWidth = config.itemSizeX.dp
+        val itemHeight = config.itemSizeY.dp
+        val placements = layoutEsDeCarousel(
+            config = config,
+            sizeX = maxWidth.value,
+            sizeY = maxHeight.value,
+            camOffset = camOffset.value,
+            entryCount = items.size,
+            positiveDirection = positiveDirection,
+        )
+
+        // Real `reflections` (CarouselComponent.h:1271-1305): a mirrored
+        // copy of the item drawn directly beneath it, at
+        // `reflectionsOpacity`, fading out over `size.y / reflectionsFalloff`.
+        // Drawn before the items themselves so an item always wins over a
+        // neighbor's reflection.
+        if (config.reflections) {
+            placements.forEach { placement ->
+                val item = items.getOrNull(placement.index) ?: return@forEach
+                if (item.logoPath == null) return@forEach
+                // Keyed by the entry, so an item keeps its place in the composition as the carousel moves
+                // (mytop-project/tracker#941).
+                key(item.key) {
+                    EsDeCarouselItem(
+                        item = item,
+                        width = itemWidth,
+                        height = itemHeight,
+                        isFocused = placement.index == focusedIndex && kotlin.math.abs(placement.distance) < 1f,
+                        text = itemTextStyle,
+                        imageCornerRadius = config.imageCornerRadius.dp,
+                        imageColorShift = imageColor,
+                        imageSelectedColorShift = imageSelectedColor,
+                        imageColorShiftEnd = imageColorEnd,
+                        imageSelectedColorShiftEnd = imageSelectedColorEnd,
+                        imageGradientHorizontal = imageGradientHorizontal,
+                        imageSelectedGradientHorizontal = imageSelectedGradientHorizontal,
+                        imageSaturation = placement.saturation ?: config.imageSaturation,
+                        imageBrightness = config.imageBrightness,
+                        dimming = placement.dimming,
+                        imageContentScale = imageFit,
+                        imageCropAlignment = imageCropAlignment,
+                        imageFilterQuality = imageFilterQuality,
+                        image = image,
+                        onSelect = null,
+                        modifier = Modifier
+                            .placeCarouselItem(placement, itemWidth, itemHeight)
+                            // Applied OUTSIDE the mirror below, deliberately:
+                            // real ES-DE flips the texture, not the geometry,
+                            // so the falloff still fades downward on screen.
+                            .reflectionFalloff(config.reflectionsFalloff)
+                            .graphicsLayer {
+                                // Mirrored, then dropped by exactly one item
+                                // height so it sits directly beneath -- real
+                                // ES-DE's own reflection translation. The
+                                // item scale in that translation comes for
+                                // free from the placement transform this
+                                // sits inside.
+                                alpha = placement.opacity * config.reflectionsOpacity
+                                scaleY = -1f
+                                translationY = size.height
+                            },
+                    )
+                }
+            }
+        }
+
+        placements.forEach { placement ->
+            val item = items.getOrNull(placement.index) ?: return@forEach
+            // Keyed by the entry, so an item keeps its place in the composition as the carousel moves
+            // (mytop-project/tracker#941).
+            key(item.key) {
+                EsDeCarouselItem(
+                    item = item,
+                    width = itemWidth,
+                    height = itemHeight,
+                    isFocused = placement.index == focusedIndex && kotlin.math.abs(placement.distance) < 1f,
+                    text = itemTextStyle,
+                    imageCornerRadius = config.imageCornerRadius.dp,
+                    imageColorShift = imageColor,
+                    imageSelectedColorShift = imageSelectedColor,
+                    imageColorShiftEnd = imageColorEnd,
+                    imageSelectedColorShiftEnd = imageSelectedColorEnd,
+                    imageGradientHorizontal = imageGradientHorizontal,
+                    imageSelectedGradientHorizontal = imageSelectedGradientHorizontal,
+                    imageSaturation = placement.saturation ?: config.imageSaturation,
+                    imageBrightness = config.imageBrightness,
+                    dimming = placement.dimming,
+                    imageContentScale = imageFit,
+                    imageCropAlignment = imageCropAlignment,
+                    imageFilterQuality = imageFilterQuality,
+                    image = image,
+                    // Pointer and focus are one selection: a tap moves the
+                    // cursor onto the entry it hit and then acts on it,
+                    // through the carousel's OWN step() -- the same move the
+                    // D-pad makes, with its direction and animation. Before
+                    // this the tap activated the entry while the cursor
+                    // stayed behind on another one, so coming back out of a
+                    // system landed on the wrong entry.
+                    onSelect = {
+                        if (placement.index != focusedIndex) step(placement.index - focusedIndex)
+                        item.onSelect()
+                    },
+                    modifier = Modifier
+                        .placeCarouselItem(placement, itemWidth, itemHeight)
+                        .graphicsLayer { alpha = placement.opacity },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Places one item exactly where [layoutEsDeCarousel] said it goes: the
+ * placement's anchor is the point real ES-DE translates to, and the
+ * item's own origin fraction (set from `itemHorizontalAlignment`/
+ * `itemVerticalAlignment`, real CarouselComponent.h:404-419) is both the
+ * part of the item that sits on that anchor AND the point its scale and
+ * rotation act around -- which is exactly Compose's `transformOrigin`.
+ */
+private fun Modifier.placeCarouselItem(
+    placement: EsDeCarouselPlacement,
+    width: Dp,
+    height: Dp,
+): Modifier = this
+    .absoluteOffset(
+        x = (placement.anchorX - placement.originFractionX * width.value).dp,
+        y = (placement.anchorY - placement.originFractionY * height.value).dp,
+    )
+    .size(width = width, height = height)
+    .graphicsLayer {
+        transformOrigin = TransformOrigin(placement.originFractionX, placement.originFractionY)
+        scaleX = placement.scale
+        scaleY = placement.scale
+        rotationZ = placement.rotationDegrees
+    }
+
+/**
+ * Real reflections falloff, ported from ES-DE's own core.glsl fragment
+ * shader (`sampledColor.argb *= mix(0.0, 1.0, reflectionsFalloff -
+ * position.y) / reflectionsFalloff`, where the uniform is the item's own
+ * height divided by the theme's `reflectionsFalloff`): a linear fade to
+ * fully transparent a `1 / reflectionsFalloff` fraction of the way down
+ * the mirrored copy. A falloff of zero disables it, same as the shader's
+ * own guard.
+ */
+private fun Modifier.reflectionFalloff(falloff: Float): Modifier {
+    if (falloff <= 0f) return this
+    return this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.Black,
+                    (1f / falloff).coerceIn(0.01f, 1f) to Color.Transparent,
+                    1f to Color.Transparent,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+}
+
+/**
+ * Real ES-DE carousel item rendering (`CarouselComponent::addEntry`/
+ * `updateEntry`) -- an item is EITHER its own image (a real system logo/
+ * marquee) OR a text-label fallback, never both, and never wrapped in a
+ * card/border/background box: an ES-DE list widget's only per-item chrome
+ * is the background/selector layers the THEME asks for. Default text
+ * colors are black text on a fully transparent background.
+ */
+/**
+ * Everything about a carousel item's FALLBACK TEXT -- the label ES-DE
+ * draws when an entry has no image (CarouselComponent.h:385-399 builds a
+ * real TextComponent for exactly that case) -- resolved once for the whole
+ * carousel instead of threaded through as nine separate parameters.
+ *
+ * [relativeScale] and [lineSpacing] are that TextComponent's own
+ * constructor arguments (CarouselComponent.h:388-392), and
+ * [backgroundCornerRadius] is set on it right after (:395). ES-DE passes
+ * the carousel's own `itemHorizontalAlignment`/`itemVerticalAlignment`
+ * as the text's alignment (:387), so the label follows the item alignment
+ * rather than being unconditionally centred.
+ */
+private data class EsDeCarouselItemText(
+    val color: Color,
+    val backgroundColor: Color,
+    val selectedColor: Color,
+    val selectedBackgroundColor: Color,
+    val letterCase: EsDeLetterCase,
+    val fontSize: androidx.compose.ui.unit.TextUnit,
+    val fontFamily: androidx.compose.ui.text.font.FontFamily?,
+    val lineSpacing: Float,
+    val relativeScale: Float,
+    val backgroundCornerRadius: Dp,
+    val horizontalAlignment: EsDeHorizontalAlign,
+    val verticalAlignment: EsDeVerticalAlign,
+    val scrolling: EsDeItemLabelScroll?,
+    val letterCaseAutoCollections: EsDeLetterCase,
+    val letterCaseCustomCollections: EsDeLetterCase,
+    val systemNameSuffix: Boolean,
+    val letterCaseSystemNameSuffix: EsDeLetterCase,
+)
+
+/** Real `textHorizontalScroll*` group for an item label (CarouselComponent.h:1798-1814, GridComponent.h:1418-1434). */
+data class EsDeItemLabelScroll(
+    val speed: Float,
+    val delayMs: Float,
+    val gap: Float,
+)
+
+@Composable
+private fun EsDeCarouselItem(
+    item: EsDePrimaryEntry,
+    width: Dp,
+    height: Dp,
+    isFocused: Boolean,
+    text: EsDeCarouselItemText,
+    imageCornerRadius: Dp,
+    imageColorShift: Color?,
+    imageSelectedColorShift: Color?,
+    // Real `imageColorEnd`/`imageSelectedColorEnd` and their gradient
+    // axes -- see [esDeColorShiftGradient].
+    imageColorShiftEnd: Color?,
+    imageSelectedColorShiftEnd: Color?,
+    imageGradientHorizontal: Boolean,
+    imageSelectedGradientHorizontal: Boolean,
+    imageSaturation: Float,
+    imageBrightness: Float,
+    dimming: Float,
+    imageContentScale: ContentScale,
+    imageCropAlignment: androidx.compose.ui.Alignment,
+    imageFilterQuality: FilterQuality,
+    image: @Composable (EsDePrimaryImage) -> Unit,
+    modifier: Modifier,
+    // A tap on this item. Null for the mirrored REFLECTION copy, which is
+    // decoration drawn below the item and must not be a second, invisible
+    // hit target for it.
+    onSelect: (() -> Unit)?,
+) {
+    // No focusable()/onKeyEvent here: the carousel CONTAINER owns focus
+    // and key handling (real CarouselComponent::input architecture -- see
+    // EsDeCarousel's own comment). clickable stays: touch taps a specific
+    // item directly.
+    val baseModifier = modifier
+        .size(width = width, height = height)
+        .then(if (onSelect != null) Modifier.padRow(onClick = onSelect) else Modifier)
+    // Real entry-name assembly -- the per-collection letter case and the
+    // system-name suffix, see [esDeEntryLabel].
+    val label = esDeEntryLabel(
+        name = item.label,
+        letterCase = text.letterCase,
+        collectionKind = item.collectionKind,
+        letterCaseAutoCollections = text.letterCaseAutoCollections,
+        letterCaseCustomCollections = text.letterCaseCustomCollections,
+        systemNameSuffix = text.systemNameSuffix,
+        letterCaseSystemNameSuffix = text.letterCaseSystemNameSuffix,
+        sourceSystemName = item.sourceSystemName,
+    )
+
+    if (item.logoPath != null) {
+        val shift = if (isFocused) imageSelectedColorShift else imageColorShift
+        val shiftEnd = if (isFocused) imageSelectedColorShiftEnd else imageColorShiftEnd
+        val horizontal = if (isFocused) imageSelectedGradientHorizontal else imageGradientHorizontal
+        // A positional gradient replaces the flat shift in the ColorFilter
+        // -- applying both would multiply the color in twice.
+        val gradient = esDeHasColorGradient(shift, shiftEnd)
+        image(EsDePrimaryImage(
+            path = item.logoPath,
+            contentScale = imageContentScale,
+            // Real `imageCropPos` (CarouselComponent.h:1525, GridComponent.h:1074):
+            // which part of an item image an `imageFit=cover` crop keeps.
+            alignment = imageCropAlignment,
+            filterQuality = imageFilterQuality,
+            colorFilter = esDeImageColorFilter(
+                if (gradient) null else shift,
+                imageSaturation,
+                imageBrightness,
+                dimming,
+            ),
+            modifier = baseModifier
+                // Real `imageCornerRadius` (CarouselComponent.h:1536-1538,
+                // applied per item at :328 and :441) -- rounds the ITEM
+                // image, which is a different property from the carousel
+                // bar's own radius.
+                .let { if (imageCornerRadius > 0.dp) it.clip(RoundedCornerShape(imageCornerRadius)) else it }
+                .esDeColorShiftGradient(shift, shiftEnd, horizontal),
+        ))
+    } else {
+        // Real geometry of the fallback text item: the BACKGROUND rect
+        // covers the whole item box (TextComponent.cpp:263-271 draws it at
+        // mSize, unscaled), while `textRelativeScale` shrinks only the box
+        // the text itself lays out and aligns inside (:781-783 scale the
+        // wrap length and the vertical centring height by mRelativeScale).
+        // Drawing the label at the item's full size, centred, was the
+        // earlier approximation of both.
+        Box(
+            modifier = baseModifier
+                .let {
+                    if (text.backgroundCornerRadius > 0.dp) {
+                        it.clip(RoundedCornerShape(text.backgroundCornerRadius))
+                    } else {
+                        it
+                    }
+                }
+                .background(if (isFocused) text.selectedBackgroundColor else text.backgroundColor),
+            contentAlignment = esDeItemContentAlignment(text.horizontalAlignment, text.verticalAlignment),
+        ) {
+            EsDeItemLabel(
+                label = label,
+                color = if (isFocused) text.selectedColor else text.color,
+                width = width * text.relativeScale,
+                height = height * text.relativeScale,
+                fontSize = text.fontSize,
+                fontFamily = text.fontFamily,
+                lineSpacing = text.lineSpacing,
+                textAlign = when (text.horizontalAlignment) {
+                    EsDeHorizontalAlign.LEFT -> TextAlign.Start
+                    EsDeHorizontalAlign.CENTER -> TextAlign.Center
+                    EsDeHorizontalAlign.RIGHT -> TextAlign.End
+                },
+                scrolling = text.scrolling,
+            )
+        }
+    }
+}
+
+/** Real `itemHorizontalAlignment`/`itemVerticalAlignment` as one Compose alignment. */
+private fun esDeItemContentAlignment(
+    horizontal: EsDeHorizontalAlign,
+    vertical: EsDeVerticalAlign,
+): androidx.compose.ui.Alignment = when (vertical) {
+    EsDeVerticalAlign.TOP -> when (horizontal) {
+        EsDeHorizontalAlign.LEFT -> androidx.compose.ui.Alignment.TopStart
+        EsDeHorizontalAlign.CENTER -> androidx.compose.ui.Alignment.TopCenter
+        EsDeHorizontalAlign.RIGHT -> androidx.compose.ui.Alignment.TopEnd
+    }
+    EsDeVerticalAlign.CENTER -> when (horizontal) {
+        EsDeHorizontalAlign.LEFT -> androidx.compose.ui.Alignment.CenterStart
+        EsDeHorizontalAlign.CENTER -> androidx.compose.ui.Alignment.Center
+        EsDeHorizontalAlign.RIGHT -> androidx.compose.ui.Alignment.CenterEnd
+    }
+    EsDeVerticalAlign.BOTTOM -> when (horizontal) {
+        EsDeHorizontalAlign.LEFT -> androidx.compose.ui.Alignment.BottomStart
+        EsDeHorizontalAlign.CENTER -> androidx.compose.ui.Alignment.BottomCenter
+        EsDeHorizontalAlign.RIGHT -> androidx.compose.ui.Alignment.BottomEnd
+    }
+}
+
+/**
+ * One carousel-or-grid item label, inside the box `textRelativeScale`
+ * leaves it.
+ *
+ * `lineSpacing` is the line height multiplier ES-DE passes to the item's
+ * own TextComponent (CarouselComponent.h:391, GridComponent.h:390).
+ * `textHorizontalScrolling` turns the label into the same real marquee the
+ * `text` element's own horizontal container is -- one implementation,
+ * [EsDeMarqueeText], shared by both, since real ES-DE uses the identical
+ * TextComponent scrolling code for both cases (the four properties are
+ * passed straight into its constructor).
+ */
+@Composable
+fun EsDeItemLabel(
+    label: String,
+    color: Color,
+    width: Dp,
+    height: Dp,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontFamily: androidx.compose.ui.text.font.FontFamily?,
+    lineSpacing: Float,
+    textAlign: TextAlign,
+    scrolling: EsDeItemLabelScroll?,
+) {
+    if (scrolling == null) {
+        // Real ES-DE builds an item's name as a TextComponent sized to the
+        // item box (CarouselComponent.h:387-392, GridComponent.h:388-393),
+        // so it obeys the same box-vs-line rule every other themed text
+        // does: it wraps only while the box is taller than a line, and
+        // what still does not fit is abbreviated, not cut. Without that
+        // rule a long name wrapped out of its own item.
+        val fit = esDeTextBoxFit(height, with(LocalDensity.current) { fontSize.toDp() } * lineSpacing)
+        Text(
+            label,
+            color = color,
+            fontSize = fontSize,
+            fontFamily = fontFamily,
+            lineHeight = fontSize * lineSpacing,
+            textAlign = textAlign,
+            maxLines = fit.maxLines,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.size(width = width, height = height).wrapContentHeight(),
+        )
+    } else {
+        EsDeMarqueeText(
+            text = label,
+            color = color,
+            fontSize = fontSize,
+            fontFamily = fontFamily,
+            lineSpacing = lineSpacing,
+            width = width,
+            height = height,
+            speedMultiplier = scrolling.speed,
+            startDelayMs = scrolling.delayMs,
+            gap = scrolling.gap,
+        )
+    }
+}
+
+/**
+ * Real ES-DE POSITIONAL color shift -- the `colorEnd`/`gradientType` half
+ * of the color pipeline, which [esDeImageColorFilter] cannot express
+ * because a `ColorFilter` is uniform across the whole draw.
+ *
+ * It is not really a gradient drawn over the image. ES-DE puts the start
+ * color on two of the quad's vertices and the end color on the other two
+ * (`ImageComponent::updateColors`, ImageComponent.cpp:935-947 -- note it
+ * is the quad's CORNERS, so the axis choice is literally which pair gets
+ * which color), and `core.glsl:147-152` then does `sampledColor *= color`
+ * with the rasterizer's interpolated vertex color. That is exactly a
+ * per-pixel multiply of the image by a linear gradient, which Compose can
+ * do without a shader: draw the image, then fill the same bounds with the
+ * gradient using [BlendMode.Modulate] (Skia's dst*src on all four
+ * channels, the same operation as the GLSL multiply for a straight-alpha
+ * texture).
+ *
+ * Returns the receiver unchanged when there is no gradient to apply --
+ * which is also how real ES-DE decides (`if (mImageColorShiftEnd !=
+ * mImageColorShift)`, CarouselComponent.h:336) -- so the flat case keeps
+ * going through the single ColorFilter and costs no extra layer. Callers
+ * MUST pass a null shift to [esDeImageColorFilter] when this returns a
+ * modified modifier, or the color would be multiplied in twice.
+ */
+fun Modifier.esDeColorShiftGradient(start: Color?, end: Color?, horizontal: Boolean): Modifier {
+    if (start == null || end == null || start == end) return this
+    val brush = if (horizontal) {
+        Brush.horizontalGradient(listOf(start, end))
+    } else {
+        Brush.verticalGradient(listOf(start, end))
+    }
+    return this.drawWithContent {
+        drawContent()
+        drawRect(brush = brush, blendMode = BlendMode.Modulate)
+    }
+}
+
+/** True when [start]/[end] really describe a gradient, i.e. when [esDeColorShiftGradient] will do something. */
+fun esDeHasColorGradient(start: Color?, end: Color?): Boolean =
+    start != null && end != null && start != end
+
+/**
+ * Real `textHorizontalScrolling` for a carousel or grid ITEM label.
+ *
+ * ES-DE gives the item's fallback TextComponent the four scroll properties
+ * in its constructor (CarouselComponent.h:388-392, GridComponent.h:388-392),
+ * so the behaviour is byte-for-byte the same marquee a `text` element's own
+ * horizontal container gets: a start delay, then a constant-speed pass, then
+ * a gap, with a second copy of the string entering from the right as the
+ * first leaves. All of that maths already lives in one place --
+ * [esDeHorizontalScrollSpeedPxPerSec], [esDeHorizontalReturnLengthPx] and
+ * [esDeHorizontalScrollState] in runtime-common, unit-tested there -- and
+ * this reuses it rather than restating the algorithm; only the draw differs,
+ * because an item label is a box inside a list widget and not a positioned
+ * element.
+ *
+ * The speed reference is the font's own "size reference", the summed
+ * advance of the 26 Latin capitals (TextComponent.cpp:700, Font.cpp:517-546),
+ * measured here exactly as the element path measures it.
+ */
+@Composable
+private fun EsDeMarqueeText(
+    text: String,
+    color: Color,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontFamily: androidx.compose.ui.text.font.FontFamily?,
+    lineSpacing: Float,
+    width: Dp,
+    height: Dp,
+    speedMultiplier: Float,
+    startDelayMs: Float,
+    gap: Float,
+) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val widthPx = with(density) { width.toPx() }
+    val style = TextStyle(
+        color = color,
+        fontSize = fontSize,
+        fontFamily = fontFamily,
+        lineHeight = fontSize * lineSpacing,
+        textAlign = TextAlign.Start,
+    )
+    // A scrolling label is single-line by construction: ES-DE sets
+    // mAutoCalcExtent {1, 0} for it and replaces line breaks with spaces
+    // (TextComponent.cpp:536, :788).
+    val oneLine = text.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")
+    val layout = remember(oneLine, style) { measurer.measure(oneLine, style, softWrap = false, maxLines = 1) }
+    val sizeReferencePx = remember(style) {
+        measurer.measure("ABCDEFGHIJKLMNOPQRSTUVWXYZ", style, softWrap = false).size.width.toFloat()
+    }
+    val textWidthPx = layout.size.width.toFloat()
+    val speedPxPerSec = esDeHorizontalScrollSpeedPxPerSec(sizeReferencePx, speedMultiplier)
+    val returnLengthPx = esDeHorizontalReturnLengthPx(sizeReferencePx, gap)
+    val scrolls = textWidthPx > widthPx && speedPxPerSec > 0f
+    val first = remember { mutableFloatStateOf(0f) }
+    val second = remember { mutableFloatStateOf(0f) }
+
+    EsDeContainerScrollClock(enabled = scrolls, resetKey = listOf(oneLine, widthPx, speedPxPerSec)) { elapsedMs ->
+        val state = esDeHorizontalScrollState(
+            elapsedMs = elapsedMs,
+            textWidthPx = textWidthPx,
+            boxWidthPx = widthPx,
+            speedPxPerSec = speedPxPerSec,
+            returnLengthPx = returnLengthPx,
+            startDelayMs = startDelayMs,
+        )
+        first.floatValue = state.firstOffsetPx
+        second.floatValue = state.secondOffsetPx
+    }
+
+    Canvas(Modifier.size(width = width, height = height).clipToBounds()) {
+        val y = ((size.height - layout.size.height) / 2f).coerceAtLeast(0f)
+        drawText(layout, color = color, topLeft = Offset(-first.floatValue, y))
+        if (second.floatValue < 0f) {
+            drawText(layout, color = color, topLeft = Offset(-second.floatValue, y))
+        }
+    }
+}

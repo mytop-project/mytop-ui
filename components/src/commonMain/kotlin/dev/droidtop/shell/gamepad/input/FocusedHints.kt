@@ -1,0 +1,146 @@
+package dev.droidtop.shell.gamepad.input
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
+
+/**
+ * [activeHintPairs] as composition state: the filter runs inside
+ * [derivedStateOf], so a row that stays composed while a bound action's
+ * condition flips (a notification arriving, a cursor moving off the
+ * last row of an emptied list) re-reads the conditions without the
+ * caller recomposing for it.
+ */
+@Composable
+fun rememberHintList(bindings: List<HintBinding>): List<Pair<GamepadAction, String>> =
+    remember(bindings) { derivedStateOf { activeHintPairs(bindings) } }.value
+
+/**
+ * What the focused element says the footer should promise (docs/SPEC.md
+ * 7j, "Filters, sort and the hint bar"). The shell owns one of these and
+ * its ONE footer draws it: an element that has the focus declares its hints
+ * with [declaresHints], and releases them when the focus leaves, so the bar
+ * always names what a press does where the cursor is, and no screen draws a
+ * row of its own. Only the focus owner's declaration shows; a release by an
+ * element that no longer owns it is ignored, so two elements trading focus
+ * in either order end with the right row.
+ *
+ * A modal layer (a sheet, a menu, a chooser) is a Compose `Dialog`, its own
+ * window: the focus of the screen under it does not move, so focus alone
+ * would keep the screen's hints on the bar. A layer says so with
+ * the host’s layer declaration; while one is open the footer shows the TOPMOST layer's
+ * hints and nothing else, whatever the screen underneath declares.
+ */
+class FocusedHints {
+    private var owner: Any? = null
+
+    private class Layer(val owner: Any, val bindings: List<HintBinding>, val menus: Boolean, val window: Any?)
+
+    private val layers = mutableStateListOf<Layer>()
+
+    /**
+     * Whether any modal layer is open: the one list the hint bar and the
+     * shell's audio rule (nothing plays beneath a layer, the Android audio handoff)
+     * both read.
+     */
+    val layerOpen: Boolean get() = layers.isNotEmpty()
+
+    /** The topmost open layer's hints, or null while no layer is open; an empty list means the layer draws its own bar. */
+    val layerBindings: List<HintBinding>? get() = layers.lastOrNull()?.bindings
+
+    /**
+     * Whether the topmost layer keeps Start and R2 working (the game page does,
+     * a sheet does not: the menus do nothing behind one).
+     */
+    val layerMenus: Boolean get() = layers.lastOrNull()?.menus == true
+
+    /**
+     * Whether a tooltip drawn from [window] (the root view of the window its content is in) may show: with no layer
+     * open every one may; with one open only those inside the topmost layer, because a tip is a popup window of its
+     * own and the page's would otherwise stay drawn over the Quick Menu or a dialog (mytop-project/tracker#535).
+     */
+    fun tipsAllowedFor(window: Any?): Boolean = layers.isEmpty() || layers.last().window === window
+
+    fun pushLayer(owner: Any, bindings: List<HintBinding>, menus: Boolean, window: Any? = null) {
+        val index = layers.indexOfFirst { it.owner === owner }
+        when {
+            index < 0 -> layers.add(Layer(owner, bindings, menus, window))
+            layers[index].bindings !== bindings || layers[index].menus != menus ->
+                layers[index] = Layer(owner, bindings, menus, window)
+        }
+    }
+
+    fun popLayer(owner: Any) {
+        layers.removeAll { it.owner === owner }
+    }
+
+    /** The declared bindings, or null while no element that declares any has the focus. */
+    var bindings by mutableStateOf<List<HintBinding>?>(null)
+        private set
+
+    fun declare(owner: Any, bindings: List<HintBinding>) {
+        if (this.owner === owner && this.bindings === bindings) return
+        this.owner = owner
+        this.bindings = bindings
+    }
+
+    fun release(owner: Any) {
+        if (this.owner === owner) {
+            this.owner = null
+            bindings = null
+        }
+    }
+}
+
+/** The shell's [FocusedHints]; null outside the shell, where [declaresHints] does nothing. */
+val LocalFocusedHints = compositionLocalOf<FocusedHints?> { null }
+
+/**
+ * Declares [bindings] as the footer's hints while this element, or anything
+ * inside it, has the focus. Pass a remembered list (rebuilt only when what it
+ * says changes): a new list instance on every recomposition would republish
+ * it on every recomposition.
+ */
+fun Modifier.declaresHints(bindings: List<HintBinding>): Modifier = composed {
+    val host = LocalFocusedHints.current
+    val token = remember { Any() }
+    var focused by remember { mutableStateOf(false) }
+    if (host != null) {
+        SideEffect { if (focused) host.declare(token, bindings) }
+        DisposableEffect(host) { onDispose { host.release(token) } }
+    }
+    Modifier.onFocusChanged {
+        focused = it.hasFocus
+        if (host != null) {
+            if (it.hasFocus) host.declare(token, bindings) else host.release(token)
+        }
+    }
+}
+
+/**
+ * What the footer promises, as one pure answer: a modal layer's own hints
+ * alone (with the [leading] menu pills only when the layer keeps them
+ * reachable, [layerMenus]), otherwise [leading], the focused element's
+ * [declared] hints or the [fallback], then [trailing].
+ */
+fun footerBindings(
+    layer: List<HintBinding>?,
+    layerMenus: Boolean,
+    declared: List<HintBinding>?,
+    fallback: List<HintBinding>,
+    leading: List<HintBinding>,
+    trailing: List<HintBinding>,
+): List<HintBinding> = when {
+    layer != null -> (if (layerMenus) leading else emptyList()) + layer
+    else -> leading + (declared ?: fallback) + trailing
+}

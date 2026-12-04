@@ -1,5 +1,7 @@
 package dev.droidtop.shell.gamepad
 
+import dev.droidtop.shell.gamepad.input.GamepadAction
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -54,6 +56,7 @@ fun ViewStrip(
 ) {
     val window = LocalShellWindow.current
     val shoulderGlyphs = window.showsShoulderGlyphs()
+    val hintLabels = LocalGamingHintLabels.current
     // The chosen tab's plate is one shape behind the chips that glides from tab to tab as the view changes
     // (DroidDeck's sliding selection pill, Droidtop/tracker#363), rather than a plate each chip turns on and off. It
     // follows the strip's own scroll at once and moves over Motion's focus time only when the chosen tab changes.
@@ -90,7 +93,7 @@ fun ViewStrip(
         modifier = modifier.fillMaxWidth().padding(start = window.edgePadding, end = end),
     ) {
         // A shoulder with nowhere to go at this end is drawn at half strength (Steam's strip ends).
-        if (shoulderGlyphs) ShoulderGlyph("L1", badge = true, dimmed = active <= 0, modifier = Modifier.padding(end = Space.Sm))
+        if (shoulderGlyphs) ShoulderGlyph(hintLabels?.invoke(GamepadAction.L) ?: "L1", badge = true, dimmed = active <= 0, modifier = Modifier.padding(end = Space.Sm))
         LazyRow(
             state = state,
             contentPadding = PaddingValues(vertical = Space.Xs),
@@ -135,7 +138,7 @@ fun ViewStrip(
             )
         }
         if (shoulderGlyphs) {
-            ShoulderGlyph("R1", badge = true, dimmed = active >= labels.size - 1, modifier = Modifier.padding(start = Space.Sm))
+            ShoulderGlyph(hintLabels?.invoke(GamepadAction.R) ?: "R1", badge = true, dimmed = active >= labels.size - 1, modifier = Modifier.padding(start = Space.Sm))
         }
     }
 }

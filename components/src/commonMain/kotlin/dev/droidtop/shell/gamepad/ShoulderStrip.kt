@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.PadModality
 
 /**
  * Who L1/R1 belong to on the page in front (docs/SPEC.md 7j, "Gaming
@@ -23,6 +25,18 @@ class ShoulderStrip(val step: (Int) -> Unit)
 class ShoulderStripRegistry {
     var current: ShoulderStrip? by mutableStateOf(null)
         private set
+
+    fun handle(action: GamepadAction, detailOpen: Boolean): Boolean {
+        val step = when (action) {
+            GamepadAction.L -> -1
+            GamepadAction.R -> 1
+            else -> return false
+        }
+        val strip = current ?: return false
+        if (shoulderRoute(stripOwned = true, detailOpen = detailOpen) != ShoulderRoute.STRIP) return false
+        strip.step(step)
+        return true
+    }
 
     fun claim(strip: ShoulderStrip) {
         current = strip
@@ -74,4 +88,4 @@ fun shoulderRoute(stripOwned: Boolean, detailOpen: Boolean): ShoulderRoute = whe
  * attached the glyphs are noise, so neither the top bar nor a strip draws
  * them there.
  */
-fun ShellWindow.showsShoulderGlyphs(): Boolean = !touchFirst || padPresent
+fun ShellWindow.showsShoulderGlyphs(): Boolean = !touchFirst || padPresent || PadModality.keyboardActive

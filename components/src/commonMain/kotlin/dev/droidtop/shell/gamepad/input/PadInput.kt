@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad.input
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.key.Key
@@ -47,6 +48,14 @@ class PadCadence(private val tiers: List<Pair<Long, Long>>) {
 class PadEdges(private val cadence: PadCadence) {
     private val lastStep = HashMap<Long, Long>()
     private val downAt = HashMap<Long, Long>()
+    private var windowGeneration = 0
+
+    internal fun updateWindowGeneration(generation: Int) {
+        if (windowGeneration == generation) return
+        windowGeneration = generation
+        lastStep.clear()
+        downAt.clear()
+    }
 
     fun down(
         keyCode: Int,
@@ -94,12 +103,17 @@ class PadEdges(private val cadence: PadCadence) {
      * Compose's common key event has no repeat count or down time, so a DOWN of a key already down is a repeat, and the
      * down time is when the first one arrived ([PadKeyHooks.repeatCount] gives Android's own count where there is one).
      */
-    fun dispatch(event: KeyEvent, preview: Boolean, handle: (PadPress) -> Boolean): Boolean {
+    fun dispatch(
+        event: KeyEvent,
+        preview: Boolean,
+        mapAction: (KeyEvent) -> GamepadAction? = ::defaultPadAction,
+        handle: (PadPress) -> Boolean,
+    ): Boolean {
         val key = event.key
         if (key == Key.Back) return false
         if (PadKeyHooks.isFallback(event)) return false
         if (preview && PadKeyMap.isTextKey(key)) return false
-        val action = PadKeyMap.actionFor(key, event.isShiftPressed) ?: return false
+        val action = mapAction(event) ?: return false
         // Android's Key packs nativeKeyCode into the high 32 bits; toInt() made every one of them zero.
         val id = key.keyCode
         return when (event.type) {
@@ -132,6 +146,19 @@ private val clock = TimeSource.Monotonic.markNow()
 
 private fun nowMs(): Long = clock.elapsedNow().inWholeMilliseconds
 
+private fun defaultPadAction(event: KeyEvent): GamepadAction? =
+    PadKeyMap.actionFor(event.key, event.isShiftPressed)
+
+/** Host key translation used by all shared surfaces in this Gaming Mode window. */
+val LocalGamingPadAction = staticCompositionLocalOf<(KeyEvent) -> GamepadAction?> { ::defaultPadAction }
+
+/** A release can be delivered to a different window than its press. */
+internal class PadWindowGeneration {
+    var value: Int = 0
+}
+
+internal val LocalPadWindowGeneration = staticCompositionLocalOf<PadWindowGeneration?> { null }
+
 /**
  * How a screen takes the pad: [handler] gets every [PadPress] that reaches this node and answers whether it used it
  * (docs/SPEC.md 6e). The edges, the repeats and who owns a release are [PadEdges]'s, not the screen's. [preview] for the
@@ -140,15 +167,18 @@ private fun nowMs(): Long = clock.elapsedNow().inWholeMilliseconds
 fun Modifier.onPad(
     cadence: PadCadence = PadCadence.CHROME,
     preview: Boolean = false,
+    mapAction: ((KeyEvent) -> GamepadAction?)? = null,
     handler: (PadPress) -> Boolean,
 ): Modifier = composed {
     val edges = remember(cadence) { PadEdges(cadence) }
     val current by rememberUpdatedState(handler)
-    if (preview) {
-        onPreviewKeyEvent { event -> edges.dispatch(event, preview = true) { current(it) } }
-    } else {
-        onKeyEvent { event -> edges.dispatch(event, preview = false) { current(it) } }
+    val currentMap by rememberUpdatedState(mapAction ?: LocalGamingPadAction.current)
+    val windowGeneration = LocalPadWindowGeneration.current
+    val dispatch: (KeyEvent) -> Boolean = { event ->
+        edges.updateWindowGeneration(windowGeneration?.value ?: 0)
+        edges.dispatch(event, preview, currentMap) { current(it) }
     }
+    if (preview) onPreviewKeyEvent(dispatch) else onKeyEvent(dispatch)
 }
 
 /**

@@ -1,0 +1,116 @@
+package dev.droidtop.shell.gamepad
+
+import android.view.View
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import dev.droidtop.shell.gamepad.input.HideSystemBarsInThisDialog
+import kotlin.math.roundToInt
+
+/** The holder [anchorFor] records an item's bounds into; null until the item has been laid out. */
+@Composable
+fun rememberAnchor(): MutableState<AnchorRect?> = remember { mutableStateOf(null) }
+
+/** Records this node's bounds on the screen into [state] whenever it moves, for an [AnchoredMenu] to open beside. */
+@Composable
+fun Modifier.anchorFor(state: MutableState<AnchorRect?>): Modifier {
+    val view = LocalView.current
+    return this.onGloballyPositioned { state.value = screenBounds(it, view) }
+}
+
+/** [coords]' bounds on the screen, [view] being any view of its window. */
+private fun screenBounds(coords: LayoutCoordinates, view: View): AnchorRect {
+    val at = IntArray(2)
+    view.rootView.getLocationOnScreen(at)
+    val r = coords.boundsInWindow()
+    return AnchorRect(
+        left = at[0] + r.left.roundToInt(),
+        top = at[1] + r.top.roundToInt(),
+        right = at[0] + r.right.roundToInt(),
+        bottom = at[1] + r.bottom.roundToInt(),
+    )
+}
+
+/**
+ * The anchored menu of the one component set (docs/DESIGN-LANGUAGE.md, "Overlays and depth": "beside the item, up to
+ * 8 rows, L2"; mytop-project/tracker#827): an item's own menu, opened beside the item rather than in the middle of the
+ * screen. It is the [ActionSheet]'s body, the same rows and pad handling ([ActionSheetBody]): Up and Down move, A
+ * chooses, B goes to [onBack], Select or L2 closes ([onDismiss]).
+ *
+ * Placement ([anchoredMenuPosition]): below [anchor] and start-aligned with it; above it when there is no room below;
+ * held inside the window by the window's edge gutter. Its height is capped at about eight rows
+ * ([GamingAnchoredMenuSize.visibleRows]) and it scrolls beyond them. A tap anywhere outside the panel closes it ([onDismiss]).
+ *
+ * With [anchor] null it is the centred [ActionSheet]. Inside an in-game overlay ([LocalInGameOverlay]) it is centred
+ * too and the anchor is ignored: [ShellDialog] is a popup filling the overlay's window there, whose coordinates are
+ * not the shell's.
+ */
+@Composable
+fun AnchoredMenu(
+    anchor: AnchorRect?,
+    title: String,
+    rows: List<ActionSheetItem>,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    onBack: () -> Unit = onDismiss,
+    focus: MutableIntState = remember(rows.size) { mutableIntStateOf(0) },
+    width: Dp = if (anchor == null) 480.dp else GamingAnchoredMenuSize.width,
+    focusLabel: String = title,
+    useGamingActionRows: Boolean = false,
+) {
+    val at = anchor?.takeIf { !LocalInGameOverlay.current }
+    GamingActionMenuLayout(
+        anchor = at,
+        width = width,
+        popup = { target, content ->
+            ShellDialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                HideSystemBarsInThisDialog()
+                val view = LocalView.current
+                // The anchor is in screen coordinates. The dialog may have a different origin.
+                var origin by remember { mutableStateOf(IntOffset.Zero) }
+                GamingAnchoredMenuLayout(
+                    anchor = AnchorRect(
+                        target.left - origin.x, target.top - origin.y,
+                        target.right - origin.x, target.bottom - origin.y,
+                    ),
+                    onDismiss = onDismiss,
+                    modifier = Modifier.onGloballyPositioned {
+                        origin = screenBounds(it, view).let { b -> IntOffset(b.left, b.top) }
+                    },
+                ) { content() }
+            }
+        },
+        dialog = { content ->
+            ShellDialog(onDismissRequest = onBack) {
+                HideSystemBarsInThisDialog()
+                content()
+            }
+        },
+    ) { modifier ->
+        ActionSheetBody(
+            title = title,
+            rows = rows,
+            onDismiss = onDismiss,
+            subtitle = subtitle,
+            onBack = onBack,
+            focus = focus,
+            focusLabel = focusLabel,
+            useGamingActionRows = useGamingActionRows,
+            modifier = modifier,
+        )
+    }
+}

@@ -1,0 +1,2102 @@
+package dev.droidtop.shell.gamepad.theme
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.widget.ImageView
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asAndroidColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.layout.Row
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil3.compose.AsyncImage
+import com.github.penfeizhou.animation.FrameAnimationDrawable
+import com.github.penfeizhou.animation.apng.APNGDrawable
+import com.github.penfeizhou.animation.gif.GifDrawable
+import com.github.penfeizhou.animation.loader.FileLoader
+import dev.droidtop.library.LibraryEntry
+import dev.droidtop.library.theme.EsDeImageTypes
+import dev.droidtop.library.theme.EsDeLetterCase
+import dev.droidtop.library.theme.EsDeAnimationDirection
+import dev.droidtop.library.theme.esDeAnimationFrame
+import dev.droidtop.library.theme.esDeAnimationPacingMs
+import dev.droidtop.library.theme.esDeGameOverrideImage
+import dev.droidtop.library.theme.esDeLetterCase
+import dev.droidtop.library.theme.applyTo
+import dev.droidtop.library.theme.EsDeThemeElement
+import dev.droidtop.library.theme.EsDeThemeValue
+import dev.droidtop.library.theme.EsDeThemeView
+import dev.droidtop.library.theme.primaryListElement
+import dev.droidtop.library.theme.esDeCropBias
+import dev.droidtop.library.theme.esDeScopeAllows
+import dev.droidtop.library.theme.boolOrNull
+import dev.droidtop.library.theme.colorOrNull
+import dev.droidtop.library.theme.floatOrNull
+import dev.droidtop.library.theme.pairOrNull
+import dev.droidtop.library.theme.existingPathOrNull
+import dev.droidtop.library.theme.pathOrNull
+import dev.droidtop.library.theme.strOrNull
+import dev.droidtop.library.theme.uintOrNull
+import dev.droidtop.library.theme.EsDeImageFit
+import dev.droidtop.library.theme.esDeVideoFrame
+import dev.droidtop.library.theme.esDeImageArea
+import dev.droidtop.library.theme.esDeImageFittedSize
+import dev.droidtop.library.theme.esDeVideoArea
+import dev.droidtop.library.theme.videoPosterArea
+import dev.droidtop.shell.gamepad.padRow
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.GamepadKeyMap
+import dev.droidtop.shell.gamepad.input.PadModality
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOn
+import dev.droidtop.runtime.systemstatus.SystemStatus
+import dev.droidtop.runtime.systemstatus.SystemStatusSnapshot
+import dev.droidtop.shell.gamepad.gamingStatus
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
+
+/**
+ * Real ES-DE `pos`/`size`/`fontSize`/etc. fractions are of the "screen"
+ * (`Renderer::getScreenWidth/Height()`, confirmed directly against real
+ * ES-DE source, e.g. `CarouselComponent.h`'s own `itemSize` parsing:
+ * `mItemSize = itemSize * vec2(getScreenWidth(), getScreenHeight())`) --
+ * but droidtop draws its own top tab bar (Games/Apps/Settings) above the
+ * themed area, which has no real ES-DE equivalent and isn't part of any
+ * theme's own coordinate space. [EsDeThemedView]'s own `BoxWithConstraints`
+ * (its real, measured, actual-device size, already positioned below that
+ * header by its caller) IS the one true "screen" every themed element's
+ * fractions must resolve against -- provided here ONCE via
+ * [CompositionLocalProvider] rather than threaded as an explicit
+ * parameter through every nested composable (carousel/grid/textlist and
+ * their own per-item renderers included), so nothing downstream can
+ * silently fall back to a wrong reference (a hardcoded 1920x1080, or the
+ * physical device screen including the header) the way a hand-threaded
+ * optional parameter easily could. Null only outside any themed area at
+ * all (the real "no active theme" fallback call sites) -- readers fall
+ * back to the raw device screen via `LocalConfiguration` there, see
+ * [dev.droidtop.shell.gamepad.theme.themedAreaSize].
+ */
+val LocalEsDeThemedAreaSize = compositionLocalOf<androidx.compose.ui.unit.DpSize?> { null }
+
+/**
+ * The dimension a theme's `fontSize` fraction is a fraction OF.
+ *
+ * Real ES-DE: `Font::getFromTheme` scales every `fontSize`/`fontSizeDimmed`
+ * by `getIsVerticalOrientation() ? getScreenWidth() : getScreenHeight()`
+ * (Font.cpp:216-219), where the orientation test is the screen's own
+ * width-vs-height (Renderer.cpp:188-191). So on a screen held upright a
+ * theme's font fractions are fractions of its WIDTH, not its height --
+ * which is the only way a portrait layout written by the theme's author
+ * can keep its proportions when the long axis grows.
+ *
+ * Scaling by the height on a 1080x1920 phone makes every themed font
+ * about half again too large, clipping Slate's portrait metadata labels
+ * mid-word (rig, build 546). The official ES-DE render of the same theme
+ * at the same size has them whole (reference/es-de-render, Slate
+ * 1080x1920).
+ *
+ * "Screen" here is the themed area, for the reason [LocalEsDeThemedAreaSize]
+ * gives -- droidtop's own tab bar is not part of any theme's coordinate
+ * space.
+ */
+
+
+/**
+ * Renders a parsed [EsDeThemeView] as ONE coherent screen -- every
+ * positioned element (background/video/info text/carousel/help/...)
+ * composited together by real z-index, the theme itself driving the
+ * layout. The primary list element ([EsDeSystemListView]) is one more
+ * themed element type in this same dispatcher, placed at the theme's own
+ * `pos`/`size`/`origin` like every other one (DEcaffe, for one, centres
+ * it near the BOTTOM of the screen). [items]/[firstItemFocus] are
+ * threaded through only for that one case.
+ */
+@Composable
+fun EsDeThemedView(
+    view: EsDeThemeView,
+    items: List<EsDeListItem>,
+    firstItemFocus: FocusRequester?,
+    modifier: Modifier = Modifier,
+    // Real per-system metadata (systemName/systemManufacturer/
+    // systemReleaseYear/...) needs a theme parsed with THAT system's own
+    // ${system.theme} substituted (see ThemeAssets.loadActiveTheme's own
+    // doc comment) -- this bubbles the carousel/grid/textlist's own
+    // focused-item index up to whoever owns [view] itself, so it can load
+    // and pass down the right per-system-parsed EsDeThemeView. A no-op
+    // default since most callers of this composable don't have a
+    // per-system theme concept at all (e.g. anything that isn't the
+    // "system" view).
+    onFocusedIndexChanged: (Int) -> Unit = {},
+    // The focused system's own real games (from the SAME LibraryEntry list
+    // Games already shows elsewhere), feeding <gameselector>-driven
+    // elements (the game-preview poster/mosaic/title in DEcaffe's real
+    // "system" view) -- empty by default since most callers of this
+    // composable (anything that isn't the "system" view) have no
+    // gameselector elements to feed at all.
+    focusedSystemEntries: List<LibraryEntry> = emptyList(),
+    // Real, currently-relevant button hints for whatever screen [view] is
+    // rendering (e.g. A/Select, Y/Info, B/Back) -- the theme's
+    // own real <helpsystem> element (see EsDeTheme.kt's schema) only
+    // supplies WHERE/HOW to draw them (pos/origin/colors/font/spacing);
+    // WHICH actions are currently valid is app state this renderer has no
+    // way to know on its own, same reason [items]/[firstItemFocus] are
+    // threaded through for the list element rather than owned here.
+    // Empty by default: most EsDeThemedView callers render a view with no
+    // real helpsystem element at all.
+    hints: List<kotlin.Pair<GamepadAction, String>> = emptyList(),
+    // Real gamelist-view case, confirmed against the bundled DEcaffe theme
+    // directly: its own real gamelist view declares NO <carousel>/<grid>/
+    // <textlist> (see EsDeThemeView.primaryListElement's own updated doc
+    // comment) AND NO <gameselector> either -- every metadata/image/video
+    // element there just implicitly binds to index 0 with no selection
+    // mechanism of its own. Real ES-DE itself always has an underlying
+    // navigable per-game cursor regardless of whether the theme renders
+    // any visual widget for it; a caller with no on-screen list widget to
+    // delegate that to (see GamesSection's own headless gamelist-
+    // navigation branch) passes the real, currently-focused index here.
+    // Only takes effect when the view genuinely has no <gameselector> of
+    // its own -- never overrides a real, theme-declared one (e.g. the
+    // "system" view's random game-preview collage).
+    focusedGameIndex: Int? = null,
+    // Where the view's list widget starts its cursor (mytop-project/tracker#642):
+    // the entry the person last had focused, so Back lands on it.
+    initialFocusIndex: Int = 0,
+    // System-level bindings for `systemdata` text elements (see
+    // [EsDeSystemContext]) -- null for callers with no system concept.
+    systemContext: EsDeSystemContext? = null,
+    // droidtop's own equivalent of real ES-DE's `Window::isBackgroundDimmed`
+    // (Window.cpp:513-516: "there is more than one GUI on the stack"): true
+    // while one of droidtop's in-context menus is open OVER this themed
+    // view, which is a Compose Dialog with a scrim, so the view -- and its
+    // help bar -- really is still on screen behind a dimmed background.
+    // Read only by `helpsystem`'s own real `*Dimmed` property family; see
+    // [EsDeThemedHelpSystem].
+    backgroundDimmed: Boolean = false,
+    // Real ES-DE `mGamelistView`: which of the two views this is. It is
+    // not derivable from [view] (an `all`-scoped block parses into both),
+    // and a primary element's whole image chain turns on it -- see
+    // [dev.droidtop.shell.gamepad.theme.esDePrimaryImage].
+    gamelist: Boolean = false,
+    // Real ES-DE `file->getSystem()->isCollection()`, the guard on the
+    // `text` element's own `systemNameSuffix` (GamelistView.cpp:1115-1130
+    // and the identical block at :1160-1175). Only ever true together
+    // with [gamelist].
+    collectionGamelist: Boolean = false,
+    // What the view around these elements is doing, when it is in the
+    // middle of one of ES-DE's own view transitions -- null whenever
+    // there is no transition concept at the call site. Drives the two
+    // transition-time element behaviours, `stationary` and
+    // `renderDuringTransitions`; see [EsDeTransitionContext].
+    transition: EsDeTransitionContext? = null,
+    // How far through a system-to-system FADE the system view currently
+    // is, 0 at rest (SystemView.cpp's own `mFadeOpacity`). Only the
+    // system view has one; every other caller leaves it at rest.
+    systemFadeOpacity: Float = 0f,
+    // Which slice of the view to draw. ES-DE's system view renders in
+    // three passes -- everything below the primary component's zIndex,
+    // the primary itself, then everything above it (SystemView.cpp:196-208,
+    // the two `renderElements` calls around `mPrimary->render`) -- because
+    // the element layer and the primary move differently during a
+    // system-to-system transition. Every other view is one pass, which is
+    // the default here.
+    layer: EsDeViewLayer = EsDeViewLayer.ALL,
+    // How far this copy of the element layer is pushed from its rest
+    // position, as a fraction of the view along [slideHorizontal]'s axis:
+    // ES-DE's `(i - mCamOffset)` from SystemView.cpp:1624-1637. A lambda,
+    // not a value, so the carousel's own continuous camera offset is read
+    // when the layer is drawn rather than recomposing the whole view every
+    // frame. Null wherever nothing slides, which is every view but the
+    // system view and the system view itself at rest.
+    slide: (() -> Float)? = null,
+    slideHorizontal: Boolean = true,
+    // The primary component's own animated cursor position, published for
+    // the caller that has to translate the element layer by it. See
+    // [EsDeSystemListView]'s parameter of the same name.
+    onCamOffsetChanged: ((Float) -> Unit)? = null,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val viewWidth = maxWidth
+        val viewHeight = maxHeight
+        CompositionLocalProvider(
+            LocalEsDeThemedAreaSize provides androidx.compose.ui.unit.DpSize(viewWidth, viewHeight),
+        ) {
+        // Selected ONCE per focused-system change (remember's key is the
+        // entries list itself -- structurally stable across recompositions
+        // for the same system, changes when focus moves to a different
+        // one), not re-randomized every frame -- see GameSelector's own
+        // doc comment for why that distinction matters for a real
+        // "stable until you change platform" game-preview collage.
+        val selectors = remember(view) { view.gameSelectorSpecs() }
+        val gameSelections = if (selectors.isEmpty() && focusedGameIndex != null) {
+            EsDeGameSelections(listOfNotNull(focusedSystemEntries.getOrNull(focusedGameIndex)))
+        } else {
+            remember(focusedSystemEntries, selectors) {
+                GameSelector.selectForView(
+                    focusedSystemEntries, selectors,
+                    lastPlayed = LibraryEntry::lastPlayedEpochMs,
+                    playCount = { it.playCount.toLong() },
+                )
+            }
+        }
+        // SystemView.cpp:1570 and :1695-1725: the primary component's own
+        // zIndex splits the view into what is drawn UNDER it and what is
+        // drawn OVER it, and a system-to-system fade treats the two
+        // differently. Below the primary, ES-DE dims -- multiplies the
+        // element's own colours toward black; above it, elements keep
+        // full opacity and stay legible over the fading carousel unless
+        // the primary itself asked for `fadeAbovePrimary`, in which case
+        // they fade with everything else (:1696-1699, and :207 where they
+        // stop being drawn at all at full fade). The primary is rendered
+        // between the two and is never faded (:204).
+        val layers = remember(view) { EsDeViewLayers(view) }
+        val primaryElement = layers.primary
+        val primaryZIndex = layers.primaryZIndex
+        val fadeAbovePrimary = layers.fadeAbovePrimary
+        val visibleElements = if (layer == EsDeViewLayer.WINDOW) {
+            layers.windowElements(backgroundDimmed)
+        } else layers.elements(layer)
+        visibleElements.forEach { element ->
+            val motion = element.motionIn(transition)
+            if (motion == EsDeLayerMotion.HIDDEN) return@forEach
+            val stationary = motion == EsDeLayerMotion.STATIONARY
+            val fadingAbovePrimary = element !== primaryElement &&
+                zIndexOf(element) > primaryZIndex && fadeAbovePrimary
+            val fadingBelowPrimary = element !== primaryElement &&
+                zIndexOf(element) <= primaryZIndex
+            val elementAlpha = if (fadingAbovePrimary) 1f - systemFadeOpacity else 1f
+            val elementDim = if (fadingBelowPrimary) systemFadeOpacity else 0f
+            val stationaryHold = Modifier.esDeStationaryLayer(motion, transition)
+            // The system-to-system slide, SystemView.cpp:1624-1637: this
+            // system's whole element set is translated by its distance
+            // from the camera and clipped to its own slot, so a neighbour
+            // cannot draw over the system being left. A pinned element is
+            // exempt from both -- ES-DE pops the clip and renders it with
+            // the identity matrix (:1704-1710) -- which is the same
+            // exemption `stationary` already has from the view-to-view
+            // slide above.
+            val slideBy = slide
+            val slideHold: Modifier =
+                if (slideBy != null && !stationary) {
+                    Modifier.esDeSystemSlideSlot(slideHorizontal, slideBy)
+                } else {
+                    Modifier
+                }
+            EsDeElementLayer(
+                stationaryHold.then(slideHold),
+                stationary || slide != null,
+                elementAlpha,
+                elementDim,
+            ) {
+            val gameSelection = gameSelections.forElement(element)
+            when (element.type) {
+                "image" -> EsDeThemedImage(element, viewWidth, viewHeight, gameSelection)
+                "text" ->
+                    EsDeThemedText(element, viewWidth, viewHeight, gameSelection, systemContext, collectionGamelist)
+                // Real video playback (see EsDeThemedVideo's own doc
+                // comment) when the selected game has a real, scraped
+                // video file; the same static-poster fallback
+                // EsDeThemedFallbackImage always used otherwise (no video
+                // present, or a gameselector slot with no video concept at
+                // all, e.g. a mosaic tile).
+                "video" -> EsDeThemedVideo(element, viewWidth, viewHeight, gameSelection)
+                // Real GIF/APNG frame-animation playback (see
+                // EsDeThemedAnimation's own doc comment).
+                "animation" -> EsDeThemedAnimation(element, viewWidth, viewHeight)
+                // Not a visual element at all in real ES-DE -- `<sound>`
+                // declarations feed NavigationSounds, not the render tree
+                // (Sound.cpp's getFromTheme reads them by element lookup).
+                // droidtop's equivalent consumer is EsDeNavigationSounds,
+                // loaded alongside the theme itself, never drawn here.
+                "sound" -> Unit
+                // Real, live-rendered -- ES-DE's own "clock" type has no
+                // "metadata" property at all (confirmed against its real
+                // schema), unlike "datetime".
+                // Real `scope` (see esDeScopeAllows): clock, systemstatus and
+                // the help bar are the three window-level element types, and a
+                // theme can ask for one only in a view, only over a menu,
+                // everywhere (the default) or nowhere.
+                "clock" -> if (esDeScopeAllows(element, backgroundDimmed)) {
+                    EsDeThemedClock(element, viewWidth, viewHeight)
+                }
+                // LibraryEntry.releaseDate (see that field's own doc
+                // comment: per-game metadata, scraped via
+                // ScreenScraper/TheGamesDB) is what a theme's own
+                // <datetime metadata="releasedate"> binds to. Different from "clock": this reads
+                // one static value once, not a live-ticking wall clock.
+                "datetime" -> AndroidThemedDateTime(element, viewWidth, viewHeight, gameSelection)
+                // Bound the same way to LibraryEntry.rating (0.0-1.0, the
+                // convention ES-DE's own MD_RATING uses).
+                "rating" -> {
+                    val index = element.uintOrNull("gameselectorEntry")?.toInt() ?: 0
+                    gameSelection.getOrNull(index)?.rating?.let { rating ->
+                        EsDeThemedRating(element, viewWidth, viewHeight, rating) { path, quality, modifier ->
+                            AsyncImage(path, null, modifier = modifier, filterQuality = quality, contentScale = ContentScale.Fit)
+                        }
+                    }
+                }
+                // Positioned/sized like any other themed element (see
+                // EsDeThemedView's doc comment), using the EsDeCarousel/
+                // EsDeGrid/EsDeTextList composables that read the theme's
+                // own itemSize/colors.
+                "carousel", "grid", "textlist" -> EsDeThemedListElement(
+                    element, items, firstItemFocus, viewWidth, viewHeight, onFocusedIndexChanged,
+                    gamelist, onCamOffsetChanged, initialFocusIndex,
+                )
+                // helpsystem is deliberately NOT dispatched per element --
+                // see the singleton merge/render after this loop. ES-DE's
+                // HelpComponent is a SINGLETON the theme only styles: every
+                // declaration configures the one component, with `scope`
+                // choosing which config applies where. A theme can declare
+                // many named <helpsystem> blocks (Art Book Next:
+                // help-system-view/help-gamelist-view/help-menu-view,
+                // scope-gated), and they still draw one bar.
+                "helpsystem" -> Unit
+                // Real, honestly PARTIAL -- see EsDeThemedBadges' own doc
+                // comment for exactly which of real ES-DE's nine real
+                // badge slot types this actually covers (one: favorite).
+                "badges" -> {
+                    val entry = gameSelection.getOrNull(element.uintOrNull("gameselectorEntry")?.toInt() ?: 0)
+                    if (entry != null) {
+                        val slots = buildSet {
+                            if (entry.favorite) add("favorite")
+                            if (entry.completed) add("completed")
+                            if (entry.kidGame) add("kidgame")
+                            if (entry.broken) add("broken")
+                            if (entry.controllerShortName != null) add("controller")
+                            if (entry.altEmulator != null) add("altemulator")
+                            if (entry.manualUri != null) add("manual")
+                            if (entry.inCollection) add("collection")
+                        }
+                        EsDeThemedBadges(
+                            element, viewWidth, viewHeight, slots,
+                            controllerShortName = entry.controllerShortName,
+                            hasArtwork = { java.io.File(it).isFile },
+                        ) { icon ->
+                            AsyncImage(
+                                icon.path, null, modifier = icon.modifier, contentScale = icon.contentScale,
+                                alignment = icon.alignment, filterQuality = icon.filterQuality, colorFilter = icon.colorFilter,
+                            )
+                        }
+                    }
+                }
+                // Real, honestly PARTIAL -- see EsDeThemedSystemStatus'
+                // own doc comment for which of real ES-DE's four real
+                // entry types this covers (wifi/cellular/battery; not
+                // bluetooth).
+                "systemstatus" -> if (esDeScopeAllows(element, backgroundDimmed)) {
+                    AndroidThemedSystemStatus(element, viewWidth, viewHeight)
+                }
+                // Real, honestly PARTIAL -- see EsDeThemedGamelistInfo's
+                // own doc comment. focusedSystemEntries (not gameSelection)
+                // is the real total-count context this needs -- every game
+                // in the currently browsed system, not just the one/few
+                // gameSelector picked.
+                "gamelistinfo" -> EsDeThemedGamelistInfo(
+                    element, viewWidth, viewHeight, focusedSystemEntries.size,
+                    focusedSystemEntries.count { it.favorite }, themeFontFamily(element),
+                )
+            }
+            }
+        }
+        // Real ES-DE HelpComponent semantics: ONE help bar per view,
+        // configured by merging every declared <helpsystem> element (a
+        // theme commonly declares several, multi-named/scope-gated -- Art
+        // Book Next does) rather than drawn once per declaration.
+        // `scope` picks which declarations apply right now, by exactly the
+        // same rule the clock and status bar use (see esDeScopeAllows):
+        // while one of droidtop's own menus is over the view, a `scope=menu`
+        // block is the one that styles the bar and a `scope=view` block is
+        // skipped; with no menu open it is the other way round. `none` never
+        // applies, so a theme that styles its menu help bar separately (Art
+        // Book Next does) gets that styling over a dimmed menu, and a theme
+        // that switches the bar off gets none. Remaining declarations merge in document order
+        // (LinkedHashMap preserves parse order; later wins per property),
+        // matching real ES-DE's own last-applied-wins theme application.
+        // Rendered after the element loop -- help draws on top, real ES-DE's
+        // own draw order for it.
+        // One help bar, and the theme draws it only when the theme OWNS
+        // it: on a touch-first window droidtop's own tappable bar takes
+        // the row, because the theme's is a legend and the only route to
+        // B, Y and Select with no pad attached. Drawing both is two bars
+        // for the one thing real ES-DE gives the Window exactly one of
+        // (Window.cpp:126, :884; HelpComponent.cpp:629 draws nothing when
+        // help is off). See [HelpRowOwner].
+        val helpRowOwner = dev.droidtop.shell.gamepad.LocalHelpRowOwner.current
+        val themeOwnsHelpRow = helpRowOwner == dev.droidtop.shell.gamepad.HelpRowOwner.THEME
+        if (layer == EsDeViewLayer.ALL || layer == EsDeViewLayer.WINDOW) {
+            val merged = view.mergedHelpSystem(backgroundDimmed)
+            val visible = merged.valueOrNull<EsDeThemeValue.Bool>("visible")?.value != false
+            // Where the one row goes on this view, whether the theme or
+            // droidtop draws it. A theme that declares no <helpsystem> at
+            // all still has a help position -- ES-DE's own component
+            // default -- and the row still belongs ON the canvas there,
+            // which is the whole of build 548's "droidtop's bar is a
+            // strip below the themed canvas in portrait". One helper
+            // computes the slot here and for a frame-only surface that
+            // draws its own bar over the theme's canvas (docs/SPEC.md
+            // 7i), so both read the theme's <helpsystem> declarations
+            // identically.
+            val slot = view.helpRowSlot(vertical = viewHeight > viewWidth, dimmed = backgroundDimmed)
+            val report = dev.droidtop.shell.gamepad.LocalHelpRowSlotReport.current
+            if (!themeOwnsHelpRow && visible) {
+                androidx.compose.runtime.LaunchedEffect(slot, report) { report(slot) }
+            }
+            if (themeOwnsHelpRow && visible && hints.isNotEmpty()) {
+                val press = dev.droidtop.shell.gamepad.rememberGamepadTouch()
+                val controllerFamily = if (PadModality.keyboardActive) null else {
+                    dev.droidtop.library.theme.ThemePrefs.controllerFamily(LocalContext.current)
+                }
+                EsDeThemedHelpSystem(
+                    merged, viewWidth, viewHeight, hints, backgroundDimmed,
+                    fontFamily = themeFontFamily(merged),
+                    controllerFamily = controllerFamily,
+                    labelFor = GamepadKeyMap::activeLabelFor,
+                    press = { press(it) },
+                ) { path, tint, modifier ->
+                    val exists = remember(path) { java.io.File(path).isFile }
+                    if (exists) AsyncImage(
+                        model = path,
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(tint),
+                        modifier = modifier,
+                    )
+                    exists
+                }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun EsDeThemedListElement(
+    element: EsDeThemeElement,
+    items: List<EsDeListItem>,
+    firstItemFocus: FocusRequester?,
+    viewWidth: Dp,
+    viewHeight: Dp,
+    onFocusedIndexChanged: (Int) -> Unit,
+    gamelist: Boolean,
+    onCamOffsetChanged: ((Float) -> Unit)?,
+    initialFocusIndex: Int,
+) {
+    EsDeSystemListView(
+        element = element,
+        items = items,
+        firstItemFocus = firstItemFocus,
+        modifier = Modifier.esDePrimaryBounds(element, viewWidth, viewHeight),
+        onFocusedIndexChanged = onFocusedIndexChanged,
+        gamelist = gamelist,
+        onCamOffsetChanged = onCamOffsetChanged,
+        initialFocusIndex = initialFocusIndex,
+    )
+}
+
+@Composable
+private fun EsDeThemedImage(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp, gameSelection: List<LibraryEntry>) {
+    val selected = gameSelection.getOrNull(0)
+    // Real `metadataElement` -- see esDeHiddenByMetadataFlag's own doc comment.
+    if (esDeHiddenByMetadataFlag(element, selected)) return
+    // Real ImageComponent size group -- `size` / `maxSize` / `cropSize` as
+    // one first-match chain, each with its OWN scaling verb. See
+    // [dev.droidtop.library.theme.esDeImageArea]. A full-screen
+    // `<size>1 1</size>` background stretches to the screen and a
+    // `cropSize`-only element fills its declared box.
+    val imageArea = esDeImageArea(
+        size = element.pairOrNull("size"),
+        maxSize = element.pairOrNull("maxSize"),
+        cropSize = element.pairOrNull("cropSize"),
+        areaWidth = viewWidth.value,
+        areaHeight = viewHeight.value,
+    )
+    val width = imageArea.width.dp
+    val height = imageArea.height.dp
+    val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)
+    // Real `scrollFadeIn` -- multiplies into the element's own real
+    // opacity rather than replacing it, matching real ES-DE's own
+    // setOpacity animation running on top of the themed value
+    // (GamelistView.cpp:896-903).
+    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f) *
+        esDeScrollFadeInAlpha(element, selected)
+
+    val gradient = esDeImageGradient(element)
+    if (gradient != null) {
+        EsDeGradientImage(
+            gradient, offsetX, offsetY, width, height, opacity,
+            path = element.existingPathOrNull("path"),
+        ) { path, modifier ->
+            AsyncImage(model = path, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = modifier)
+        }
+        return
+    }
+
+    // Real gameselector-driven artwork: an element with `gameselectorEntry`
+    // (DEcaffe's own game1..game9 mosaic tiles) has no static `path` of
+    // its own at all -- its real image comes from whichever game
+    // GameSelector picked for that slot.
+    //
+    // WHICH media of that game is the element's own real `imageType`
+    // (ImageComponent.cpp:612-647 parses it; GamelistView.cpp:1255-1330
+    // resolves it): the theme's own declared order, first type that
+    // exists wins, resolved through LibraryEntry.mediaLocator.
+    // The walk ends where ES-DE's does: at the element's own `default`.
+    val gameselectorEntry = element.valueOrNull<EsDeThemeValue.UInt>("gameselectorEntry")?.value?.toInt()
+    val imageTypes = remember(element) {
+        EsDeImageTypes.forImageElement(element.valueOrNull<EsDeThemeValue.Str>("imageType")?.value)
+    }
+    // Real precedence (GamelistView.cpp:834 + SystemView.cpp:1042-1043):
+    // DECLARING an imageType is what makes an image element game-driven,
+    // whether or not it also names a gameselectorEntry -- ES-DE resolves
+    // per-game media for every image component whose type list is
+    // non-empty, and skips every component whose list is empty. The
+    // entry index defaults to 0 (`getThemeGameSelectorEntry`'s own
+    // default, clamped to the selector's game count, SystemView.cpp:1069
+    // -1072), which is the currently selected game.
+    val path = if (imageTypes.isNotEmpty()) {
+        rememberGameMedia(gameSelection.getOrNull(gameselectorEntry ?: 0), imageTypes)
+        // Nothing resolved: real ES-DE calls setImage("") and the
+        // element's own `default` is what remains (GamelistView.cpp:1331
+        // -1334). `path` is deliberately NOT consulted -- a game-driven
+        // element's static path is not a fallback in real ES-DE -- and
+        // neither is the entry's pre-resolved artwork, as in the primary
+        // components' own chain: a theme asking for a marquee and getting
+        // the cover back is not the theme.
+            ?: element.existingPathOrNull("default")
+    } else if (gameselectorEntry != null) {
+        gameSelection.getOrNull(gameselectorEntry)?.artworkUri
+    } else {
+        // Real ImageComponent behavior: `path` applies only when its file
+        // actually exists, else the element's own `default` image does --
+        // real ES-DE's parser keeps a PATH property even when the file is
+        // missing (ThemeData.cpp:2323-2377 only logs), so the existence
+        // check must happen here at apply time. Art Book Next's system
+        // logo is the real confirmed case: `<path>` templated on
+        // ${system.theme} with a real `<default>` fallback logo for
+        // systems it has no art for -- without this check the dead path
+        // rendered nothing and the declared fallback never showed.
+        // Real `gameOverridePath` (ImageComponent.cpp:723-736, :147-161,
+        // GamelistView.cpp:1336-1337): a per-game replacement for a
+        // STATIC theme image, addressed by the game's own basename. It is
+        // read only on this branch because that is ES-DE's own condition
+        // -- it parses the property only for an element with no
+        // `imageType`, under the source comment "it's by design not
+        // possible to override scraped media".
+        // The override is a file per game, so it is looked for on IO like
+        // the game's own media (see rememberOffMain).
+        val declared = element.existingPathOrNull("path")
+        val locator = gameSelection.getOrNull(0)?.mediaLocator
+        val gameOverridePath = element.pathOrNull("gameOverridePath")
+        val overridden = if (gameOverridePath != null && locator != null) {
+            rememberOffMain(gameOverridePath, locator) {
+                esDeGameOverrideImage(
+                    gameOverridePath = gameOverridePath,
+                    system = locator.system,
+                    baseName = locator.baseName,
+                    originalPath = null,
+                )
+            }
+        } else {
+            null
+        }
+        overridden ?: declared ?: element.existingPathOrNull("default")
+    } ?: return
+    // Real ImageComponent::resize (ImageComponent.cpp:775-828): the
+    // element's own mSize is NOT always the declared box. For `maxSize`
+    // (:788-801) it is the FITTED size, and for a `size` with one axis
+    // left at zero (:814-821) the missing axis is derived from the
+    // source's aspect ratio. `origin` then anchors that real size the way
+    // GuiComponent::getPosition does for every ES-DE component. droidtop
+    // anchored the declared box instead, so decaffe's own off-centre edge
+    // art (`back`/`back2`: maxSize 0.5 x 0.77, origin 0 0.5) sat in the
+    // wrong place, and a one-axis `size` produced a box of zero height
+    // and drew nothing at all. A TILED image keeps the box, which is
+    // ES-DE's own :784-786. The intrinsic size needs a decode, which is
+    // why this runs here rather than inside esDeImageArea.
+    val tileEnabled = element.valueOrNull<EsDeThemeValue.Bool>("tile")?.value == true
+    val intrinsic = rememberIntrinsicImageSize(if (tileEnabled) null else path)
+    val paint = esDeStaticImagePaint(element, viewWidth, viewHeight, imageArea, intrinsic)
+    val placement = paint.modifier
+    val imageColorFilter = paint.colorFilter
+    val filterQuality = paint.filterQuality
+
+    // Real `tile` -- repeats the source texture across the element's box
+    // instead of stretching one copy over it. Falls through to the plain
+    // stretched draw below when the source can't be decoded to a bitmap
+    // (an SVG tile) -- see rememberTilePixels' own doc comment.
+    val tileSize = element.valueOrNull<EsDeThemeValue.Pair>("tileSize")
+    val density = LocalDensity.current
+    // `interpolation` on a tiled image (ImageComponent.cpp:590).
+    // This Compose version's ImageShader takes no filterQuality
+    // and a per-tile drawImage loop would be tens of thousands of
+    // draws, so the resampling happens ONCE instead: the tile is
+    // scaled to the size the theme asked for with the filter the
+    // theme asked for, and the shader then repeats it one to one.
+    // A theme that declares nothing keeps the platform's filtered
+    // default, exactly as esDeFilterQuality's own doc comment
+    // explains for every other image path.
+    val tilePixels = rememberTilePixels(
+        path = if (tileEnabled) path else null,
+        declaredWidthPx = if (tileSize == null) null else with(density) { (viewWidth * tileSize.x.coerceIn(0f, 1f)).toPx() },
+        declaredHeightPx = if (tileSize == null) null else with(density) { (viewHeight * tileSize.y.coerceIn(0f, 1f)).toPx() },
+        nearest = esDeFilterQuality(element) == FilterQuality.None,
+    )
+    if (tilePixels != null) {
+        EsDeTiledImage(element, tilePixels, placement, opacity, imageColorFilter)
+        return
+    }
+
+    AsyncImage(
+        model = path,
+        contentDescription = null,
+        // Real ES-DE `<color>` on an image is a colorSHIFT -- a real
+        // multiply of the color into the texture's own existing pixels
+        // (ImageComponent::setColorShift, real default 0xFFFFFFFF = a
+        // true no-op multiply), not a full replace. Compose's default
+        // ColorFilter.tint blend mode is SrcIn, which REPLACES every
+        // opaque source pixel with a flat color and turns detailed art into
+        // a silhouette (checked against the theme's bundled reference
+        // render). The colorShift is the multiply ROW of esDeColorMatrix,
+        // so it composes with the element's own brightness/saturation in
+        // one filter.
+        colorFilter = imageColorFilter,
+        alpha = opacity,
+        filterQuality = filterQuality,
+        // The verb the element's own size group chose, not a fixed one
+        // (ImageComponent.cpp:528-557 and `resize()`): STRETCH for an
+        // exact `size`, FIT for `maxSize`, CROP for `cropSize`. `cropSize`
+        // stays an honest approximation of ES-DE's own sub-rectangle crop
+        // -- Compose's Crop fills the box and trims the overflowing axis
+        // symmetrically, and this renderer decodes no `cropPos`.
+        // Real `cropPos` -- which part of the texture a `cropSize` crop keeps
+        // (see esDeCropBias). Compose's own Crop is centred, which is ES-DE's
+        // default.
+        alignment = paint.alignment,
+        contentScale = paint.contentScale,
+        modifier = placement,
+    )
+}
+
+/**
+ * [entry]'s media for [imageTypes] ([LibraryEntry.mediaForImageTypes]),
+ * looked up on IO rather than in composition. See [rememberOffMain].
+ */
+@Composable
+private fun rememberGameMedia(entry: LibraryEntry?, imageTypes: List<String>): String? {
+    val locator = entry?.mediaLocator ?: return null
+    return rememberOffMain(locator, imageTypes) { entry.mediaForImageTypes(imageTypes) }
+}
+
+/**
+ * A per-game file question ([resolve]) answered on [Dispatchers.IO],
+ * never in composition. The media folders are listed and re-checked by
+ * [dev.droidtop.library.EsDeArtwork] (a listing, then a `stat` every
+ * two seconds), so a themed element never asks on the main thread or on
+ * every recomposition. Keyed on [key1] and [key2] and on
+ * the media folders' generation, so media written or found later is
+ * picked up. Until the first answer lands the element draws what a miss
+ * draws; after that, moving to another game keeps the previous answer
+ * on screen for the moment the next one takes rather than flashing
+ * empty.
+ */
+@Composable
+private fun rememberOffMain(key1: Any?, key2: Any?, resolve: () -> String?): String? {
+    val answer by produceState<String?>(null, key1, key2, dev.droidtop.library.EsDeArtwork.mediaGeneration) {
+        value = withContext(Dispatchers.IO) { resolve() }
+    }
+    return answer
+}
+
+/**
+ * The source image's own intrinsic pixel size, for the two
+ * [dev.droidtop.library.theme.esDeImageFittedSize] branches that need it.
+ * A bounds-only decode (`inJustDecodeBounds`), so no bitmap is ever
+ * allocated -- ES-DE reads the same number from
+ * `Texture::getSourceImageSize()` (ImageComponent.cpp:780).
+ *
+ * Null for a path that is absent or that BitmapFactory cannot read the
+ * bounds of -- notably SVG, the same honest gap [rememberTileBitmap]
+ * already has. The caller then keeps the declared box.
+ */
+@Composable
+private fun rememberIntrinsicImageSize(path: String?): kotlin.Pair<Float, Float>? {
+    val size by produceState<kotlin.Pair<Float, Float>?>(initialValue = null, path) {
+        value = if (path == null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(path, options)
+                    if (options.outWidth > 0 && options.outHeight > 0) {
+                        options.outWidth.toFloat() to options.outHeight.toFloat()
+                    } else {
+                        null
+                    }
+                }.getOrNull()
+            }
+        }
+    }
+    return size
+}
+
+/**
+ * A tiled theme image's one tile, at the size the `tile`/`tileSize` rules give it ([esDeTileSize]), with the filter
+ * the theme asked for. Those rules need the source's real intrinsic pixel size (ImageComponent.cpp:838-850), which
+ * Coil's AsyncImage never hands back, so the file is read with BitmapFactory: its bounds first, then the pixels at
+ * the largest power-of-two sample that still covers the tile ([esDeTileSampleSize]), then resampled to the tile. A
+ * 2000 px cover tiled at 200 px used to be decoded whole for every tile element and resampled in composition, on the
+ * main thread (mytop-project/tracker#733). All of it runs on IO, and the result is kept in [TileCache].
+ *
+ * Null for [path] null (the element isn't tiled), for a size the rules turn tiling off for, and for any file
+ * BitmapFactory can't decode -- notably SVG, which is the honest gap here: an SVG tile falls back to the plain
+ * stretched draw rather than being rendered as something invented.
+ */
+@Composable
+private fun rememberTilePixels(path: String?, declaredWidthPx: Float?, declaredHeightPx: Float?, nearest: Boolean): ImageBitmap? {
+    val pixels by produceState<ImageBitmap?>(initialValue = null, path, declaredWidthPx, declaredHeightPx, nearest) {
+        value = if (path == null) null else withContext(Dispatchers.IO) {
+            runCatching { TileCache.tile(path, declaredWidthPx, declaredHeightPx, nearest) }.getOrNull()
+        }
+    }
+    return pixels
+}
+
+/** The tiles [rememberTilePixels] made, by file (and its last change), tile size and filter; an eighth of the heap. */
+private object TileCache {
+    private val cache = object : android.util.LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.asAndroidBitmap().allocationByteCount
+    }
+
+    fun tile(path: String, declaredWidthPx: Float?, declaredHeightPx: Float?, nearest: Boolean): ImageBitmap? {
+        val file = java.io.File(path)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val tile = esDeTileSize(declaredWidthPx, declaredHeightPx, bounds.outWidth.toFloat(), bounds.outHeight.toFloat()) ?: return null
+        val key = "$path|${file.lastModified()}|${tile.first}x${tile.second}|$nearest"
+        cache.get(key)?.let { return it }
+        val sample = esDeTileSampleSize(bounds.outWidth, bounds.outHeight, tile.first, tile.second)
+        val decoded = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        return esDeResampledTile(decoded.asImageBitmap(), tile.first, tile.second, nearest).also { cache.put(key, it) }
+    }
+}
+
+/**
+ * ES-DE `TextComponent` behavior: `text`, `color` and `pos`, plus
+ * `fontSize`, `horizontalAlignment`, `verticalAlignment`, `letterCase`,
+ * `backgroundColor`, `opacity` and `lineSpacing`. `text` elements are how
+ * a theme renders every plain label (headers, info-panel fields, ...), so
+ * they take the theme's own `fontSize` (a fraction of the font reference
+ * size, the same convention as textlist rows), never Compose's default.
+ *
+ * `size`, when the theme declares one, becomes both a real wrap width
+ * (`fillMaxWidth` + `TextAlign`) and a real box for `verticalAlignment`
+ * to position within (`Box`'s own `contentAlignment`) -- matching real
+ * ES-DE's own "mSize.y acts as a bounding box the text centers/aligns
+ * within" behavior (`TextComponent::onTextUpdated`). An element with no
+ * `size` at all (common for a single short label) is placed from `pos`
+ * and `origin` against its measured size ([EsDeAutoOriginBox]), since
+ * there is no declared box to align within.
+ */
+@Composable
+private fun EsDeThemedText(
+    element: EsDeThemeElement,
+    viewWidth: Dp,
+    viewHeight: Dp,
+    gameSelection: List<LibraryEntry>,
+    systemContext: EsDeSystemContext? = null,
+    // Real `isCollection()` guard on `systemNameSuffix`; see where it is read.
+    collectionGamelist: Boolean = false,
+) {
+    // Real `metadataElement` -- see esDeHiddenByMetadataFlag's own doc
+    // comment. `text` is where real themes flag it most (five of the ten
+    // measured for this pass), since a hidden-metadata game is exactly the
+    // case where a theme wants its per-game labels to disappear.
+    if (esDeHiddenByMetadataFlag(element, gameSelection.getOrNull(0))) return
+    // Real gameselector-bound title text (DEcaffe's own `text name="game"`,
+    // `metadata=name`): a metadata-bound element has no static `text`
+    // property of its own, so it is resolved here before the plain
+    // `?: return` below. ES-DE convention when `gameselectorEntry` is omitted on a metadata-bound element:
+    // implicitly entry 0 of whichever gameselector is in scope (matches
+    // DEcaffe's own pairing of this element with `screen2`'s explicit
+    // `gameselectorEntry=0` poster -- same featured game, paired caption).
+    // Beyond "name", LibraryEntry models the rest of ES-DE's own MetaData
+    // fields (description/developer/publisher/genre/players: see that
+    // field's own doc comment), so every metadata-bound `text` element for
+    // these keys resolves to scraped data, falling back to `defaultValue`
+    // only when there is none.
+    val metadata = element.valueOrNull<EsDeThemeValue.Str>("metadata")?.value
+    val gameselectorEntry = element.valueOrNull<EsDeThemeValue.UInt>("gameselectorEntry")?.value?.toInt() ?: 0
+    val selectedGame = gameSelection.getOrNull(gameselectorEntry)
+    // `metadata="description"` is the THEME key (GamelistView::getMetadataValue,
+    // GamelistView.cpp:1007-1008: `if (metadata == "description") return
+    // file->metadata.get("desc")`), so the theme key "description" maps to
+    // the FILE's internal "desc" field; they are NOT the same string, and
+    // the match here is on "description" (decaffe's theme.xml declares
+    // `<metadata>description</metadata>`). Per-game text metadata keys ES-DE themes actually use, transcribed from the
+    // same
+    // function (GamelistView.cpp:1005-1040): description/developer/
+    // publisher/genre/players/favorite/completed/kidgame/broken/manual/
+    // playtime/altemulator.
+    val metadataText = when (metadata) {
+        "name" -> selectedGame?.title
+        "description" -> selectedGame?.description
+        "developer" -> selectedGame?.developer
+        "publisher" -> selectedGame?.publisher
+        "genre" -> selectedGame?.genre
+        "players" -> selectedGame?.players
+        "favorite" -> selectedGame?.favorite?.let { if (it) "yes" else "no" }
+        "completed" -> selectedGame?.completed?.let { if (it) "yes" else "no" }
+        "kidgame" -> selectedGame?.kidGame?.let { if (it) "yes" else "no" }
+        "broken" -> selectedGame?.broken?.let { if (it) "yes" else "no" }
+        "manual" -> selectedGame?.let { if (it.manualUri != null) "yes" else "no" }
+        "altemulator" -> selectedGame?.altEmulator
+        // Real ES-DE format (File::getPlayTimeString): "Xh Ym", or "Never
+        // played" for zero. droidtop records launches (last played, count)
+        // but not session length, so playtime stays 0 for a game that has
+        // been launched: that reads "Played", never "Never played"
+        // (mytop-project/tracker#82 console pass).
+        "playtime" -> selectedGame?.let { playtimeLabel(it.playtimeSeconds, it.lastPlayedEpochMs, it.playCount.toLong()) }
+        else -> null
+    }
+    val resolvedText = element.resolveThemeText(metadataText, systemContext) ?: return
+    EsDeThemeText(
+        element, viewWidth, viewHeight, resolvedText,
+        fontFamily = themeFontFamily(element),
+        resetKey = selectedGame?.id,
+        sourceSystemName = if (metadata == "name" && collectionGamelist) selectedGame?.systemId else null,
+    )
+}
+
+/** Real `horizontalAlignment` as a Compose [TextAlign]; real default ALIGN_LEFT. */
+/**
+ * Real `video` element playback -- a real ExoPlayer/media3 instance
+ * (`androidx.media3:media3-exoplayer`, `:media3-ui`), not a static poster,
+ * when the selected game has a real, scraped [LibraryEntry.videoUri] (see
+ * [dev.droidtop.library.EsDeArtwork.resolveVideo]'s own doc comment for
+ * the real ES-DE `videos` media-type convention this reads).
+ *
+ * Real `iterationCount` (VideoComponent.cpp:237-238, clamped 0..10 with 0
+ * meaning "loop forever" -- the real default) and `onIterationsDone`
+ * (:240-251) decide what happens at the end. ES-DE counts completed plays
+ * in `VideoFFmpegComponent::handleLooping` (:1711-1723) and restarts the
+ * stream while `playCount < iterationCount`; once the count is reached
+ * `render()` returns before drawing anything at all (:200-203), except
+ * that `onIterationsDone=image` draws the element's own static image
+ * instead. Both branches are ported here, so a theme asking for a single
+ * play gets one play, not an endless `REPEAT_MODE_ONE` loop.
+ *
+ * Real `audio` (VideoComponent.cpp:254-255, default true): the theme
+ * decides whether the preview has sound. Playback is additionally tied to
+ * droidtop's launch audio hand-off ([dev.droidtop.runtime.AudioHandOff]):
+ * whenever another app comes in front the player is faded out and
+ * released, and while the hand-off lasts this element draws its static
+ * image -- which is what makes honouring an audible default safe here;
+ * inventing one silent-by-default rule for every theme is not what ES-DE
+ * does.
+ *
+ * Falls back to [EsDeThemedFallbackImage]'s exact same static-poster path
+ * (its own `default`/`defaultImage`/`path`/gameselector-artwork chain)
+ * when no video is present -- e.g. this specific game was never scraped
+ * for video, or this is a gameselector mosaic-tile slot with no video
+ * concept at all.
+ */
+@Composable
+private fun EsDeThemedVideo(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp, gameSelection: List<LibraryEntry>) {
+    val gameselectorEntry = element.valueOrNull<EsDeThemeValue.UInt>("gameselectorEntry")?.value?.toInt()
+    val selected = gameSelection.getOrNull(gameselectorEntry ?: 0)
+    // Real `metadataElement` -- see esDeHiddenByMetadataFlag's own doc comment.
+    if (esDeHiddenByMetadataFlag(element, selected)) return
+    val videoUri = selected?.videoUri
+    // No player at all while another app has the audio (tracker#160).
+    val audioHandedOff by dev.droidtop.runtime.AudioHandOff.handedOff.collectAsState()
+    if (videoUri == null || audioHandedOff) {
+        EsDeThemedFallbackImage(element, viewWidth, viewHeight, gameSelection)
+        return
+    }
+
+    // Real `scanlines` (VideoComponent.cpp:436-446) is a deliberate
+    // exception with a licensing reason, not an unfinished item. ES-DE's
+    // scanline rendering is one specific shader --
+    // `resources/shaders/glsl/scanlines.glsl`, a phosphor shader taken
+    // from RetroArch and carrying its own "GNU General Public License
+    // version 2 or later" header. droidtop's own code takes the most
+    // permissive licence its upstreams allow, and copying that shader in
+    // would make the whole app GPL. Writing a different scanline effect
+    // instead would not be ES-DE's, so the honest answer is to draw no
+    // scanlines rather than to draw ours and call it parity. The same
+    // line is already drawn for ES-DE's Qt-resource badge and button art.
+    //
+    // Real `delay` (VideoComponent.cpp:325-330): seconds, clamped to
+    // 0..15, before playback starts -- and real ES-DE sets
+    // `showStaticImageDelay` when it is non-zero (VideoComponent.cpp:329-
+    // 330), i.e. the element's own static image is what fills the delay,
+    // which is exactly the fallback this renderer already draws. Keyed on
+    // the video itself so moving the cursor to another game restarts the
+    // delay rather than skipping it.
+    val delaySeconds = (element.valueOrNull<EsDeThemeValue.FloatValue>("delay")?.value ?: 0f)
+        .coerceIn(0f, 15f)
+    var delayElapsed by remember(videoUri) { mutableStateOf(delaySeconds == 0f) }
+    LaunchedEffect(videoUri, delaySeconds) {
+        if (delaySeconds > 0f) {
+            delay((delaySeconds * 1000f).toLong())
+            delayElapsed = true
+        }
+    }
+    if (!delayElapsed) {
+        EsDeThemedFallbackImage(element, viewWidth, viewHeight, gameSelection)
+        return
+    }
+
+    // The playing surface's own real size group -- `size` / `maxSize` /
+    // `cropSize` as one first-match chain with its own verb
+    // (VideoComponent.cpp:179-211), see
+    // [dev.droidtop.library.theme.esDeVideoArea]. The generic element
+    // helper reads only `size`/`maxSize`, so it is not used here:
+    // decaffe's own `cropSize`-only system-view preview fills its declared
+    // 0.58 x 0.77 box.
+    val videoArea = esDeVideoArea(
+        videoSize = element.pairOrNull("size"),
+        videoMaxSize = element.pairOrNull("maxSize"),
+        videoCropSize = element.pairOrNull("cropSize"),
+        areaWidth = viewWidth.value,
+        areaHeight = viewHeight.value,
+    )
+    val width = videoArea.width.dp
+    val height = videoArea.height.dp
+    val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)
+    // Real `videoCornerRadius` (VideoComponent.cpp:291-293) -- the PLAYING
+    // surface's own radius. `imageCornerRadius` (VideoComponent.cpp:287-
+    // 289) is a separate real property belonging to this element's static
+    // image, which is why it stays where it is, in
+    // EsDeThemedFallbackImage. A theme can round its static poster and its
+    // playing video independently.
+    val cornerRadiusFraction = (element.valueOrNull<EsDeThemeValue.FloatValue>("videoCornerRadius")?.value ?: 0f)
+        .coerceIn(0f, 0.5f)
+    val cornerRadius = (cornerRadiusFraction * viewWidth.value).dp
+    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f) *
+        esDeScrollFadeInAlpha(element, selected)
+
+    // Real `iterationCount` (VideoComponent.cpp:237-238): 0..10, 0 means
+    // loop forever, which is also the real default.
+    val iterationCount = (element.uintOrNull("iterationCount")?.toInt() ?: 0).coerceIn(0, 10)
+    // Real `onIterationsDone` (VideoComponent.cpp:240-251): "nothing" (the
+    // real default) or "image"; anything else warns and keeps the default.
+    val showImageWhenDone = element.strOrNull("onIterationsDone") == "image"
+    // Real `audio` (VideoComponent.cpp:254-255), real default true.
+    val playAudio = element.boolOrNull("audio") ?: true
+
+    val context = LocalContext.current
+    var videoSize by remember(videoUri) { mutableStateOf(VideoSize.UNKNOWN) }
+    // ES-DE's own mPlayCount (VideoComponent.cpp:59, reset on every new
+    // stream at :518) -- completed plays of THIS video.
+    var playCount by remember(videoUri) { mutableStateOf(0) }
+    val player = remember(videoUri) {
+        ExoPlayer.Builder(context).build().apply {
+            // Preview audio is media: handleAudioFocus requests focus on
+            // play and abandons it on release, so a launched app finds
+            // focus already given back (tracker#160).
+            setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            setMediaItem(MediaItem.fromUri(videoUri))
+            // Only ES-DE's "loop forever" case maps to the player's own
+            // repeat; a finite count is counted in the listener below,
+            // exactly as handleLooping does.
+            repeatMode = if (iterationCount == 0) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            prepare()
+            playWhenReady = true
+        }
+    }
+    LaunchedEffect(player, playAudio) { player.volume = if (playAudio) 1f else 0f }
+    DisposableEffect(player, playAudio) {
+        ShellAudio.register(player) { if (playAudio) 1f else 0f }
+        onDispose { ShellAudio.unregister(player) }
+    }
+    DisposableEffect(player) {
+        // The decoded frame's real dimensions are what real ES-DE's own
+        // fit and pillarbox rules are computed from
+        // (VideoFFmpegComponent.cpp:122) -- ExoPlayer only knows them once
+        // the track is read, so the geometry below recomposes when it does.
+        val listener = object : Player.Listener {
+            override fun onVideoSizeChanged(size: VideoSize) {
+                videoSize = size
+            }
+
+            // VideoFFmpegComponent::handleLooping (:1711-1723): count the
+            // completed play, then restart while more iterations remain.
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state != Player.STATE_ENDED || iterationCount == 0) return
+                playCount += 1
+                if (playCount < iterationCount) {
+                    player.seekTo(0)
+                    player.play()
+                }
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            ShellAudio.dispose(player)
+        }
+    }
+
+    // VideoFFmpegComponent.cpp:200-203: once the iterations are done the
+    // component renders NOTHING -- not even its black frame -- unless
+    // `onIterationsDone=image`, in which case it renders its static image.
+    if (iterationCount != 0 && playCount >= iterationCount) {
+        if (showImageWhenDone) {
+            EsDeThemedFallbackImage(element, viewWidth, viewHeight, gameSelection)
+        }
+        return
+    }
+
+    // Real `pillarboxes` (VideoComponent.cpp:419-420, default TRUE at
+    // VideoComponent.cpp:51) and `pillarboxThreshold`
+    // (VideoComponent.cpp:430-434, real defaults 0.85/0.90 at
+    // VideoComponent.cpp:39). See EsDeVideoLayout.kt for the geometry and
+    // for the RESIZE_MODE_ZOOM cropping bug this replaces.
+    val drawPillarboxes = element.valueOrNull<EsDeThemeValue.Bool>("pillarboxes")?.value ?: true
+    val threshold = element.valueOrNull<EsDeThemeValue.Pair>("pillarboxThreshold")
+    // Real ES-DE stretches only for a two-component `size`; `maxSize`
+    // fits (VideoFFmpegComponent.cpp:127-142 vs :173-176). Every one of
+    // the ten real themes measured for this pass uses `maxSize`.
+    val declaredSize = element.valueOrNull<EsDeThemeValue.Pair>("size")
+    val stretch = declaredSize != null && declaredSize.x > 0f && declaredSize.y > 0f
+    val frame = esDeVideoFrame(
+        areaWidth = width.value,
+        areaHeight = height.value,
+        sourceWidth = videoSize.width,
+        sourceHeight = videoSize.height,
+        stretch = stretch,
+        drawPillarboxes = drawPillarboxes,
+        thresholdX = threshold?.x ?: 0.85f,
+        thresholdY = threshold?.y ?: 0.90f,
+        cornerRadius = cornerRadius.value,
+    )
+
+    // Real `fadeInType` (VideoComponent.cpp:332-345, real default "black"
+    // at :29): it decides whether the BLACK FRAME behind the video is
+    // rendered at all -- "transparent" switches it off, so the video fades
+    // up over whatever art is behind it instead of out of a black rect
+    // (VideoFFmpegComponent.cpp:220-223 gates the frame on exactly that
+    // flag). Note this also removes the pillarbox fill, because in ES-DE
+    // the pillarboxes ARE that same black frame, offset.
+    val renderBlackFrame = element.strOrNull("fadeInType") != "transparent"
+    // Real `fadeInTime` (VideoComponent.cpp:347-348): seconds, clamped
+    // 0-8, real default 1000 ms (:57). ES-DE resets mFadeIn to 0 whenever a
+    // new stream starts (VideoFFmpegComponent.cpp:1655) and ramps the
+    // video's own vertex opacity up over that time (:327) -- so it is the
+    // SURFACE that fades, not the black frame behind it, and the key here
+    // is the video itself so moving the cursor re-runs the fade.
+    val fadeInTimeMs = ((element.floatOrNull("fadeInTime") ?: 1f).coerceIn(0f, 8f) * 1000f).toInt()
+    var fadeInTarget by remember(videoUri) { mutableStateOf(fadeInTimeMs == 0) }
+    LaunchedEffect(videoUri) { fadeInTarget = true }
+    val fadeIn by animateFloatAsState(
+        targetValue = if (fadeInTarget) 1f else 0f,
+        animationSpec = tween(durationMillis = fadeInTimeMs),
+        label = "esDeVideoFadeIn",
+    )
+
+    // Real colour pipeline on the PLAYING surface. ES-DE runs every video
+    // frame through the same core.glsl the image path uses, so `color`
+    // (a colorSHIFT, VideoComponent.cpp:395-399), `colorEnd`/`gradientType`
+    // (:400-417), `brightness` and `saturation` (GuiComponent.cpp:393-405)
+    // all apply to the video and not only to the static poster.
+    // `android.graphics.RenderEffect` is the one place a View hierarchy can
+    // take a colour matrix, which is why brightness/saturation are gated on
+    // API 31; the colorShift half is a Modulate blend pass and needs no such
+    // gate, the same way the carousel's own item gradient works.
+    val videoTint = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) }
+    val videoTintEnd = element.valueOrNull<EsDeThemeValue.Color>("colorEnd")?.let { colorOf(it) } ?: videoTint
+    val videoGradientHorizontal = element.strOrNull("gradientType") != "vertical"
+    val videoBrightness = (element.floatOrNull("brightness") ?: 0f).coerceIn(-2f, 2f)
+    val videoSaturation = (element.floatOrNull("saturation") ?: 1f).coerceIn(0f, 1f)
+
+    Box(
+        modifier = Modifier
+            .absoluteOffset(x = offsetX, y = offsetY)
+            // Real `rotation` on the PLAYING surface, not just on the static
+            // poster fallback: ES-DE's VideoComponent is a GuiComponent like
+            // any other and its render multiplies by the same getTransform
+            // (VideoComponent.cpp:261 reads the property,
+            // GuiComponent.cpp:305-315 applies it). Wrapping the whole
+            // element means the black pillarbox frame turns with the video,
+            // which is what ES-DE does -- it draws that rect under the same
+            // matrix (VideoFFmpegComponent.cpp:220-223).
+            .esDeRotation(element)
+            .size(width = width, height = height)
+            .graphicsLayer { alpha = opacity },
+        contentAlignment = Alignment.Center,
+    ) {
+        // The black frame real ES-DE renders BEHIND every video
+        // (VideoFFmpegComponent.cpp:220-223) -- it is what the
+        // pillarboxes/letterboxes actually are, and it also covers the
+        // moment before the first frame decodes.
+        if (renderBlackFrame) {
+            Box(
+                modifier = Modifier
+                    .size(width = frame.frameWidth.dp, height = frame.frameHeight.dp)
+                    .let { if (cornerRadius > 0.dp) it.clip(RoundedCornerShape(cornerRadius)) else it }
+                    .background(Color.Black),
+            )
+        }
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = false
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    this.player = player
+                    // Real ES-DE CONTAINS the video in its themed area
+                    // (VideoFFmpegComponent.cpp:127-142) or stretches it
+                    // (:173-176) -- it never crops, which is what the
+                    // previous RESIZE_MODE_ZOOM did.
+                    resizeMode = if (stretch) {
+                        AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    } else {
+                        AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                }
+            },
+            update = { view ->
+                // The colour matrix half of the pipeline. One ColorMatrix,
+                // built by the same esDeImageColorFilter the image and item
+                // paths use, so there is a single implementation of ES-DE's
+                // own brightness-then-saturation-then-shift order; a flat
+                // `color` goes in here and a gradient one is left to the
+                // blend pass below, exactly as the carousel item does it.
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    view.setRenderEffect(
+                        EsDeVideoRenderEffect.of(
+                            tint = if (esDeHasColorGradient(videoTint, videoTintEnd)) null else videoTint,
+                            saturation = videoSaturation,
+                            brightness = videoBrightness,
+                        ),
+                    )
+                }
+            },
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = fadeIn }
+                .esDeColorShiftGradient(videoTint, videoTintEnd, videoGradientHorizontal)
+                .let {
+                    if (cornerRadius > 0.dp && frame.roundVideoCorners) {
+                        it.clip(RoundedCornerShape(cornerRadius))
+                    } else {
+                        it
+                    }
+                },
+        )
+    }
+}
+
+/**
+ * Real `animation` element playback -- actual GIF/APNG frame animation
+ * (APNG4Android's [GifDrawable]/[APNGDrawable], one shared
+ * FrameAnimationDrawable API for both formats), replacing the static
+ * first-frame-image fallback this element type rendered through before.
+ * Dispatch is real ES-DE's own extension-based one (see
+ * [esDeAnimationKind]); like real ES-DE, a component only exists when
+ * `path` is declared AND the file exists (SystemView.cpp:646 gates on
+ * `has("path")`; there is no `default` fallback property in the real
+ * animation schema, unlike image/video -- confirmed against
+ * ThemeData.cpp:415-438's property list).
+ *
+ * Lottie (".json") is its own component in ES-DE too
+ * (LottieAnimComponent), with its own sizing from the file's viewport and
+ * a `scaleFactor` the GIF path has no use for -- see [EsDeLottieAnimation].
+ * The colour, rotation, opacity and corner properties below reach it
+ * through the same modifier and colour filter.
+ *
+ * Real properties applied: pos/size/maxSize/origin/rotation/opacity via
+ * the same [sizeOf]/[positionOf]/graphicsLayer helpers every other
+ * element uses; `color` as a real multiply colour shift, through the same
+ * shared colour matrix every other element uses (see the Modulate
+ * rationale in [EsDeThemedImage]);
+ * `cornerRadius` against screen WIDTH (GIFAnimComponent.cpp:399-401,
+ * same axis exception as image); `iterationCount` via
+ * FrameAnimationDrawable.setLoopLimit (real range 0-10, 0 = infinite,
+ * GIFAnimComponent.cpp:370-371 / THEMES.md); `brightness`/`saturation` and
+ * `colorEnd`/`gradientType`, through the same shared colour pipeline as
+ * every other element (see [esDeImageColorFilter] and
+ * [esDeColorShiftGradient]).
+ *
+ * `speed` (GIFAnimComponent.cpp:340-341), `direction` (:343-373,
+ * including alternate's iteration-doubling) and `interpolation` (:383-397)
+ * are implemented, but NOT through APNG4Android, which exposes none of
+ * the three -- checked against its own 3.0.2 sources, not assumed:
+ * `FrameSeqDecoder` has no speed or direction control at all, and
+ * `FrameAnimationDrawable`'s `Paint` and its `PaintFlagsDrawFilter` (which
+ * hardcodes FILTER_BITMAP_FLAG) are private finals. A vendored library's
+ * gaps are not droidtop's scope, so when a theme asks for any of the
+ * three the frames are decoded once through the decoder's own public
+ * `getFrameCount`/`getFrameBitmap` and then driven by droidtop's own
+ * clock -- see [esDeAnimationFrame], a port of the frame bookkeeping in
+ * `GIFAnimComponent::update`/`::render`, and [EsDeDrivenAnimation]. A
+ * theme that asks for none of them keeps the library's own playback,
+ * which is the same picture for less memory.
+ *
+ * Real, honest gaps: `stationary`/`metadataElement`, which wait on
+ * per-element opt-outs from the inter-view transitions that now exist.
+ */
+@Composable
+private fun EsDeThemedAnimation(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp) {
+    // No gameSelection parameter, unlike image/video: the real animation
+    // schema has no gameselectorEntry property at all (ThemeData.cpp:
+    // 415-438) -- an animation is always its own declared file.
+    val path = element.existingPathOrNull("path") ?: return
+    val kind = esDeAnimationKind(path)
+    if (kind == EsDeAnimationKind.UNSUPPORTED) {
+        // Same real outcome as ES-DE's own "Invalid theme configuration"
+        // warning path (SystemView.cpp:666-675): no component.
+        android.util.Log.w(
+            "droidtop.EsDeTheme",
+            "animation element ${element.key}: unsupported animation extension ($path)",
+        )
+        return
+    }
+    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f)
+    val tint = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) }
+    // Real `colorEnd`/`gradientType` (GIFAnimComponent.cpp:408-425): the far
+    // end of the POSITIONAL colour-shift gradient, defaulting to `color`
+    // itself, which is how ES-DE detects "no gradient" too. Drawn as the same
+    // Modulate blend pass the carousel items and the video surface use, since
+    // that is the multiply ES-DE's own shader performs.
+    val tintEnd = element.valueOrNull<EsDeThemeValue.Color>("colorEnd")?.let { colorOf(it) } ?: tint
+    val gradientHorizontal = element.strOrNull("gradientType") != "vertical"
+    // Real `brightness` and `saturation` (GuiComponent.cpp:393-405, clamped
+    // -2..2 and 0..1), which core.glsl applies to an animation exactly as to
+    // an image. An ImageView takes a ColorMatrixColorFilter directly, so the
+    // shared esDeImageColorFilter -- the one port of that shader's own
+    // brightness-then-saturation-then-shift order -- replaces the
+    // PorterDuff multiply that could carry only the flat shift.
+    val brightness = (element.floatOrNull("brightness") ?: 0f).coerceIn(-2f, 2f)
+    val saturation = (element.floatOrNull("saturation") ?: 1f).coerceIn(0f, 1f)
+    // Real GIFAnimComponent.cpp:399-401: cornerRadius scales against
+    // screen WIDTH (the same one-axis exception image documents).
+    val cornerRadiusFraction = element.valueOrNull<EsDeThemeValue.FloatValue>("cornerRadius")?.value ?: 0f
+    val cornerRadius = (cornerRadiusFraction * viewWidth.value).dp
+    // Real clamp 0-10, 0 = infinite (GIFAnimComponent.cpp:370-371).
+    // setLoopLimit's own 0 also means unlimited, a direct match.
+    val iterationCount = (element.valueOrNull<EsDeThemeValue.UInt>("iterationCount")?.value?.toInt() ?: 0).coerceIn(0, 10)
+    // Real `direction`/`speed`/`interpolation`. Declaring any of them is
+    // what switches this element onto droidtop's own frame driver, since
+    // the library honours none of them; see this function's doc comment.
+    val animationDirection = EsDeAnimationDirection.of(element.strOrNull("direction"))
+    val animationSpeed = element.floatOrNull("speed")
+    val animationFilterQuality = esDeFilterQuality(element)
+    val drivenPlayback = animationDirection != EsDeAnimationDirection.of(null) ||
+        animationSpeed != null ||
+        animationFilterQuality != null
+    // Real `size` vs `maxSize` semantics, same as sizeOf's own doc
+    // comment: an exact `size` stretches, `maxSize` fits within bounds
+    // preserving aspect -- ImageView scale types express exactly that.
+    val hasExactSize = element.valueOrNull<EsDeThemeValue.Pair>("size") != null
+    // The shared modifier both playback paths place themselves with, so
+    // the two really are the same element drawn two ways.
+    val placeAnimation = { width: Dp, height: Dp ->
+        val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)
+        Modifier
+            .absoluteOffset(x = offsetX, y = offsetY)
+            .size(width = width, height = height)
+            .esDeRotation(element)
+            .graphicsLayer { alpha = opacity }
+            .esDeColorShiftGradient(tint, tintEnd, gradientHorizontal)
+            .let { if (cornerRadius > 0.dp) it.clip(RoundedCornerShape(cornerRadius)) else it }
+    }
+    val animationColorFilter = esDeImageColorFilter(
+        if (esDeHasColorGradient(tint, tintEnd)) null else tint,
+        saturation,
+        brightness,
+        dimming = 1f,
+    )
+    if (kind == EsDeAnimationKind.LOTTIE) {
+        EsDeLottieAnimation(
+            path = path,
+            size = element.pairOrNull("size")?.let { it.x to it.y },
+            maxSize = element.pairOrNull("maxSize")?.let { it.x to it.y },
+            scaleFactor = element.floatOrNull("scaleFactor"),
+            direction = animationDirection,
+            speed = animationSpeed,
+            iterationCount = iterationCount,
+            // ES-DE's Lottie texture magnifies nearest unless the theme says
+            // linear or the element is rotated off a right angle
+            // (LottieAnimComponent.cpp:355-376); the unset case keeps Compose's
+            // filtered default for the reason recorded at esDeFilterQuality.
+            filterQuality = animationFilterQuality ?: FilterQuality.Low,
+            colorFilter = animationColorFilter,
+            viewWidth = viewWidth,
+            viewHeight = viewHeight,
+            place = placeAnimation,
+        )
+        return
+    }
+    val (width, height) = sizeOf(element, viewWidth, viewHeight)
+    val animationModifier = placeAnimation(width, height)
+    if (drivenPlayback) {
+        EsDeDrivenAnimation(
+            path = path,
+            kind = kind,
+            direction = animationDirection,
+            speed = animationSpeed,
+            iterationCount = iterationCount,
+            filterQuality = animationFilterQuality ?: FilterQuality.Low,
+            hasExactSize = hasExactSize,
+            colorFilter = animationColorFilter,
+            modifier = animationModifier,
+        )
+        return
+    }
+    val drawable = remember(path, iterationCount) {
+        val loader = FileLoader(path)
+        val animation: FrameAnimationDrawable<*> = when (kind) {
+            EsDeAnimationKind.GIF -> GifDrawable(loader)
+            else -> APNGDrawable(loader)
+        }
+        animation.setLoopLimit(iterationCount)
+        animation
+    }
+    // FrameAnimationDrawable runs its own decode thread -- stop it when
+    // this element leaves composition (same lifecycle discipline as
+    // EsDeThemedVideo's player.release()).
+    DisposableEffect(drawable) {
+        onDispose { drawable.stop() }
+    }
+    AndroidView(
+        factory = { ctx ->
+            ImageView(ctx).apply {
+                scaleType = if (hasExactSize) ImageView.ScaleType.FIT_XY else ImageView.ScaleType.FIT_CENTER
+                setImageDrawable(drawable)
+            }
+        },
+        update = { view ->
+            if (view.drawable !== drawable) view.setImageDrawable(drawable)
+            // `color` is a multiply colour SHIFT, never a SRC_IN replacement
+            // (GIFAnimComponent's own mColorShift; THEMES.md: "multiplying
+            // each pixel's color by this color value"), and it is the same
+            // multiply the matrix below ends with -- so a flat shift goes in
+            // here and a gradient one is left to the blend pass on the
+            // modifier, never both, or the colour would be applied twice.
+            view.colorFilter = esDeImageColorFilter(
+                if (esDeHasColorGradient(tint, tintEnd)) null else tint,
+                saturation,
+                brightness,
+                dimming = 1f,
+            )?.asAndroidColorFilter()
+        },
+        modifier = animationModifier,
+    )
+}
+
+/**
+ * An `animation` element whose theme asked for something APNG4Android
+ * cannot do -- `direction`, `speed` or `interpolation`. The frames are
+ * decoded once, up front, through the decoder's own public
+ * `getFrameCount`/`getFrameBitmap`, and then droidtop's own clock picks
+ * which one is on screen via [esDeAnimationFrame], the port of
+ * `GIFAnimComponent`'s own frame bookkeeping.
+ *
+ * Two honest limits, both stated rather than hidden:
+ *
+ *  * `getFrameBitmap` decodes from frame zero on every call, so building
+ *    the list costs quadratic decode work in the frame count. It happens
+ *    once, off the main thread, and only for an element that asked for
+ *    this path.
+ *  * Every frame is held as a bitmap. A file whose frames would exceed
+ *    [MAX_DECODED_ANIMATION_BYTES] is left to the library's own streaming
+ *    playback with a warning rather than being allowed to exhaust the
+ *    heap -- the theme's `direction`/`speed` then do not apply, and the
+ *    log says so.
+ *
+ * ES-DE reads ONE frame rate for the whole animation rather than
+ * per-frame delays (GIFAnimComponent.cpp:238 divides `1000 / mFrameRate`
+ * by the speed modifier), so the pace here is the file's own first
+ * non-zero frame duration -- the same number for every animation with a
+ * uniform rate, which is every one ES-DE itself plays correctly.
+ */
+private const val MAX_DECODED_ANIMATION_BYTES = 48L * 1024L * 1024L
+
+private class EsDeDecodedAnimation(val frames: List<ImageBitmap>, val pacingMs: Int)
+
+@Composable
+private fun EsDeDrivenAnimation(
+    path: String,
+    kind: EsDeAnimationKind,
+    direction: EsDeAnimationDirection,
+    speed: Float?,
+    iterationCount: Int,
+    filterQuality: FilterQuality,
+    hasExactSize: Boolean,
+    colorFilter: ColorFilter?,
+    modifier: Modifier,
+) {
+    var decoded by remember(path) { mutableStateOf<EsDeDecodedAnimation?>(null) }
+    var tooLarge by remember(path) { mutableStateOf(false) }
+    LaunchedEffect(path, speed) {
+        val result = withContext(Dispatchers.IO) { esDeDecodeAnimation(path, kind, speed) }
+        if (result == null) tooLarge = true else decoded = result
+    }
+    val animation = decoded
+    if (animation == null) {
+        if (tooLarge) {
+            android.util.Log.w(
+                "droidtop.EsDeTheme",
+                "animation $path: too large to drive frame by frame, so direction/speed do not apply",
+            )
+        }
+        return
+    }
+    // withFrameNanos rather than a timer: the frame index is a pure
+    // function of elapsed time, so it only has to be recomputed when
+    // there is actually a frame to draw it on.
+    var elapsedMs by remember(path) { mutableLongStateOf(0L) }
+    LaunchedEffect(animation) {
+        val start = withFrameNanos { it }
+        while (true) {
+            elapsedMs = withFrameNanos { (it - start) / 1_000_000L }
+        }
+    }
+    val index = esDeAnimationFrame(
+        elapsedMs = elapsedMs,
+        totalFrames = animation.frames.size,
+        targetPacingMs = animation.pacingMs,
+        direction = direction,
+        iterationCount = iterationCount,
+    )
+    Image(
+        bitmap = animation.frames[index.coerceIn(animation.frames.indices)],
+        contentDescription = null,
+        // Same `size` vs `maxSize` verbs as the library path.
+        contentScale = if (hasExactSize) ContentScale.FillBounds else ContentScale.Fit,
+        filterQuality = filterQuality,
+        colorFilter = colorFilter,
+        modifier = modifier,
+    )
+}
+
+/** Null when the file's frames would not fit in [MAX_DECODED_ANIMATION_BYTES], or cannot be decoded. */
+private fun esDeDecodeAnimation(path: String, kind: EsDeAnimationKind, speed: Float?): EsDeDecodedAnimation? {
+    val loader = FileLoader(path)
+    val drawable: FrameAnimationDrawable<*> =
+        if (kind == EsDeAnimationKind.GIF) GifDrawable(loader) else APNGDrawable(loader)
+    val decoder = drawable.frameSeqDecoder
+    val count = decoder.frameCount
+    if (count <= 0) return null
+    val bounds = decoder.bounds
+    val bytes = count.toLong() * bounds.width().toLong() * bounds.height().toLong() * 4L
+    if (bytes > MAX_DECODED_ANIMATION_BYTES) return null
+    val frames = ArrayList<ImageBitmap>(count)
+    for (i in 0 until count) {
+        val bitmap = try {
+            decoder.getFrameBitmap(i)
+        } catch (e: java.io.IOException) {
+            null
+        } ?: return null
+        frames += bitmap.asImageBitmap()
+    }
+    val interval = (0 until count)
+        .firstNotNullOfOrNull { decoder.getFrame(it)?.frameDuration?.takeIf { duration -> duration > 0 } }
+        ?: 100
+    return EsDeDecodedAnimation(frames, esDeAnimationPacingMs(interval, speed))
+}
+
+/**
+ * Real fallback for `video` elements: their own `default`/
+ * `defaultImage`/`path` PATH property when present, shown as a plain
+ * static image -- or, for a gameselector-driven element (DEcaffe's own
+ * `screen2`, the large game-preview poster, which has NO static path
+ * property of its own at all), the selected game's own already-resolved
+ * media for its own declared `imageType`, same real per-game-image
+ * approach as [EsDeThemedImage]'s own gameselectorEntry handling.
+ * [EsDeThemedVideo]'s own fallback when a `video`
+ * element's selected game has no scraped video; `animation` elements now
+ * play for real instead -- see [EsDeThemedAnimation].
+ */
+@Composable
+private fun EsDeThemedFallbackImage(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp, gameSelection: List<LibraryEntry>) {
+    val gameselectorEntry = element.valueOrNull<EsDeThemeValue.UInt>("gameselectorEntry")?.value?.toInt()
+    // A `video` element's own real `imageType` (VideoComponent.cpp:350-391)
+    // selects the STATIC image it shows -- the same GamelistView::
+    // setGameImage call real ES-DE makes for video components
+    // (GamelistView.cpp:836-838) as for image ones. `none` is legal here
+    // and legal ONLY here: it names no media, so it simply matches
+    // nothing and the walk continues, which is exactly what real ES-DE's
+    // setGameImage does with it (its loop has no "none" branch at all --
+    // VideoComponent's mImageTypeNone flag only affects start-delay
+    // behaviour, not which file is chosen).
+    val imageTypes = remember(element) {
+        EsDeImageTypes.forVideoElement(element.valueOrNull<EsDeThemeValue.Str>("imageType")?.value)
+    }
+    // Same real precedence as EsDeThemedImage: a declared imageType makes
+    // this game-driven regardless of gameselectorEntry, and real ES-DE
+    // runs the identical setGameImage call over its video components
+    // (GamelistView.cpp:836-838) as over its image ones.
+    val path = if (imageTypes.isNotEmpty()) {
+        // Same chain, same removed pre-resolved-artwork step, as
+        // EsDeThemedImage's -- real ES-DE runs the identical
+        // setGameImage call over its video components as over its image
+        // ones (GamelistView.cpp:836-838).
+        rememberGameMedia(gameSelection.getOrNull(gameselectorEntry ?: 0), imageTypes)
+            ?: element.existingPathOrNull("default")
+            ?: element.existingPathOrNull("defaultImage")
+    } else if (gameselectorEntry != null) {
+        gameSelection.getOrNull(gameselectorEntry)?.artworkUri
+    } else {
+        // Same real apply-time existence checks as EsDeThemedImage's own
+        // path/default chain (see that comment) -- a dead templated path
+        // must fall through, not shadow the next candidate.
+        element.existingPathOrNull("default")
+            ?: element.existingPathOrNull("defaultImage")
+            ?: element.existingPathOrNull("path")
+    } ?: return
+    // Real `imageSize`/`imageMaxSize`/`imageCropSize` -- a video element's
+    // STATIC image has its own size group, separate from the playing
+    // surface's `size`/`maxSize`/`cropSize`, and only inherits the video's
+    // box when it declares none of its own. See
+    // [dev.droidtop.library.theme.esDeVideoStaticImageArea].
+    val staticArea = element.videoPosterArea(viewWidth.value, viewHeight.value)
+    val width = staticArea.width.dp
+    val height = staticArea.height.dp
+    val (offsetX, offsetY) = positionOf(element, viewWidth, viewHeight, width, height)
+    val tint = element.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) }
+    val opacity = (element.valueOrNull<EsDeThemeValue.FloatValue>("opacity")?.value ?: 1f).coerceIn(0f, 1f)
+    // "video"'s real property for its STATIC image is imageCornerRadius
+    // (videoCornerRadius is the playing surface's own, separate real
+    // property) -- and a static image is exactly what this fallback
+    // draws. Only video elements reach here now that animation plays for
+    // real (see EsDeThemedAnimation).
+    val cornerRadiusFraction = element.valueOrNull<EsDeThemeValue.FloatValue>("imageCornerRadius")?.value ?: 0f
+    // Real ImageComponent.cpp: cornerRadius scales against screen WIDTH,
+    // not height -- confirmed against real ES-DE source (glm::clamp(...) *
+    // mRenderer->getScreenWidth()), the one axis-exception also found for
+    // help-bar entrySpacing (see EsDeThemedHelpSystem's own comment).
+    val cornerRadius = (cornerRadiusFraction * viewWidth.value).dp
+    // The real sizing verb for the box resolved above, which is not
+    // necessarily the video's own (see esDeVideoStaticImageArea).
+    val contentScale = when (staticArea.fit) {
+        EsDeImageFit.STRETCH -> ContentScale.FillBounds
+        EsDeImageFit.FIT -> ContentScale.Fit
+        EsDeImageFit.CROP -> ContentScale.Crop
+    }
+    // Real `interpolation` -- on a `video` element real ES-DE applies the
+    // same value to BOTH the video texture and this static image
+    // (VideoComponent.cpp:270-284 calls mStaticImage.setLinearInterpolation
+    // alongside its own flag). The static image half is the half droidtop
+    // can honour; ExoPlayer's SurfaceView exposes no texture-filter knob,
+    // so the playing surface keeps the platform default -- an honest gap,
+    // not a silent one.
+    val filterQuality = esDeFilterQuality(element) ?: FilterQuality.Low
+    AsyncImage(
+        model = path,
+        contentDescription = null,
+        filterQuality = filterQuality,
+        // Real ES-DE `<color>` on an image is a colorSHIFT -- a real
+        // multiply of the color into the texture's own existing pixels
+        // (ImageComponent::setColorShift, real default 0xFFFFFFFF = a
+        // true no-op multiply), not a full replace. Compose's default
+        // ColorFilter.tint blend mode is SrcIn, which REPLACES every
+        // opaque source pixel with a flat color and turns detailed art into
+        // a silhouette (checked against the theme's bundled reference
+        // render). BlendMode.Modulate is
+        // Compose's real multiply-blend equivalent.
+        colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.Modulate) },
+        alpha = opacity,
+        contentScale = contentScale,
+        // A `video` element's static poster takes `imageCropPos` when the
+        // theme gives one and plain `cropPos` otherwise -- the same
+        // image-specific-then-shared fallback its own `imageCropSize`/
+        // `cropSize` pair already uses (VideoComponent.cpp:172 vs :206).
+        alignment = esDeCropAlignment(
+            element,
+            if (element.pairOrNull("imageCropPos") != null) "imageCropPos" else "cropPos",
+        ),
+        modifier = Modifier
+            .absoluteOffset(x = offsetX, y = offsetY)
+            .esDeRotation(element)
+            .size(width = width, height = height)
+            .let { if (cornerRadius > 0.dp) it.clip(RoundedCornerShape(cornerRadius)) else it },
+    )
+}
+
+/**
+ * Real, live-updating `clock` rendering -- current wall-clock time,
+ * formatted via the element's own real `format` property when present
+ * (ES-DE's own strftime-style format string; falls back to a plain
+ * default). Ticks every second via a real Compose LaunchedEffect/delay
+ * loop, not a one-shot render. See [EsDeThemedDateTime] for the
+ * genuinely different, metadata-bound (not live) `datetime` element.
+ */
+@Composable
+private fun EsDeThemedClock(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp) {
+    // A theme that declares a format owns it; otherwise the clock follows
+    // Android's 12/24-hour setting like droidtop's own status pill
+    // (mytop-project/tracker#492).
+    val declaredFormat = element.valueOrNull<EsDeThemeValue.Str>("format")?.value
+    val systemClock = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+    val nowMillis by rememberEsDeClockEpochMillis()
+    val formatted = remember(nowMillis, declaredFormat, systemClock) {
+        val now = Date(nowMillis)
+        runCatching {
+            if (declaredFormat == null) systemClock.format(now)
+            else formatEsDeClock(declaredFormat) { token ->
+                STRFTIME_TO_JAVA.firstOrNull { it.first[1] == token }?.second?.let { pattern ->
+                    SimpleDateFormat(pattern, Locale.getDefault()).format(now)
+                }
+            }
+        }.getOrDefault("")
+    }
+    EsDeClockFace(element, viewWidth, viewHeight, formatted, themeFontFamily(element))
+}
+
+@Composable
+private fun AndroidThemedDateTime(
+    element: EsDeThemeElement,
+    viewWidth: Dp,
+    viewHeight: Dp,
+    gameSelection: List<LibraryEntry>,
+) {
+    val entry = gameSelection.firstOrNull()
+    val epochSeconds = when (element.strOrNull("metadata")) {
+        "releasedate" -> entry?.releaseDate?.let(::esDeMetaDateToEpochSeconds) ?: 0L
+        "lastplayed" -> (entry?.lastPlayedEpochMs ?: 0L) / 1_000L
+        else -> return
+    }
+    EsDeThemedDateTime(element, viewWidth, viewHeight, epochSeconds, themeFontFamily(element)) { seconds, format ->
+        SimpleDateFormat(strftimeToJavaPattern(format), Locale.getDefault()).format(Date(seconds * 1_000L))
+    }
+}
+
+/**
+ * Real, honestly PARTIAL `systemstatus` rendering. Real ES-DE's own
+ * `SystemStatusComponent` shows up to four entry types (wifi/cellular/
+ * bluetooth/battery, from `SystemStatusComponent.cpp`'s `entries`
+ * handling). droidtop is the host device, so the facts are live: they come
+ * from the one status source the header, the Quick Menu and the companion
+ * read (`SystemStatus.flow`, docs/SPEC.md 7j; mytop-project/tracker#659), so a
+ * theme says what the shell says, Wi-Fi without internet and a wired
+ * connection included. Bluetooth is a deliberate gap: reading adapter state
+ * needs `BLUETOOTH_CONNECT`, a dangerous Android 12+ runtime permission, not
+ * worth requesting for one decorative icon, so it is never included whatever
+ * a theme's `entries` asks for.
+ *
+ * Icons come from the theme's own `customIcon` declarations when it ships
+ * them (ES-DE's per-entry `icon_wifi`/`icon_cellular`/`icon_battery_*`/
+ * `icon_bluetooth` scheme; four of the ten themes measured ship a full set).
+ * Without them the shell's own drawn glyphs stand in ([NetworkGlyph],
+ * [BatteryGlyph]) in the element's colour and at its height, never an emoji
+ * from the device's font: ES-DE's own defaults are bundled Qt-resource SVGs
+ * droidtop has no copy of, the same licensing reason [EsDeThemedBadges]
+ * documents.
+ */
+@Composable
+private fun AndroidThemedSystemStatus(element: EsDeThemeElement, viewWidth: Dp, viewHeight: Dp) {
+    val context = LocalContext.current
+    val status by produceState<SystemStatusSnapshot?>(null, context) {
+        SystemStatus.flow(context).flowOn(Dispatchers.IO).collect { value = it }
+    }
+    val snapshot = status ?: return
+    EsDeThemedSystemStatus(element, viewWidth, viewHeight, snapshot.gamingStatus(), themeFontFamily(element)) {
+        path, tint, opacity, modifier ->
+        val exists = remember(path) { java.io.File(path).isFile }
+        if (exists) AsyncImage(
+            model = path,
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(tint, BlendMode.Modulate),
+            alpha = opacity,
+            contentScale = ContentScale.Fit,
+            modifier = modifier,
+        )
+        exists
+    }
+}
+
+/**
+ * Real, theme-styled button-hint bar -- reads the theme's own real
+ * `<helpsystem>` pos/origin/textColor/iconColor/fontSize/entrySpacing/
+ * backgroundColor/opacity (see EsDeTheme.kt's schema), applied to
+ * whichever [hints] the caller says are currently valid for this screen.
+ * Also real and applied: `backgroundHorizontalPadding`/
+ * `backgroundVerticalPadding`/`backgroundCornerRadius` (see
+ * [EsDeBackgroundBox]), `iconTextSpacing` and `entryRelativeScale`.
+ *
+ * The `*Dimmed` family (`posDimmed`/`textColorDimmed`/`iconColorDimmed`/
+ * `fontSizeDimmed`/`opacityDimmed`/`entrySpacingDimmed`/
+ * `iconTextSpacingDimmed`) is implemented. Real ES-DE switches to it while
+ * a GUI is open on top of the current view and dimming it
+ * (HelpComponent.cpp:634 reads `mWindow->isBackgroundDimmed()`, which is
+ * literally "the GUI stack has more than one entry", Window.cpp:513-516).
+ * droidtop's real equivalent is [dimmed]: its own in-context options menu
+ * is a Compose `Dialog` drawn OVER the themed view with a scrim, so the
+ * help bar really is still on screen behind a dimmed background, which is
+ * the exact situation these properties exist for. Each one falls back to
+ * its undimmed counterpart when the theme omits it, which is ES-DE's own
+ * rule too (`else mXDimmed = mX` at HelpComponent.cpp:97-294) rather than
+ * a separate set of defaults.
+ *
+ * `customButtonIcon` IS implemented: the theme's own button art replaces
+ * the text label this otherwise draws, chosen from the family
+ * [ThemePrefs.controllerFamily] names -- real ES-DE's own
+ * `InputControllerType` setting (HelpComponent.cpp:437), whose real
+ * default is `xbox` (Settings.cpp:246) and which is a SETTING there too,
+ * not a probe of the attached pad. A button the theme ships no art for
+ * keeps the label, which is the same outcome ES-DE reaches by keeping its
+ * own bundled default for that one key (HelpComponent.cpp:453-560, every
+ * assignment an `.empty() ? default : custom`). ES-DE's own bundled art
+ * is Qt-resource SVG compiled into its binary and is not redistributed
+ * here, the same line already drawn for badge and systemstatus icons --
+ * so with no theme art there is a label rather than invented glyphs.
+ *
+ * Honestly still unimplemented, and NOT faked: `originDimmed`
+ * -- for the same reason plain `origin` is unimplemented on this element,
+ * namely that this help bar is a wrapping Row whose own width is not
+ * measured before it is placed, so there is nothing to offset the origin
+ * against. Implementing one and not the other would be worse than
+ * neither.
+ */
+/**
+ * `origin` is ES-DE's real anchor-point convention: a 0-1 fraction of the
+ * element's OWN size that `pos` refers to, not always the top-left corner
+ * (DEcaffe uses `origin="0.5 0.5"` -- center-anchoring -- throughout).
+ * Defaults to "0 0" (top-left), matching ES-DE's own default when an
+ * element omits the property.
+ */
+/**
+ * ES-DE's real `datetime`/`clock` `format` property uses C strftime-style
+ * `%`-specifiers (its own renderer calls through to strftime under the
+ * hood), not Java's SimpleDateFormat letters: SimpleDateFormat treats '%'
+ * as a literal character and 'Y'/'H'/etc. as its OWN unrelated pattern
+ * letters, so the format is translated here. Covers the common specifiers ES-DE's own themes actually use;
+ * anything else passes through as a SimpleDateFormat literal (quoted), the
+ * same honest-fallback approach used elsewhere in this renderer.
+ */
+private val STRFTIME_TO_JAVA = listOf(
+    "%Y" to "yyyy", "%y" to "yy",
+    "%m" to "MM", "%d" to "dd",
+    "%H" to "HH", "%I" to "hh",
+    "%M" to "mm", "%S" to "ss",
+    "%p" to "a",
+    "%A" to "EEEE", "%a" to "EEE",
+    "%B" to "MMMM", "%b" to "MMM",
+    "%%" to "%",
+)
+
+/**
+ * Real ES-DE MD_DATE storage format ("YYYYMMDDT000000",
+ * `Utils::Time::stringToTime`'s own default `%Y%m%dT%H%M%S`) to epoch
+ * seconds. Returns 0 for an unparseable or absent value, which is exactly
+ * how real ES-DE represents "no date at all" -- see
+ * [dev.droidtop.library.theme.esDeDateTimeDisplay], which keys its
+ * "unknown"/"never" branches off that same 0.
+ */
+private fun esDeMetaDateToEpochSeconds(raw: String): Long = runCatching {
+    val sourceFormat = SimpleDateFormat("yyyyMMdd'T'HHmmss", Locale.US)
+    sourceFormat.timeZone = TimeZone.getTimeZone("UTC")
+    (sourceFormat.parse(raw)?.time ?: 0L) / 1000L
+}.getOrDefault(0L)
+
+private fun strftimeToJavaPattern(format: String): String {
+    val sb = StringBuilder()
+    var i = 0
+    outer@ while (i < format.length) {
+        for ((strftime, java) in STRFTIME_TO_JAVA) {
+            if (format.startsWith(strftime, i)) {
+                sb.append(java)
+                i += strftime.length
+                continue@outer
+            }
+        }
+        val c = format[i]
+        if (c.isLetter()) sb.append('\'').append(c).append('\'') else sb.append(c)
+        i++
+    }
+    return sb.toString()
+}
+
+/**
+ * Real, distinct ES-DE properties (confirmed against ImageComponent.cpp's
+ * own setResize/setMaxSize): "size" stretches to an exact size, "maxSize"
+ * scales down to fit WITHIN bounds preserving aspect ratio -- a real
+ * theme can use only one (Art Book Next's own system-logo element has no
+ * "size" at all, only "maxSize"). "size" wins if both are present,
+ * matching ES-DE's own real precedence (its applyTheme sets one or the
+ * other, "size" checked first). The maxSize case doesn't yet apply real
+ * aspect-preserving containment at this layer -- AsyncImage's own
+ * ContentScale.Fit (already applied at the call site) does that visually
+ * within whatever box these bounds define, an honest approximation since
+ * this parser doesn't decode the target image's real intrinsic size.
+ */
+
+
+// `fontPath` (every text-bearing element type declares it: see
+// EsDeTheme.kt's own schema) is loaded and applied here, so a themed
+// screen draws in the font file the theme bundles (decaffe alone ships 8
+// .otf/.ttf files, referenced by ~40 `fontPath` declarations across its
+// own theme.xml). Cached by resolved file path: `Font(File)` decodes the
+// real font file from disk, not free to redo on every recomposition.
+// Not `@Composable`: a plain memoization map is enough here, no Compose
+// state/recomposition scoping needed for a value keyed purely off the
+// element's own already-resolved path.
+private val themeFontFamilyCache = mutableMapOf<String, FontFamily>()
+
+internal fun themeFontFamily(element: EsDeThemeElement): FontFamily? {
+    val path = element.valueOrNull<EsDeThemeValue.Path>("fontPath")?.resolved ?: return null
+    return themeFontFamilyCache.getOrPut(path) {
+        FontFamily(Font(File(path)))
+    }
+}
+
+
+/**
+ * Real ES-DE `interpolation` (`image`/`video`/`rating`/`badges`) and the
+ * `imageInterpolation` spelling of the identical real property on
+ * `carousel`/`grid`: "nearest" turns texture filtering off, "linear"
+ * turns it on. Transcribed from ImageComponent.cpp:590-598 (and the
+ * character-for-character identical blocks at VideoComponent.cpp:270-284
+ * and RatingComponent.cpp:248-256) -- exactly two accepted literals, any
+ * other value logged and ignored.
+ *
+ * One honest, deliberate divergence rather than a silent one: real
+ * ES-DE's flag drives `setLinearMagnify` (VideoFFmpegComponent.cpp:1459
+ * and the equivalent TextureResource call for images), which is the
+ * MAGNIFICATION filter only -- minification stays filtered/mipmapped.
+ * Compose's [FilterQuality] is a single knob covering both, so "nearest"
+ * here also unfilters images that are scaled DOWN. That is why this
+ * returns null (keep Compose's own filtered default) when a theme
+ * declares nothing at all, instead of returning FilterQuality.None to
+ * match real ES-DE's `mLinearInterpolation {false}` member default
+ * (ImageComponent.cpp:43): pushing the real default through the wrong
+ * knob would unfilter every downscaled image in every theme, a bigger
+ * error than not applying an unset default. The same reasoning leaves
+ * ImageComponent.cpp:582-588's own "arbitrary rotation implies linear"
+ * rule out -- it only ever turns filtering ON, which is already the
+ * Compose default here.
+ */
+/**
+ * Real ES-DE background-box group -- `backgroundColor`,
+ * `backgroundHorizontalPadding`, `backgroundVerticalPadding` and
+ * `backgroundCornerRadius`, parsed identically by the three element types
+ * that own them: `clock` (DateTimeComponent.cpp:294-313), `systemstatus`
+ * (SystemStatusComponent.cpp:233-283) and `helpsystem`
+ * (HelpComponent.cpp:133-180).
+ *
+ * Real geometry, transcribed from DateTimeComponent.cpp:163-175: the box
+ * is drawn at (-horizontalPadding.x, -verticalPadding.x) relative to
+ * the element's own already-resolved position, sized
+ * size.x + horizontalPadding.x + horizontalPadding.y by
+ * size.y + verticalPadding.x + verticalPadding.y. So each padding pair
+ * is (LEADING, TRAILING) on its own axis -- NOT a width/height pair, the
+ * obvious wrong reading. Both components of `backgroundHorizontalPadding`
+ * scale against screen WIDTH and both components of
+ * `backgroundVerticalPadding` against screen HEIGHT
+ * (DateTimeComponent.cpp:297-307), each clamped to 0..1;
+ * `backgroundCornerRadius` is clamped to 0..0.5 and scales against screen
+ * WIDTH (DateTimeComponent.cpp:310-313) -- the same width-axis exception
+ * already confirmed for image `cornerRadius` and help-bar `entrySpacing`.
+ *
+ * `backgroundColorEnd` and `backgroundGradientType` are the SECOND stop
+ * of that same rect and the axis it runs along. Unlike the
+ * `image*ColorEnd` family -- which gradient-shifts a sampled TEXTURE and
+ * so genuinely needs a shader -- this one is a two-stop gradient fill of
+ * a plain rectangle, which is exactly what a Compose `Brush` is, so
+ * there is nothing here to approximate. Real semantics, identical in all
+ * three components (DateTimeComponent.cpp:258-275,
+ * HelpComponent.cpp:136-152, SystemStatusComponent.cpp:236-252): when
+ * `backgroundColorEnd` is absent it defaults to `backgroundColor` (i.e. a
+ * flat fill, which is why the flat case stays pixel-identical), and
+ * `backgroundGradientType` accepts exactly "horizontal" (the real
+ * default, and what an invalid value falls back to after a warning) or
+ * "vertical". The rect is drawn start-to-end along that axis
+ * (Renderer::drawRect's own `horizontalGradient` argument,
+ * DateTimeComponent.cpp:172).
+ */
+/**
+ * Real ES-DE `scrollFadeIn` (`image` and `video`,
+ * ImageComponent.cpp:764-765 / VideoComponent.cpp:448-449, consumed by
+ * GamelistView.cpp:896-911): when the gamelist cursor lands on a new
+ * game, the element fades from FADE_IN_START_OPACITY (0.5) up to full
+ * over FADE_IN_TIME (325 ms) -- both real constants from
+ * GamelistView.cpp:17-18. Keyed on the selected entry's own identity, so
+ * it re-runs on each real selection change and not on every
+ * recomposition.
+ */
+@Composable
+private fun esDeScrollFadeInAlpha(element: EsDeThemeElement, key: Any?): Float {
+    if (element.valueOrNull<EsDeThemeValue.Bool>("scrollFadeIn")?.value != true) return 1f
+    var target by remember(key) { mutableStateOf(0.5f) }
+    LaunchedEffect(key) { target = 1f }
+    val alpha by animateFloatAsState(targetValue = target, animationSpec = tween(325), label = "scrollFadeIn")
+    return alpha
+}
+
+/**
+ * Real ES-DE `metadataElement` (ImageComponent.cpp:739-740,
+ * TextComponent.cpp:471-472, VideoComponent.cpp:234-235): an element
+ * flagged this way is hidden whenever the game's metadata fields are
+ * being hidden -- GamelistView.cpp:697-704 sets `hideMetaDataFields` from
+ * the entry's own real `hidemetadata` metadata flag, then hides every
+ * flagged element. droidtop models exactly that flag
+ * ([LibraryEntry.hideMetadata], user-editable in GameMetadataEditor), so
+ * this is a real binding, not an approximation.
+ *
+ * Real ES-DE's SECOND trigger for the same flag -- browsing INTO a
+ * grouped custom collection while the cursor is scrolling
+ * (GamelistView.cpp:691-695) -- has no droidtop equivalent: its
+ * collections are membership flags over a flat scan, never a nested
+ * gamelist you enter, so that half is deliberately not reproduced.
+ */
+private fun esDeHiddenByMetadataFlag(element: EsDeThemeElement, entry: LibraryEntry?): Boolean =
+    element.valueOrNull<EsDeThemeValue.Bool>("metadataElement")?.value == true && entry?.hideMetadata == true
+
+/**
+ * One element's own layer inside a themed view.
+ *
+ * With nothing to hold (the usual case, and every case outside a running
+ * slide) the element is composed exactly where it was before, with no box
+ * around it, so nothing about ordinary rendering changes. While a slide
+ * holds it stationary it gets a full-size layer of its own to be
+ * translated in, which leaves its own placement modifiers -- all of which
+ * are offsets from the same top-left corner -- untouched.
+ */
+@Composable
+private fun EsDeElementLayer(
+    modifier: Modifier,
+    held: Boolean,
+    alpha: Float,
+    dim: Float,
+    content: @Composable () -> Unit,
+) {
+    if (!held && alpha >= 1f && dim <= 0f) {
+        content()
+        return
+    }
+    val base = if (held) modifier else Modifier.fillMaxSize()
+    val painted = if (alpha >= 1f && dim <= 0f) {
+        base
+    } else {
+        base
+            .graphicsLayer {
+                this.alpha = alpha
+                // The dim has to be composited against this element's own
+                // pixels and nothing else, which is what ES-DE's own
+                // per-component `setDimming` does; without its own layer
+                // the black would land on everything already drawn.
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .drawWithContent {
+                drawContent()
+                if (dim > 0f) {
+                    drawRect(Color.Black, alpha = dim, blendMode = BlendMode.SrcAtop)
+                }
+            }
+    }
+    Box(modifier = painted) { content() }
+}
+
+/**
+ * One tile resampled to the size the theme asked for, with the filter the
+ * theme asked for (`interpolation`, ImageComponent.cpp:590). Bounded
+ * because a tile is repeated, not stretched: a tile larger than the
+ * screen is a theme error, not a reason to allocate for it.
+ *
+ * Returns the source untouched when it is already that size, which is the
+ * common case of a tile with no tileSize of its own.
+ */
+private fun esDeResampledTile(
+    source: ImageBitmap,
+    widthPx: Float,
+    heightPx: Float,
+    nearest: Boolean,
+): ImageBitmap {
+    val width = widthPx.roundToInt().coerceIn(1, ES_DE_MAX_TILE_PX)
+    val height = heightPx.roundToInt().coerceIn(1, ES_DE_MAX_TILE_PX)
+    val android = source.asAndroidBitmap()
+    if (width == android.width && height == android.height) return source
+    return runCatching {
+        Bitmap.createScaledBitmap(android, width, height, !nearest).asImageBitmap()
+    }.getOrDefault(source)
+}
+
+private const val ES_DE_MAX_TILE_PX = 4096
