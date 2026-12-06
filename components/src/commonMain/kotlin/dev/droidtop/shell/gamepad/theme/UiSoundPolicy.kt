@@ -39,7 +39,7 @@ fun navigationSoundPaths(theme: EsDeTheme?): Map<String, String> {
             val name = element.key.removePrefix("sound_")
             if (name !in ES_DE_NAVIGATION_SOUND_NAMES) continue
             val path = element.valueOrNull<EsDeThemeValue.Path>("path")?.resolved ?: continue
-            result.putIfAbsent(name, path)
+            result.getOrPut(name) { path }
         }
     }
     return result

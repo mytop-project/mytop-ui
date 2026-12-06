@@ -234,7 +234,7 @@ internal data class EsDeAffine2(
     val rotationDegrees: Float get() = atan2(b, a) / PI_OVER_180
 
     companion object {
-        private val PI_OVER_180 = (Math.PI / 180.0).toFloat()
+        private val PI_OVER_180 = (kotlin.math.PI / 180.0).toFloat()
     }
 }
 
