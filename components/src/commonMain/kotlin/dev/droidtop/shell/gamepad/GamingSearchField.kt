@@ -107,7 +107,7 @@ fun GamingSearchResultRow(
             selected = selected,
             activate = action.onSelect,
             value = value,
-            modifier = modifier.weight(1f).semantics { selected = rowSelected },
+            modifier = modifier.weight(1f).semantics { this.selected = rowSelected },
             leading = leading,
             titleAdornment = titleAdornment,
         )

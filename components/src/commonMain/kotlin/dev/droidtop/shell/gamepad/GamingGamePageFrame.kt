@@ -16,6 +16,7 @@ import dev.droidtop.shell.gamepad.ActionSheetItem
 import dev.droidtop.shell.gamepad.AnchorRect
 import dev.droidtop.shell.gamepad.CatalogDetailStrip
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
+import dev.droidtop.shell.gamepad.detailText
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.LocalValueColumnWidth
 import dev.droidtop.shell.gamepad.rememberGamingValueColumnWidth

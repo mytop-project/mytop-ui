@@ -175,10 +175,10 @@ class EsDeThemeReader(
             // ThemeData.cpp:1653-1671: an undeclared startup transition
             // inherits the matching same-view one, when that was declared.
             openAnimations[EsDeViewTransition.SYSTEM_TO_SYSTEM]?.let {
-                openAnimations.putIfAbsent(EsDeViewTransition.STARTUP_TO_SYSTEM, it)
+                openAnimations.getOrPut(EsDeViewTransition.STARTUP_TO_SYSTEM) { it }
             }
             openAnimations[EsDeViewTransition.GAMELIST_TO_GAMELIST]?.let {
-                openAnimations.putIfAbsent(EsDeViewTransition.STARTUP_TO_GAMELIST, it)
+                openAnimations.getOrPut(EsDeViewTransition.STARTUP_TO_GAMELIST) { it }
             }
             transitions += open.copy(animations = openAnimations.toMap())
         }

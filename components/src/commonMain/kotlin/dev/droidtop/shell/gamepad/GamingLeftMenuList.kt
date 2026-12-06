@@ -266,7 +266,7 @@ fun <Destination> GamingMainMenu(
                     dispatch(press.action, close, press.repeat)
                 }
             },
-            press = touchPress() ?: { dispatch(it, close) },
+            press = touchPress() ?: { action -> dispatch(action, close); Unit },
             icon = icon,
             badge = badge,
         )
