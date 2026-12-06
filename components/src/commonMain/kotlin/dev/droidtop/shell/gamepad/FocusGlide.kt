@@ -110,7 +110,13 @@ class FocusGlide(val window: WindowInfo) {
         val h = host ?: return null
         val c = s.coords ?: return null
         if (!h.isAttached || !c.isAttached) return null
-        val b = h.localBoundingBoxOf(c, clipBounds = true)
+        // A control in a dialog or popup layer has its own layout root, which Compose refuses to relate to the
+        // host's ("layouts are not part of the same hierarchy"); there is no ring to place for it here.
+        val b = try {
+            h.localBoundingBoxOf(c, clipBounds = true)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
         if (b.width < 1f || b.height < 1f) return null
         val o = with(density) { s.outset.toPx() }
         return b.inflate(o)
