@@ -1,0 +1,9 @@
+pub mod ui_contract
+pub const ui_contract::MALFORMED: &str
+pub const ui_contract::NO_ANSWER: &str
+pub fn ui_contract::decode(&serde_json::value::Value) -> serde_json::value::Value
+pub fn ui_contract::error(&str, core::option::Option<&str>, core::option::Option<&str>) -> serde_json::value::Value
+pub fn ui_contract::guard(&str, impl core::ops::function::FnOnce(&str, &str), impl core::ops::function::FnOnce() -> serde_json::value::Value) -> serde_json::value::Value
+pub fn ui_contract::ok(core::option::Option<&str>, serde_json::map::Map<alloc::string::String, serde_json::value::Value>) -> serde_json::value::Value
+pub fn ui_contract::pending(&str, core::option::Option<&str>) -> serde_json::value::Value
+pub fn ui_contract::unavailable(&str, core::option::Option<&str>, core::option::Option<&str>) -> serde_json::value::Value
