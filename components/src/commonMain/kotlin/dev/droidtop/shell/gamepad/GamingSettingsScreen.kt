@@ -41,6 +41,12 @@ private class Level(val load: suspend () -> GamingSettingsPage) {
     var selected by mutableStateOf(0)
 }
 
+private fun firstRow(level: Level, page: GamingSettingsPage) {
+    if (page.items.getOrNull(level.selected)?.isRow() != true) {
+        level.selected = page.items.indexOfFirst { it.isRow() }.coerceAtLeast(0)
+    }
+}
+
 private fun GamingSettingItem.isRow() = this !is GamingSettingNote
 
 private fun valueOf(item: GamingSettingItem): String? = when (item) {
@@ -65,13 +71,13 @@ fun GamingSettingsScreen(settings: GamingSettings, modifier: Modifier = Modifier
     var said by remember { mutableStateOf<String?>(null) }
 
     fun reload(level: Level) {
-        scope.launch { level.page = level.load() }
+        scope.launch { level.page = level.load().also { firstRow(level, it) } }
     }
     LaunchedEffect(settings) {
         levels.clear()
         val root = Level { settings.root() }
         levels.add(root)
-        root.page = root.load()
+        root.page = root.load().also { firstRow(root, it) }
         focus.requestFocus()
     }
     val level = levels.lastOrNull()
@@ -116,7 +122,7 @@ fun GamingSettingsScreen(settings: GamingSettings, modifier: Modifier = Modifier
             is GamingSettingPageLink -> {
                 val next = Level(item.page)
                 levels.add(next)
-                scope.launch { next.page = next.load() }
+                scope.launch { next.page = next.load().also { firstRow(next, it) } }
             }
             is GamingSettingAction -> {
                 if (item.confirm != null && armed != item.id) {

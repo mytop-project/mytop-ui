@@ -166,6 +166,10 @@ private fun ShellBody(
             if (pcGames.tab > 0) add(GamepadAction.Y to "Sort")
             if (onManageLibrary != null) add(GamepadAction.SELECT to "Add games")
         }
+        if (nav.section == GamingSection.SETTINGS && host.settings != null && openGame == null) {
+            add(GamepadAction.A to "Change")
+            add(GamepadAction.B to "Back")
+        }
         add(GamepadAction.START to "Menu")
         add(GamepadAction.R2 to "Quick menu")
     }
