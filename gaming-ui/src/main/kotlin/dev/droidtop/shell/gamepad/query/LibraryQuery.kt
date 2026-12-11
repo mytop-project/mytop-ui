@@ -383,13 +383,6 @@ data class LibraryQuery(
     }
 }
 
-/**
- * The two global List options that decide which held store rows an ordinary
- * list shows (docs/SPEC.md 7j): games another account shares (on by
- * default) and free-to-play games the account never added (off). They are
- * not part of a saved view: a view that wants free games selects Ownership.
- */
-data class OwnershipOptions(val showShared: Boolean = true, val showFree: Boolean = false)
 
 /**
  * Which of PC Games' optional built-in tabs the strip shows (List options >
@@ -398,34 +391,11 @@ data class OwnershipOptions(val showShared: Boolean = true, val showFree: Boolea
  */
 data class StripTabs(val favourites: Boolean = true, val collections: Boolean = true)
 
-/** Which kind of list asks [listExclusion]. */
-enum class ListPlace {
-    /** An ordinary list: All games, a saved view, a shelf of the library, search. */
-    LIST,
 
-    /** Installed, Continue playing, Recently played: what is on the device or was played, whoever holds it. */
-    ACTIVITY,
-}
-
-/** Why [listExclusion] keeps an entry out. */
-enum class Exclusion { HIDDEN, SHARED, FREE, WISHLIST }
 
 /**
- * THE rule for which games a list shows (docs/SPEC.md 7j, "Hidden is one
- * rule", extended by mytop-project/tracker#397): every list, count, shelf and the
- * launcher's search reads it. Highest first:
- * 1. Hidden is out unless [includeHidden] or the Hidden facet is selected in [query].
- * 2. With the Ownership facet selected, the list shows exactly those holdings
- *    (the facet filters; the options below step aside).
- * 3. [ListPlace.ACTIVITY] ignores ownership.
- * 4. Otherwise OWNED and NOT_OWNED are in, FAMILY unless [OwnershipOptions.showShared]
- *    is off, FREE only with [OwnershipOptions.showFree].
- * 5. A FREE row is in the library while installed or ever played ([freeInLibrary]):
- *    derived, never stored. To keep a tried free game out, the person hides it.
- * 6. A WISHLIST row (a game on a store's wishlist, not owned) is out of every ordinary list; the Wishlist
- *    shelf of PC Games and the Ownership facet show it.
- * [options] null means the list has no ownership rule (a console list).
- * Pure; one look at fields the entry already carries.
+ * [ownershipExclusion] for a list narrowed by a [query]: its Hidden facet lets hidden games in, and its Ownership facet
+ * takes over from the ownership options.
  */
 fun listExclusion(
     entry: LibraryEntry,
@@ -433,18 +403,13 @@ fun listExclusion(
     options: OwnershipOptions?,
     query: LibraryQuery? = null,
     includeHidden: Boolean = false,
-): Exclusion? {
-    if (entry.hidden && !includeHidden && (query == null || HIDDEN_YES !in query.selected(LibraryFacet.HIDDEN))) return Exclusion.HIDDEN
-    if (options == null || place == ListPlace.ACTIVITY) return null
-    if (query != null && query.selected(LibraryFacet.OWNERSHIP).isNotEmpty()) return null
-    return when (entry.holding()) {
-        null, StoreHolding.OWNED, StoreHolding.NOT_OWNED -> null
-        StoreHolding.FAMILY -> if (options.showShared) null else Exclusion.SHARED
-        StoreHolding.FREE -> if (options.showFree || entry.freeInLibrary()) null else Exclusion.FREE
-        // Not owned: only the Wishlist shelf and the Ownership facet show it (mytop-project/tracker#134).
-        StoreHolding.WISHLIST -> Exclusion.WISHLIST
-    }
-}
+): Exclusion? = ownershipExclusion(
+    entry,
+    place,
+    options,
+    includeHidden = includeHidden || (query != null && HIDDEN_YES in query.selected(LibraryFacet.HIDDEN)),
+    asksOwnership = query != null && query.selected(LibraryFacet.OWNERSHIP).isNotEmpty(),
+)
 
 /**
  * The games a search looks through (docs/SPEC.md 12a, "One search"): every game the lists show, with the person's
@@ -457,11 +422,7 @@ fun searchablePool(games: List<LibraryEntry>, saved: OwnershipOptions, includeFr
     return games.filter { listExclusion(it, ListPlace.LIST, options, includeHidden = includeHidden) == null }
 }
 
-/** A store row's holding, or null for anything no store holds (a folder game, a Wine shortcut, a ROM, an app). */
-internal fun LibraryEntry.holding(): StoreHolding? = pcInfo?.takeIf { PcSource.storeIdOf(it.storeId) != null }?.holding
 
-/** Rule 5: a free game counts as the person's once installed or played. */
-internal fun LibraryEntry.freeInLibrary(): Boolean = isInstalled || playCount > 0 || lastPlayedEpochMs != null
 
 /** A facet as the filter sheet offers it: the values the list holds, with counts. */
 data class FacetOffer(val facet: LibraryFacet, val values: List<FacetValueCount>)
@@ -565,15 +526,6 @@ private fun LibrarySortKey.hasFact(entry: LibraryEntry, context: LibraryQueryCon
     LibrarySortKey.SIZE -> (entry.pcInfo?.sizeBytes ?: 0L) > 0L
 }
 
-/**
- * When the entry arrived (docs/SPEC.md 7i, "When a game was added"): an installed app's install time when the package
- * manager knows it, else the library's first sighting, 0 when neither is known. The one definition: the Added sort,
- * PC Games' Recently added and Home's games row, and Home's What's new additions all read it, so they order alike.
- * First-seen alone stamps everything the first scan found with the same moment, so it cannot order a library that
- * existed before droidtop; an install time can. Pure.
- */
-internal fun LibraryEntry.addedEpochMs(): Long =
-    appFacts?.firstInstalledEpochMs?.takeIf { it > 0L } ?: firstSeenEpochMs
 
 /** The four-digit year of a real releaseDate ("YYYYMMDDT000000"), or null when there is no year to read. */
 internal fun LibraryEntry.releaseYear(): String? =

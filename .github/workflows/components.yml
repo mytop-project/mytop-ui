@@ -120,11 +120,36 @@ jobs:
             echo "### gallery linuxX64"
             echo "unstripped $(stat -c %s out/components-gallery) bytes"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Screenshot the shared Gaming Mode shell
+        working-directory: components
+        run: |
+          export LD_LIBRARY_PATH=/usr/local/lib LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEODRIVER=x11
+          export OUT="$PWD/out"
+          for mode in gaming gaming-menu; do
+            MODE=$mode xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
+              "$OUT/components-gallery" "--$MODE" --shot >"$OUT/$MODE.log" 2>&1 &
+              app=$!
+              for _ in $(seq 1 90); do
+                grep -q "^gallery: ready" "$OUT/$MODE.log" && break
+                kill -0 "$app" 2>/dev/null || break
+                sleep 1
+              done
+              import -window root "$OUT/$MODE.png" || true
+              wait "$app"
+            '
+            cat "out/$mode.log"
+            grep -q '^gallery: ok' "out/$mode.log"
+            test -s "out/$mode.png"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gallery-linuxX64
           path: |
+            components/out/gaming.png
+            components/out/gaming-menu.png
+            components/out/gaming.log
+            components/out/gaming-menu.log
             components/out/gallery.png
             components/out/gallery.log
             components/out/gallery.exit

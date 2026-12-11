@@ -1736,16 +1736,6 @@ internal fun menuSectionsFor(mode: dev.droidtop.library.settings.UiMode): List<G
 internal val APP_KINDS = LibraryKinds.APPS
 internal val GAME_KINDS = LibraryKinds.GAMES
 
-internal fun GamingSection.displayName(): String = when (this) {
-    GamingSection.HOME -> "Home"
-    GamingSection.GAMES -> "Retro Games"
-    GamingSection.PC_GAMES -> "PC Games"
-    GamingSection.APPS -> "Apps"
-    GamingSection.SETTINGS -> "Settings"
-    GamingSection.STORES, GamingSection.SOCIAL, GamingSection.DOWNLOADS,
-    GamingSection.UPDATES, GamingSection.PLUGINS -> place!!.title
-    GamingSection.NEW_GAMES -> dev.droidtop.library.integrations.GetGamesEntry.NEW_GAMES
-}
 
 /**
  * One browsable group in Games' system list -- either a non-ROM engine

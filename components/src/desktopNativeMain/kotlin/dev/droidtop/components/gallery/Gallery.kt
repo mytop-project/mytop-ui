@@ -64,13 +64,19 @@ import platform.posix.fflush
 @OptIn(ExperimentalForeignApi::class)
 fun main(args: Array<String>) {
     val shot = "--shot" in args
+    // The shared Gaming Mode shell over sample games, in a console-sized window, with or without its left menu.
+    val gaming = "--gaming" in args || "--gaming-menu" in args
     application {
         Window(
             onCloseRequest = ::exitApplication,
             title = "mytop-ui components",
-            state = rememberWindowState(size = DpSize(960.dp, 2400.dp)),
+            state = rememberWindowState(size = if (gaming) DpSize(1280.dp, 720.dp) else DpSize(960.dp, 2400.dp)),
         ) {
-            GalleryTheme { FocusGlideHost(Modifier.fillMaxSize()) { Gallery() } }
+            if (gaming) {
+                GamingSample(menuOpen = "--gaming-menu" in args)
+            } else {
+                GalleryTheme { FocusGlideHost(Modifier.fillMaxSize()) { Gallery() } }
+            }
         }
         if (shot) {
             LaunchedEffect(Unit) {

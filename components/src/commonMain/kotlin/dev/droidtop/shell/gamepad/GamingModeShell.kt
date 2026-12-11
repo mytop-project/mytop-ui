@@ -1,0 +1,155 @@
+package dev.droidtop.shell.gamepad
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import dev.droidtop.library.LibraryEntry
+import dev.droidtop.lib.ui.tokens.ThemePalette
+import dev.droidtop.lib.ui.tokens.defaultGamingPalette
+import dev.droidtop.shell.gamepad.host.GamingHost
+import dev.droidtop.shell.gamepad.host.LocalGamingHost
+import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.ShellMenus
+import dev.droidtop.shell.gamepad.input.gamingShellShortcuts
+import dev.droidtop.shell.gamepad.pc.GamingHomeScreen
+import kotlinx.coroutines.launch
+
+/**
+ * The whole of Gaming Mode for a program that answers [GamingHost]: the shell, its left menu (Start) and Home.
+ * [page] draws a section that has not moved into the library yet; [onOpenGame] opens a game's page.
+ */
+@Composable
+fun GamingModeShell(
+    host: GamingHost,
+    window: ShellWindow,
+    palette: ThemePalette = defaultGamingPalette(false),
+    now: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
+    menuOpenAtStart: Boolean = false,
+    onOpenGame: (LibraryEntry) -> Unit = {},
+    page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
+) {
+    GamingMode(
+        theme = { body -> GamingModeTheme(palette, content = body) },
+        window = { GamingModeWindow(window) },
+    ) {
+        CompositionLocalProvider(LocalGamingHost provides host) {
+            ShellBody(now, menuOpenAtStart, onOpenGame, page)
+        }
+    }
+}
+
+/** What a section says until its screens are in the library. */
+@Composable
+fun GamingSectionNotYet(section: GamingSection) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("${section.displayName()} is not here yet.", color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
+    }
+}
+
+@Composable
+private fun ShellBody(
+    now: () -> Long,
+    menuOpenAtStart: Boolean,
+    onOpenGame: (LibraryEntry) -> Unit,
+    page: @Composable (GamingSection) -> Unit,
+) {
+    val host = LocalGamingHost.current
+    val nav = remember { ShellBackStack(GamingSection.HOME) }
+    var menuOpen by remember { mutableStateOf(menuOpenAtStart) }
+    val menus = remember { ShellMenus(openLeft = { menuOpen = true }, openQuick = {}) }
+    val shoulders = remember { ShoulderStripRegistry() }
+    val anchor = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    val games by host.library.games.collectAsState()
+    val running by host.launcher.running.collectAsState()
+    val runningGame = games?.firstOrNull { it.id in running }
+    val opened = remember { now() }
+
+    val hints = buildList {
+        if (nav.section == GamingSection.HOME) {
+            add(GamepadAction.A to "Open")
+            add(GamepadAction.X to "Play")
+        }
+        add(GamepadAction.START to "Menu")
+    }
+
+    Box(
+        Modifier.fillMaxSize().gamingShellShortcuts(
+            menus, shoulders, detailOpen = false, enabled = !menuOpen, quickAvailable = false,
+        ),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            GamingShellFrame(
+                screenKey = nav.section,
+                focusAnchor = anchor,
+                helpOwner = HelpRowOwner.SHELL,
+                helpClaim = HelpRowClaim.NONE,
+                helpSlot = null,
+                helpRow = { background ->
+                    GamingHintBar(
+                        hints = hints,
+                        press = { if (it == GamepadAction.START) menuOpen = true },
+                        background = background,
+                    )
+                },
+                status = {},
+                animateScreenChanges = false,
+                menus = menus,
+                shoulderStrips = shoulders,
+            ) { section ->
+                if (section == GamingSection.HOME) {
+                    GamingHomeScreen(
+                        now = opened,
+                        active = !menuOpen,
+                        onOpen = onOpenGame,
+                        onPlay = { game -> scope.launch { host.launcher.launch(game.id) } },
+                    )
+                } else {
+                    page(section)
+                }
+            }
+        }
+        if (menuOpen) {
+            val entries = remember(host.sections) { leftMenuEntries(host.sections) }
+            GamingMainMenu(
+                window = LocalShellWindow.current,
+                destinations = entries,
+                initialDestination = leftMenuStartIndex(entries, nav.section),
+                runningTitle = runningGame?.title,
+                runningLabel = "Resume",
+                destinationKey = { it.key },
+                destinationLabel = { it.label },
+                isCurrent = { it.isAt(nav.section) },
+                onRunningGame = {
+                    menuOpen = false
+                    runningGame?.let(onOpenGame)
+                },
+                onDestination = {
+                    nav.openSection(it.section)
+                    menuOpen = false
+                },
+                onOpenQuickMenu = null,
+                onDismiss = { menuOpen = false },
+                dialog = { _, panel -> panel() },
+                footer = { footerHints, press ->
+                    GamingHintBar(hints = footerHints, press = press, background = Color.Transparent, modifier = Modifier.fillMaxWidth())
+                },
+                icon = { entry, tint, modifier -> QuickGlyphIcon(entry.section.quickGlyph, tint, modifier) },
+            )
+        }
+    }
+}

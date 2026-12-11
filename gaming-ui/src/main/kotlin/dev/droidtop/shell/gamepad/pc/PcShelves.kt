@@ -67,31 +67,16 @@ internal fun homeShelves(
     now: Long = System.currentTimeMillis(),
     options: OwnershipOptions = OwnershipOptions(),
     isRecentlyAdded: (LibraryEntry) -> Boolean = { true },
-): List<PcShelf> {
-    val listed = games.filter { listExclusion(it, ListPlace.LIST, options) == null } + others
-    val active = games.filter { listExclusion(it, ListPlace.ACTIVITY, options) == null } + others
-    val recent = rankRecentGames(
-        listed, active, now, LibraryEntry::title, LibraryEntry::lastPlayedEpochMs,
-        addedAt = { entry -> entry.addedEpochMs().takeIf { it > 0L && isRecentlyAdded(entry) } },
-    )
-    return listOfNotNull(
-        recentGamesShelf(recent, words(R.string.gamepad_recent_games))?.toPcShelf(),
-        mostPlayedShelf(games + others, options),
-    )
-}
+): List<PcShelf> =
+    gamingHomeShelves(games, others, now, options, words(R.string.gamepad_recent_games), isRecentlyAdded).map { it.toPcShelf() }
 
 /**
  * "Most played": every game played at least [MOST_PLAYED_MIN] times, most played first, then the most recent, then
  * by name; none until two games qualify, since one card is not a row. Hidden games and what the ownership options keep
  * out of activity stay out, as on Continue playing. Pure.
  */
-internal fun mostPlayedShelf(all: List<LibraryEntry>, options: OwnershipOptions = OwnershipOptions()): PcShelf? {
-    val played = rankMostPlayed(
-        all.filter { listExclusion(it, ListPlace.ACTIVITY, options) == null },
-        LibraryEntry::title, LibraryEntry::lastPlayedEpochMs, { it.playCount.toLong() },
-    )
-    return mostPlayedHomeShelf(played)?.toPcShelf()
-}
+internal fun mostPlayedShelf(all: List<LibraryEntry>, options: OwnershipOptions = OwnershipOptions()): PcShelf? =
+    gamingMostPlayedShelf(all, options)?.toPcShelf()
 
 private fun GamingHomeShelf<LibraryEntry>.toPcShelf(): PcShelf = PcShelf(id, title, games, total)
 

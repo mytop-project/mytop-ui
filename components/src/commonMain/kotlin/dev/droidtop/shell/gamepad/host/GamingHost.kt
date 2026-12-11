@@ -1,8 +1,12 @@
 package dev.droidtop.shell.gamepad.host
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import dev.droidtop.lib.ui.contract.Answer
 import dev.droidtop.library.LibraryEntry
+import dev.droidtop.shell.gamepad.GamingSection
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -17,10 +21,23 @@ class GamingHost(
     val launcher: GamingLauncher,
     /** Null where the host keeps no collections; the screens then offer none. */
     val collections: GamingCollections? = null,
+    /** Draws a game's pictures; null where there are none, and every card carries its name instead. */
+    val artwork: GamingArtwork? = null,
+    /** The places the left menu offers, in order. */
+    val sections: List<GamingSection> = listOf(
+        GamingSection.HOME, GamingSection.PC_GAMES, GamingSection.GAMES, GamingSection.SETTINGS,
+    ),
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */
 val LocalGamingHost = staticCompositionLocalOf<GamingHost> { error("No GamingHost was provided to Gaming Mode") }
+
+/** Pictures are loaded by the host: it knows what a game's artwork address means and how to read it. */
+interface GamingArtwork {
+    /** Draws the picture at [source] (a [LibraryEntry]'s artwork address), calling [onFailed] if it cannot. */
+    @Composable
+    fun Art(source: String, contentScale: ContentScale, modifier: Modifier, onFailed: () -> Unit)
+}
 
 /** The person's games. */
 interface GamingLibrary {

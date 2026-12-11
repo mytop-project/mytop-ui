@@ -22,54 +22,6 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.HintRow
 
 /**
- * One place the left menu can take the user: a section, Home included, which is a section of its own since
- * 2026-10-23 (mytop-project/tracker#611; it was PC Games in another view).
- */
-internal data class LeftMenuEntry(val section: GamingSection, val label: String) {
-    val key: String get() = section.name
-
-    /** Whether this row is where the user is: Updates also while its Get new games page is up. */
-    fun isAt(current: GamingSection): Boolean = section == current.menuSection
-}
-
-/** The left menu's rows for the sections this UI mode allows (Kiosk and Kid hide Settings), Home first. */
-internal fun leftMenuEntries(sections: List<GamingSection>): List<LeftMenuEntry> =
-    sections.map { LeftMenuEntry(it, it.displayName()) }
-
-/**
- * The row the cursor starts on: where the user is now (focus memory). A
- * destination the mode hides falls to the top rather than to nothing.
- * [rowsAbove] is how many rows sit above the destinations (the Resume row).
- */
-internal fun leftMenuStartIndex(entries: List<LeftMenuEntry>, current: GamingSection, rowsAbove: Int = 0): Int =
-    rowsAbove + entries.indexOfFirst { it.isAt(current) }.coerceAtLeast(0)
-
-/** What a destination row shows beside its name: a dot when something needs the person, a ring while jobs run. */
-internal sealed interface Attention {
-    data object Dot : Attention
-
-    /** How far the running jobs have got together, 0 to 1; negative while none of them knows. */
-    data class Ring(val fraction: Float) : Attention
-}
-
-/**
- * What each destination has waiting (DroidDeck's rail badge, ui/FrontEndRail.kt at 9310d19; mytop-project/tracker#643: "a
- * filling ring while active, a dot when something needs the person"): Downloads a dot while a job has failed or waits
- * for the person's pick ([needYou]), else a ring filling as its running jobs ([running], each one's fraction or
- * negative when it does not know) get on together. Social's unread dot is on the Quick Menu's rail, where Social is.
- * Read while the menu is open, never polled. Pure.
- */
-internal fun leftMenuAttention(running: List<Float>, needYou: Int): Map<GamingSection, Attention> = buildMap {
-    when {
-        needYou > 0 -> put(GamingSection.DOWNLOADS, Attention.Dot)
-        running.isNotEmpty() -> {
-            val known = running.filter { it >= 0f }
-            put(GamingSection.DOWNLOADS, Attention.Ring(if (known.isEmpty()) -1f else known.average().toFloat()))
-        }
-    }
-}
-
-/**
  * The left menu: press Start anywhere in the Gaming shell (docs/SPEC.md
  * 7j, "Gaming controls", mytop-project/tracker#258). It is where things LIVE
  * and how you get to them -- the destinations -- while the Quick Menu on
