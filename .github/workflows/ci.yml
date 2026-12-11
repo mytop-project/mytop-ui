@@ -67,7 +67,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - run: ./gradlew mingwX64Test --stacktrace
 
+  # macOS is a later target (Mech, Dec 11): this job runs only when started by hand (Actions, Run workflow),
+  # and no release waits on it. The macOS targets stay in the build so it can be turned back on.
   kotlin-macos:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -140,7 +143,7 @@ jobs:
   # CHANGELOG) in the change that needs it; the Rust crate's version follows it.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [kotlin, kotlin-linux, kotlin-windows, kotlin-macos, rust, api-compat, python, js]
+    needs: [kotlin, kotlin-linux, kotlin-windows, rust, api-compat, python, js]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
