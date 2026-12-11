@@ -3,6 +3,27 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.6.0]
+
+### Added
+- Gaming Mode shared between OniiDroid and Pythia: its UI and navigation, with `GamingHost`, the standard set of calls a
+  program answers to run it (the games, launching and collections to begin with; `gaming-ui/HOST.md` lists what the
+  screens still call directly).
+- `GamingModeShell`: the shell, the left menu and Home's shelves, running on Linux from the shared library.
+- A game's page, PC Games (Overview's shelves, then All games, Installed and Favourites), the Quick Menu (R2) and
+  Settings in the shared Gaming Mode. CI screenshots each over sample games.
+- A failed Play on Home shows the reason, and a host can draw the shell inside its own frame.
+
+### Changed
+- All of Droidtop's shared UI code (notice, page, status and text entry views) lives in the shared library.
+- The game library record (`LibraryEntry` and the types it names) is in common code, so Linux builds can use it.
+
+### Fixed
+- Opening Home search on the native Linux window no longer ends the process with a layout hierarchy error.
+- Shared Gaming Mode controls, theme parsing, theme angles and sound policy compile on Linux Native.
+- The shared UI tests build on Linux and pass; the tokens and format API records are current.
+- The shared Gaming Mode has Droidtop's latest shell fixes, and Settings starts with a row selected.
+
 ## [0.5.2]
 
 ### Fixed
