@@ -53,13 +53,16 @@ fun GamingModeShell(
     openGameAtStart: String? = null,
     onManageLibrary: (() -> Unit)? = null,
     sectionAtStart: GamingSection = GamingSection.HOME,
+    quickOpenAtStart: Boolean = false,
     page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
 ) {
     GamingMode(
         theme = { body -> GamingModeTheme(palette, content = body) },
         window = { GamingModeWindow(window) },
     ) {
-        GamingShellContent(host, now, menuOpenAtStart, onManageGame, openGameAtStart, onManageLibrary, sectionAtStart, page)
+        GamingShellContent(
+            host, now, menuOpenAtStart, onManageGame, openGameAtStart, onManageLibrary, sectionAtStart, quickOpenAtStart, page,
+        )
     }
 }
 
@@ -76,10 +79,11 @@ fun GamingShellContent(
     openGameAtStart: String? = null,
     onManageLibrary: (() -> Unit)? = null,
     sectionAtStart: GamingSection = GamingSection.HOME,
+    quickOpenAtStart: Boolean = false,
     page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
 ) {
     CompositionLocalProvider(LocalGamingHost provides host) {
-        ShellBody(now, menuOpenAtStart, onManageGame, openGameAtStart, onManageLibrary, sectionAtStart, page)
+        ShellBody(now, menuOpenAtStart, onManageGame, openGameAtStart, onManageLibrary, sectionAtStart, quickOpenAtStart, page)
     }
 }
 
@@ -99,12 +103,25 @@ private fun ShellBody(
     openGameAtStart: String?,
     onManageLibrary: (() -> Unit)?,
     sectionAtStart: GamingSection,
+    quickOpenAtStart: Boolean,
     page: @Composable (GamingSection) -> Unit,
 ) {
     val host = LocalGamingHost.current
     val nav = remember { ShellBackStack(sectionAtStart) }
     var menuOpen by remember { mutableStateOf(menuOpenAtStart) }
-    val menus = remember { ShellMenus(openLeft = { menuOpen = true }, openQuick = {}) }
+    var quickOpen by remember { mutableStateOf(quickOpenAtStart) }
+    val menus = remember {
+        ShellMenus(
+            openLeft = {
+                quickOpen = false
+                menuOpen = true
+            },
+            openQuick = {
+                menuOpen = false
+                quickOpen = true
+            },
+        )
+    }
     val shoulders = remember { ShoulderStripRegistry() }
     val anchor = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
@@ -150,11 +167,12 @@ private fun ShellBody(
             if (onManageLibrary != null) add(GamepadAction.SELECT to "Add games")
         }
         add(GamepadAction.START to "Menu")
+        add(GamepadAction.R2 to "Quick menu")
     }
 
     Box(
         Modifier.fillMaxSize().gamingShellShortcuts(
-            menus, shoulders, detailOpen = openGame != null, enabled = !menuOpen, quickAvailable = false,
+            menus, shoulders, detailOpen = openGame != null, enabled = !menuOpen && !quickOpen,
         ),
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -167,7 +185,7 @@ private fun ShellBody(
                 helpRow = { background ->
                     GamingHintBar(
                         hints = hints,
-                        press = { if (it == GamepadAction.START) menuOpen = true },
+                        press = { menus.handle(it) },
                         background = background,
                     )
                 },
@@ -187,7 +205,7 @@ private fun ShellBody(
                 } else if (section == GamingSection.HOME) {
                     GamingHomeScreen(
                         now = opened,
-                        active = !menuOpen,
+                        active = !menuOpen && !quickOpen,
                         onOpen = { openId = it.id },
                         onPlay = ::play,
                         cursor = homeCursor,
@@ -196,7 +214,7 @@ private fun ShellBody(
                     GamingPcGamesScreen(
                         state = pcGames,
                         now = opened,
-                        active = !menuOpen,
+                        active = !menuOpen && !quickOpen,
                         onOpen = { openId = it.id },
                         onPlay = ::play,
                         onManage = onManageLibrary,
@@ -212,6 +230,20 @@ private fun ShellBody(
                 color = MenuTokens.OnSurfaceMuted,
                 style = TypeRole.body,
                 modifier = Modifier.align(Alignment.TopEnd).padding(Space.Md),
+            )
+        }
+        if (quickOpen) {
+            GamingShellQuickMenu(
+                onDismiss = { quickOpen = false },
+                openMainMenu = {
+                    quickOpen = false
+                    menuOpen = true
+                },
+                openGame = { openId = it.id },
+                openSection = {
+                    openId = null
+                    nav.openSection(it)
+                },
             )
         }
         if (menuOpen) {
@@ -234,7 +266,10 @@ private fun ShellBody(
                     nav.openSection(it.section)
                     menuOpen = false
                 },
-                onOpenQuickMenu = null,
+                onOpenQuickMenu = {
+                    menuOpen = false
+                    quickOpen = true
+                },
                 onDismiss = { menuOpen = false },
                 dialog = { _, panel -> panel() },
                 footer = { footerHints, press ->
