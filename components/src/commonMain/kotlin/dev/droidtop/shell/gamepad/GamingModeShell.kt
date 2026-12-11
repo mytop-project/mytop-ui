@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import dev.droidtop.lib.ui.contract.Answer
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.lib.ui.tokens.ThemePalette
 import dev.droidtop.lib.ui.tokens.defaultGamingPalette
@@ -26,6 +29,7 @@ import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.ShellMenus
 import dev.droidtop.shell.gamepad.input.gamingShellShortcuts
 import dev.droidtop.shell.gamepad.pc.GamingHomeScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -46,9 +50,24 @@ fun GamingModeShell(
         theme = { body -> GamingModeTheme(palette, content = body) },
         window = { GamingModeWindow(window) },
     ) {
-        CompositionLocalProvider(LocalGamingHost provides host) {
-            ShellBody(now, menuOpenAtStart, onOpenGame, page)
-        }
+        GamingShellContent(host, now, menuOpenAtStart, onOpenGame, page)
+    }
+}
+
+/**
+ * [GamingModeShell] without the Gaming Mode frame around it, for a program that already draws inside [GamingMode] with
+ * its own theme, window and key mapping.
+ */
+@Composable
+fun GamingShellContent(
+    host: GamingHost,
+    now: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
+    menuOpenAtStart: Boolean = false,
+    onOpenGame: (LibraryEntry) -> Unit = {},
+    page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
+) {
+    CompositionLocalProvider(LocalGamingHost provides host) {
+        ShellBody(now, menuOpenAtStart, onOpenGame, page)
     }
 }
 
@@ -78,6 +97,25 @@ private fun ShellBody(
     val running by host.launcher.running.collectAsState()
     val runningGame = games?.firstOrNull { it.id in running }
     val opened = remember { now() }
+    // Why the last Play did not start the game, until the next try or a few seconds pass.
+    var notice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(6_000)
+            notice = null
+        }
+    }
+    fun play(game: LibraryEntry) {
+        notice = "Starting ${game.title}…"
+        scope.launch {
+            notice = when (val answer = host.launcher.launch(game.id)) {
+                is Answer.Ok -> null
+                is Answer.Error -> answer.message
+                is Answer.Unavailable -> answer.message
+                is Answer.Pending -> "Starting ${game.title}…"
+            }
+        }
+    }
 
     val hints = buildList {
         if (nav.section == GamingSection.HOME) {
@@ -116,12 +154,20 @@ private fun ShellBody(
                         now = opened,
                         active = !menuOpen,
                         onOpen = onOpenGame,
-                        onPlay = { game -> scope.launch { host.launcher.launch(game.id) } },
+                        onPlay = ::play,
                     )
                 } else {
                     page(section)
                 }
             }
+        }
+        notice?.let { message ->
+            Text(
+                message,
+                color = MenuTokens.OnSurfaceMuted,
+                style = TypeRole.body,
+                modifier = Modifier.align(Alignment.TopEnd).padding(Space.Md),
+            )
         }
         if (menuOpen) {
             val entries = remember(host.sections) { leftMenuEntries(host.sections) }
