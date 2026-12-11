@@ -41,6 +41,9 @@ kotlin {
             api("dev.droidtop.lib.ui:tokens:$uiLibVersion")
             implementation("dev.droidtop.lib.ui:format:$uiLibVersion")
             api("dev.droidtop.lib.ui:notices:$uiLibVersion")
+            // The standard answer every host call gives, and the flows hosts publish (shell/gamepad/host).
+            api("dev.droidtop.lib.ui:contract:$uiLibVersion")
+            api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

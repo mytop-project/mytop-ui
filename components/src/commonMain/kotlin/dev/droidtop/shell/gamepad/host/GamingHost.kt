@@ -1,0 +1,89 @@
+package dev.droidtop.shell.gamepad.host
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import dev.droidtop.lib.ui.contract.Answer
+import dev.droidtop.library.LibraryEntry
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * What Gaming Mode asks of the program it runs in (gaming-ui/HOST.md). The screens hold UI code only: everything
+ * about games, launching and the machine goes through these calls, so a program that answers them gets the whole
+ * UI. Droidtop answers with its Android library, Pythia with its backend.
+ *
+ * A call that changes something answers an [Answer]: ok, or why not, in words a screen can show.
+ */
+class GamingHost(
+    val library: GamingLibrary,
+    val launcher: GamingLauncher,
+    /** Null where the host keeps no collections; the screens then offer none. */
+    val collections: GamingCollections? = null,
+)
+
+/** The host of the Gaming Mode being drawn; provided once, around the whole shell. */
+val LocalGamingHost = staticCompositionLocalOf<GamingHost> { error("No GamingHost was provided to Gaming Mode") }
+
+/** The person's games. */
+interface GamingLibrary {
+    /** Every game, kept current; null until the first read is done, empty when there are none. */
+    val games: StateFlow<List<LibraryEntry>?>
+
+    /** Looks for new, changed and removed games. [games] follows as they are found. */
+    suspend fun rescan(): Answer
+
+    suspend fun setFavorite(id: String, favorite: Boolean): Answer
+
+    /** Names a game as the person wants it; a null [name] goes back to the name the source gives. */
+    suspend fun rename(id: String, name: String?): Answer
+
+    /** Takes a game out of the library. Its files stay. */
+    suspend fun forget(id: String): Answer
+}
+
+/** Starting and ending games. */
+interface GamingLauncher {
+    /** The ids of the games running now. */
+    val running: StateFlow<Set<String>>
+
+    /** What the Play button of this game says and whether it can be pressed. */
+    suspend fun playState(id: String): GamingPlayState
+
+    /** Does what the Play button says: play, install or update. */
+    suspend fun launch(id: String): Answer
+
+    suspend fun quit(id: String): Answer
+
+    /** The ways this game can be run, best first; empty where there is no choice. */
+    suspend fun runners(id: String): List<GamingRunner> = emptyList()
+
+    /** Runs this game with [runnerId] from now on; null goes back to the host's own choice. */
+    suspend fun chooseRunner(id: String, runnerId: String?): Answer =
+        Answer.Unavailable("There is no other way to run this game here.")
+}
+
+enum class GamingPlayAction { PLAY, INSTALL, UPDATE }
+
+data class GamingPlayState(
+    val action: GamingPlayAction,
+    val ready: Boolean,
+    /** What it runs with, as the game page names it; null where there is nothing to say. */
+    val runner: String? = null,
+    /** Why it cannot be pressed, when [ready] is false. */
+    val reason: String? = null,
+)
+
+data class GamingRunner(val id: String, val label: String, val selected: Boolean)
+
+/** The person's own collections of games. */
+interface GamingCollections {
+    val collections: StateFlow<List<GamingCollection>>
+
+    suspend fun create(name: String): Answer
+
+    suspend fun rename(id: String, name: String): Answer
+
+    suspend fun delete(id: String): Answer
+
+    suspend fun setMember(collectionId: String, gameId: String, member: Boolean): Answer
+}
+
+data class GamingCollection(val id: String, val name: String, val gameIds: Set<String>)

@@ -10,12 +10,14 @@ on:
     paths:
       - "components/**"
       - "tokens/**"
+      - "contract/**"
       - "notices/**"
       - ".github/workflows/components.yml"
   pull_request:
     paths:
       - "components/**"
       - "tokens/**"
+      - "contract/**"
       - "notices/**"
       - ".github/workflows/components.yml"
   workflow_dispatch:

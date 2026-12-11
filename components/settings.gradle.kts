@@ -45,11 +45,11 @@ dependencyResolutionManagement {
     }
 }
 
-// mytop-ui's own modules (tokens, notices, format) are consumed from source: this build sits inside the repository, so the
+// mytop-ui's own modules (tokens, notices, format, contract) are consumed from source: this build sits inside the repository, so the
 // components are always built against the tokens of the same commit.
 includeBuild("..") {
     dependencySubstitution {
-        for (name in listOf("tokens", "notices", "format")) {
+        for (name in listOf("tokens", "notices", "format", "contract")) {
             substitute(module("dev.droidtop.lib.ui:$name")).using(project(":$name"))
         }
     }
