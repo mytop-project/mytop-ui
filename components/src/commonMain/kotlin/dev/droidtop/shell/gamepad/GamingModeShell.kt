@@ -219,6 +219,8 @@ private fun ShellBody(
                         onPlay = ::play,
                         onManage = onManageLibrary,
                     )
+                } else if (section == GamingSection.SETTINGS && host.settings != null) {
+                    GamingSettingsScreen(host.settings)
                 } else {
                     page(section)
                 }

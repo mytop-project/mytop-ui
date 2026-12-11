@@ -30,6 +30,8 @@ class GamingHost(
     ),
     /** What a game's page says about it beyond the library's record; null where there is no more to say. */
     val details: GamingGameDetails? = null,
+    /** What Settings shows; null where the host draws its own, and the shell leaves the section to its page slot. */
+    val settings: GamingSettings? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */

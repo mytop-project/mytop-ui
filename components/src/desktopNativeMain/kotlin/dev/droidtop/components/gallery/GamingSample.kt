@@ -14,7 +14,15 @@ import dev.droidtop.shell.gamepad.GamingSection
 import dev.droidtop.shell.gamepad.ShellWindow
 import dev.droidtop.shell.gamepad.host.GamingHost
 import dev.droidtop.shell.gamepad.host.GamingLauncher
+import dev.droidtop.shell.gamepad.host.GamingChoice
 import dev.droidtop.shell.gamepad.host.GamingLibrary
+import dev.droidtop.shell.gamepad.host.GamingSettingAction
+import dev.droidtop.shell.gamepad.host.GamingSettingNote
+import dev.droidtop.shell.gamepad.host.GamingSettingPageLink
+import dev.droidtop.shell.gamepad.host.GamingSettings
+import dev.droidtop.shell.gamepad.host.GamingSettingsPage
+import dev.droidtop.shell.gamepad.host.GamingSlider
+import dev.droidtop.shell.gamepad.host.GamingToggle
 import dev.droidtop.shell.gamepad.host.GamingPlayAction
 import dev.droidtop.shell.gamepad.host.GamingPlayState
 import dev.droidtop.shell.gamepad.input.PadModality
@@ -25,9 +33,9 @@ private const val DAY = 24L * 60 * 60 * 1000
 
 /** The whole shared shell over a made-up library: what CI screenshots to show Gaming Mode runs with nothing but a host. */
 @Composable
-internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean, pcGames: Boolean, quickOpen: Boolean) {
+internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean, pcGames: Boolean, quickOpen: Boolean, settings: Boolean) {
     LaunchedEffect(Unit) { PadModality.padDriving() }
-    val host = remember { GamingHost(SampleLibrary(), SampleLauncher) }
+    val host = remember { GamingHost(SampleLibrary(), SampleLauncher, settings = SampleSettings) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         GamingModeShell(
             host = host,
@@ -36,7 +44,11 @@ internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean, pcGames: Boolean
             menuOpenAtStart = menuOpen,
             quickOpenAtStart = quickOpen,
             openGameAtStart = "sample-0".takeIf { gameOpen },
-            sectionAtStart = if (pcGames) GamingSection.PC_GAMES else GamingSection.HOME,
+            sectionAtStart = when {
+                settings -> GamingSection.SETTINGS
+                pcGames -> GamingSection.PC_GAMES
+                else -> GamingSection.HOME
+            },
         )
     }
 }
@@ -70,4 +82,27 @@ private object SampleLauncher : GamingLauncher {
     override suspend fun playState(id: String) = GamingPlayState(GamingPlayAction.PLAY, ready = true)
     override suspend fun launch(id: String): Answer = Answer.Unavailable("This is a sample library.")
     override suspend fun quit(id: String): Answer = Answer.Ok()
+}
+
+private object SampleSettings : GamingSettings {
+    private var music = true
+    private var volume = 7
+    private var scale = "normal"
+
+    override suspend fun root(): GamingSettingsPage = GamingSettingsPage(
+        "Settings",
+        listOf(
+            GamingSettingNote("hint", "Changes apply as soon as you make them."),
+            GamingToggle("music", "Menu music", music, { music = it }, "Plays while you browse"),
+            GamingSlider("volume", "Volume", 0, 10, volume, { volume = it }),
+            GamingChoice(
+                "scale", "Text size", listOf("small" to "Small", "normal" to "Normal", "large" to "Large"), scale,
+                { scale = it },
+            ),
+            GamingSettingPageLink("sources", "Game sources", {
+                GamingSettingsPage("Game sources", listOf(GamingSettingNote("none", "No sources are set up.")))
+            }),
+            GamingSettingAction("rescan", "Check for new games", { "Checked." }, confirm = "Check now?"),
+        ),
+    )
 }
