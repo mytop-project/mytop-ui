@@ -10,7 +10,7 @@ class EsDeStationaryTest {
     private val fade = EsDeTransitionAnimation.FADE
 
     @Test
-    fun `the default mode is never, and an unknown value keeps it`() {
+    fun `the default mode is never and an unknown value keeps it`() {
         assertEquals(EsDeStationaryMode.NEVER, EsDeStationaryMode.parse(null))
         assertEquals(EsDeStationaryMode.NEVER, EsDeStationaryMode.parse("sometimes"))
         assertEquals(EsDeStationaryMode.ALWAYS, EsDeStationaryMode.parse("always"))
@@ -44,7 +44,7 @@ class EsDeStationaryTest {
     }
 
     @Test
-    fun `always covers both, never covers neither`() {
+    fun `always covers both never covers neither`() {
         for (kind in listOf(EsDeViewTransition.SYSTEM_TO_SYSTEM, EsDeViewTransition.SYSTEM_TO_GAMELIST)) {
             assertTrue(EsDeTransitionBehaviour.isStationary(EsDeStationaryMode.ALWAYS, kind, slide))
             assertFalse(EsDeTransitionBehaviour.isStationary(EsDeStationaryMode.NEVER, kind, slide))

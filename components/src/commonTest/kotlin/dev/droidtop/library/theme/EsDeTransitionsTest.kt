@@ -54,7 +54,7 @@ class EsDeTransitionsTest {
     }
 
     @Test
-    fun `a named setting picks that profile, and a theme profile beats a builtin`() {
+    fun `a named setting picks that profile and a theme profile beats a builtin`() {
         assertEquals(
             EsDeTransitionAnimation.INSTANT,
             esDeTransitionAnimations(listOf(instantFade, instant), setting = "instant")[
@@ -67,7 +67,7 @@ class EsDeTransitionsTest {
     }
 
     @Test
-    fun `a theme may suppress a builtin profile, which then falls back to instant`() {
+    fun `a theme may suppress a builtin profile which then falls back to instant`() {
         val suppressed = esDeTransitionAnimations(
             listOf(instantFade),
             setting = "builtin-fade",

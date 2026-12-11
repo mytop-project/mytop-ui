@@ -11,7 +11,7 @@ class EsDeTextAlignmentTest {
     }
 
     @Test
-    fun `vertical alignment defaults to center, not top`() {
+    fun `vertical alignment defaults to center not top`() {
         assertEquals(EsDeVerticalAlignment.CENTER, esDeVerticalAlignment(null))
     }
 
@@ -26,7 +26,7 @@ class EsDeTextAlignmentTest {
     }
 
     @Test
-    fun `an unrecognized value falls back to the default, as ES-DE leaves the value in place`() {
+    fun `an unrecognized value falls back to the default as ES-DE leaves the value in place`() {
         assertEquals(EsDeHorizontalAlignment.LEFT, esDeHorizontalAlignment("middle"))
         assertEquals(EsDeVerticalAlignment.CENTER, esDeVerticalAlignment("middle"))
     }

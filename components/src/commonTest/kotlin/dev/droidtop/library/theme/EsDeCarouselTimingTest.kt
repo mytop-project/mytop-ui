@@ -18,7 +18,7 @@ class EsDeCarouselTimingTest {
     }
 
     @Test
-    fun `droidtop retargets a press made mid-flight in 200 ms, by pad or not`() {
+    fun `droidtop retargets a press made mid-flight in 200 ms by pad or not`() {
         assertEquals(200, esDeCarouselAnimMs(3.4f, 5f, scrollVelocity = 1, retarget = true))
         assertEquals(200, esDeCarouselAnimMs(3.4f, 9f, scrollVelocity = 0, retarget = true))
     }
@@ -36,7 +36,7 @@ class EsDeCarouselTimingTest {
             if (tap > 1) {
                 elapsed += 125
                 cam = start + (target - start) * easeOut((elapsed.toFloat() / duration).coerceAtMost(1f))
-                assertTrue("at tap $tap the camera was ${target - cam} of an item behind", target - cam < 0.5f)
+                assertTrue(target - cam < 0.5f, "at tap $tap the camera was ${target - cam} of an item behind")
             }
             val retarget = cam != target
             start = cam
@@ -48,7 +48,7 @@ class EsDeCarouselTimingTest {
     }
 
     @Test
-    fun `the release after a held run settles over what is left, never under 200 ms`() {
+    fun `the release after a held run settles over what is left never under 200 ms`() {
         assertEquals(240, esDeCarouselAnimMs(4.6f, 5f, scrollVelocity = 1))
         assertEquals(200, esDeCarouselAnimMs(4.9f, 5f, scrollVelocity = 1))
         assertEquals(240, esDeCarouselAnimMs(5.4f, 5f, scrollVelocity = -1))

@@ -139,7 +139,7 @@ class EsDeTextContainerTest {
      * or above 8, so the row modifier is 1: 92 ms per pixel.
      */
     @Test
-    fun `vertical interval is derived from row width, speed and resolution`() {
+    fun `vertical interval is derived from row width speed and resolution`() {
         assertEquals(92, interval())
     }
 
@@ -218,7 +218,7 @@ class EsDeTextContainerTest {
      * is 4500 + 18492 + 7000 + 300 = 30292 ms.
      */
     @Test
-    fun `the vertical cycle waits, scrolls, holds, then fades in at the top`() {
+    fun `the vertical cycle waits scrolls holds then fades in at the top`() {
         // Waiting: ScrollableContainer.cpp:67 seeds the accumulator to -delay.
         assertEquals(0f, verticalAt(0f).scrollPx, 0.001f)
         assertEquals(0f, verticalAt(4499f).scrollPx, 0.001f)

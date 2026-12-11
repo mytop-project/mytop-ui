@@ -59,7 +59,7 @@ class ShellWindowTest {
     }
 
     @Test
-    fun `Interface size multiplies the canvas, once, whatever density the window already carries`() {
+    fun `Interface size multiplies the canvas once whatever density the window already carries`() {
         // The Retroid Pocket 5's 1080x1920 panel: 1.5 on Auto, 1.875 at 125 percent, 1.125 at 75 percent.
         assertEquals(1.5f, scaledCanvasDensity(2.25f, 1920f, 1080f, xdpi = 300f, factor = 1f), 0.001f)
         assertEquals(1.875f, scaledCanvasDensity(2.25f, 1920f, 1080f, xdpi = 300f, factor = 1.25f), 0.001f)
@@ -100,7 +100,7 @@ class ShellWindowTest {
     private val consoleFinger = touchTargetDp(xdpi = 400f, systemDensity = 2.25f, layoutDensity = 1.5f).dp
 
     @Test
-    fun `where the pad drives, a press target is the shell's 48dp, not a finger's`() {
+    fun `where the pad drives a press target is the shell's 48dp not a finger's`() {
         // mytop-project/tracker#740: the finger size made the pad-driven Quick Menu sparse.
         val console = ShellWindow(widthDp = 1280, heightDp = 720, padPresent = true, minTouchTarget = consoleFinger)
         assertEquals(80f, consoleFinger.value, 0.5f)
@@ -110,7 +110,7 @@ class ShellWindowTest {
     }
 
     @Test
-    fun `where touch comes first, a press target is a finger's`() {
+    fun `where touch comes first a press target is a finger's`() {
         val phone = ShellWindow(widthDp = 411, heightDp = 731, padPresent = false, minTouchTarget = 64.dp)
         assertEquals(64.dp, phone.pressTarget)
         // The companion, held upright, is touch-first.
@@ -142,7 +142,7 @@ class ShellWindowTest {
     }
 
     @Test
-    fun `a pane's one-line rows are its press target, and a full screen keeps its roomier rows`() {
+    fun `a pane's one-line rows are its press target and a full screen keeps its roomier rows`() {
         // DroidDeck's compact settings rows (mytop-project/tracker#363): a bodyLarge title is 24dp, so 12dp each side is 48dp.
         val console = ShellWindow(widthDp = 1280, heightDp = 720, padPresent = true, minTouchTarget = consoleFinger)
         val pane = console.pane(376)

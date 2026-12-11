@@ -15,7 +15,7 @@ import kotlin.test.Test
 class ShellNavigationTest {
 
     @Test
-    fun `the system view starts on the system the person came from, by id`() {
+    fun `the system view starts on the system the person came from by id`() {
         val keys = listOf("collection:all", "system:gb", "system:snes")
         assertEquals(2, restoredFocusIndex(keys, "system:snes"))
         // A rescan that adds a system ahead of it moves the index, not the system.

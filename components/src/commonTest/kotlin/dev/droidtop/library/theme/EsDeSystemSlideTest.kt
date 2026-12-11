@@ -8,7 +8,7 @@ import kotlin.test.Test
 class EsDeSystemSlideTest {
 
     @Test
-    fun `a horizontal carousel slides along x, everything else along y`() {
+    fun `a horizontal carousel slides along x everything else along y`() {
         assertTrue(EsDeSystemSlide.slidesHorizontally("carousel", "horizontal"))
         assertTrue(EsDeSystemSlide.slidesHorizontally("carousel", "horizontalWheel"))
         // ES-DE's own default type, and its unmatched branch, are both horizontal.
@@ -47,7 +47,7 @@ class EsDeSystemSlideTest {
     }
 
     @Test
-    fun `displacement is the distance from the camera, in views`() {
+    fun `displacement is the distance from the camera in views`() {
         assertEquals(0f, EsDeSystemSlide.displacement(3, 3f), 0.0001f)
         assertEquals(-0.4f, EsDeSystemSlide.displacement(3, 3.4f), 0.0001f)
         assertEquals(0.6f, EsDeSystemSlide.displacement(4, 3.4f), 0.0001f)

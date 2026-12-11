@@ -78,7 +78,7 @@ class EsDeGridLayoutTest {
     }
 
     @Test
-    fun `an axis of minus one means square, sized from the other axis`() {
+    fun `an axis of minus one means square sized from the other axis`() {
         val fromX = esDeGridConfig(element("itemSize" to EsDeThemeValue.Pair(0.2f, -1f)), 1000f, 500f)
         assertEquals(200f, fromX.itemSizeX, 0.001f)
         assertEquals(200f, fromX.itemSizeY, 0.001f)
@@ -92,7 +92,7 @@ class EsDeGridLayoutTest {
     }
 
     @Test
-    fun `margins reserve scale-up room, and scaleInwards removes the need for it`() {
+    fun `margins reserve scale-up room and scaleInwards removes the need for it`() {
         // Real calculateLayout: margin = ((itemSize * itemScale) - itemSize) / 2,
         // but with scaleInwards the item grows into the grid, so no room
         // is reserved at the edges at all.
@@ -129,7 +129,7 @@ class EsDeGridLayoutTest {
     }
 
     @Test
-    fun `column count is the real greedy fit, margins and spacing included`() {
+    fun `column count is the real greedy fit margins and spacing included`() {
         // itemSize 100 wide, itemScale 1.0 so margin 0 and spacing 0:
         // exactly ten columns fit in 1000, and the eleventh would exceed.
         val config = esDeGridConfig(
@@ -181,7 +181,7 @@ class EsDeGridLayoutTest {
     }
 
     @Test
-    fun `items are placed by their cell centre, row by row`() {
+    fun `items are placed by their cell centre row by row`() {
         val config = esDeGridConfig(
             element(
                 "itemSize" to EsDeThemeValue.Pair(0.1f, 0.1f),
@@ -263,7 +263,7 @@ class EsDeGridLayoutTest {
     }
 
     @Test
-    fun `corner radii are fractions of screen width, scaled by itemScale`() {
+    fun `corner radii are fractions of screen width scaled by itemScale`() {
         // Real: clamp(value, 0, 0.5) * (itemScale >= 1 ? itemScale : 1) *
         // screenWidth -- so the radius grows with the item as it scales.
         val config = esDeGridConfig(

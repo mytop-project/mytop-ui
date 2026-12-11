@@ -82,7 +82,7 @@ class EsDeTextListLayoutTest {
     }
 
     @Test
-    fun `the real color fallback chain is a chain, not per-property defaults`() {
+    fun `the real color fallback chain is a chain not per-property defaults`() {
         // TextListComponent::applyTheme: selectedColor falls back to
         // primaryColor, selectedSecondaryColor to selectedColor, and
         // selectedSecondaryBackgroundColor to selectedBackgroundColor.

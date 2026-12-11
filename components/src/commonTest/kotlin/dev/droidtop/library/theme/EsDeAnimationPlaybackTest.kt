@@ -59,7 +59,7 @@ class EsDeAnimationPlaybackTest {
     }
 
     @Test
-    fun `alternate doubles the iteration count, so one iteration plays out and back`() {
+    fun `alternate doubles the iteration count so one iteration plays out and back`() {
         assertEquals(
             listOf(0, 1, 2, 3, 2, 1, 0, 0, 0),
             frames(4, alternate, 9, iterationCount = 1),

@@ -178,7 +178,7 @@ class EsDeAspectRatioTest {
             // ES-DE rounds each constant to four decimals independently,
             // so 1/horizontal and the tabulated vertical agree to within
             // that rounding, not exactly.
-            assertTrue(name, kotlin.math.abs(1f / horizontal - vertical) < 0.001f)
+            assertTrue(kotlin.math.abs(1f / horizontal - vertical) < 0.001f, name)
         }
     }
 

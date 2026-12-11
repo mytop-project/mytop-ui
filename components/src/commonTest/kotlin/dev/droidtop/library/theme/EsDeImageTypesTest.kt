@@ -21,7 +21,7 @@ class EsDeImageTypesTest {
     }
 
     @Test
-    fun `theme order is preserved, it is not a fixed priority`() {
+    fun `theme order is preserved it is not a fixed priority`() {
         assertEquals(
             listOf("marquee", "cover"),
             EsDeImageTypes.forImageElement("marquee,cover"),
@@ -55,7 +55,7 @@ class EsDeImageTypesTest {
     }
 
     @Test
-    fun `an unsupported value clears the whole list, it does not drop one entry`() {
+    fun `an unsupported value clears the whole list it does not drop one entry`() {
         assertEquals(emptyList<String>(), EsDeImageTypes.forImageElement("marquee,boxart"))
     }
 
@@ -80,7 +80,7 @@ class EsDeImageTypesTest {
     }
 
     @Test
-    fun `the image pseudo-type is legal on image and video, illegal on carousel and grid`() {
+    fun `the image pseudo-type is legal on image and video illegal on carousel and grid`() {
         assertEquals(listOf("image"), EsDeImageTypes.forImageElement("image"))
         assertEquals(listOf("image"), EsDeImageTypes.forVideoElement("image"))
         assertEquals(emptyList<String>(), EsDeImageTypes.forPrimaryElement("image"))

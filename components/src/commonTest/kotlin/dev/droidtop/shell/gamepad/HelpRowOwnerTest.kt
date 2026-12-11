@@ -55,7 +55,7 @@ class HelpRowOwnerTest {
     }
 
     @Test
-    fun `a touch-first window takes a theme's row, because that row is a legend`() {
+    fun `a touch-first window takes a theme's row because that row is a legend`() {
         assertEquals(
             HelpRowOwner.SHELL,
             esDeHelpRowOwner(showHints = true, touchFirst = true, claim = HelpRowClaim.THEME),
@@ -63,7 +63,7 @@ class HelpRowOwnerTest {
     }
 
     @Test
-    fun `a screen's own row is never doubled by the shell's, in either shape`() {
+    fun `a screen's own row is never doubled by the shell's in either shape`() {
         assertEquals(
             HelpRowOwner.SCREEN,
             esDeHelpRowOwner(showHints = true, touchFirst = true, claim = HelpRowClaim.SCREEN),

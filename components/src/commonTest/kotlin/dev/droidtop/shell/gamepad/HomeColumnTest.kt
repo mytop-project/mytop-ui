@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class HomeColumnTest {
     @Test
-    fun `Home's strip has its own place in the column, after the first shelf`() {
+    fun `Home's strip has its own place in the column after the first shelf`() {
         assertEquals(0, HomeColumn.shelf(home = true, shelf = 0))
         assertEquals(1, HomeColumn.strip(shelfCount = 3))
         assertEquals(2, HomeColumn.shelf(home = true, shelf = 1))
@@ -16,7 +16,7 @@ class HomeColumnTest {
     }
 
     @Test
-    fun `an empty Home has the strip first, and Overview has no strip`() {
+    fun `an empty Home has the strip first and Overview has no strip`() {
         assertEquals(0, HomeColumn.strip(shelfCount = 0))
         assertEquals(1, HomeColumn.destinations(home = true, shelfCount = 0))
         assertEquals(2, HomeColumn.shelf(home = false, shelf = 2))

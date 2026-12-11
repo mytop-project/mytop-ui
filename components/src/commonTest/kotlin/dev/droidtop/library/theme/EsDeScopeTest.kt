@@ -13,7 +13,7 @@ class EsDeScopeTest {
     )
 
     @Test
-    fun `the real default is shared, drawn in both states`() {
+    fun `the real default is shared drawn in both states`() {
         assertTrue(esDeScopeAllows(element(null), menuOpen = false))
         assertTrue(esDeScopeAllows(element(null), menuOpen = true))
         assertTrue(esDeScopeAllows(element("shared"), menuOpen = false))

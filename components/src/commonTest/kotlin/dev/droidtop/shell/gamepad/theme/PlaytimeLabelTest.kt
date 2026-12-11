@@ -4,7 +4,7 @@ import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class PlaytimeLabelTest {
-    @Test fun `a launched game with no tracked duration is Played, not Never played`() {
+    @Test fun `a launched game with no tracked duration is Played not Never played`() {
         assertEquals("Played", playtimeLabel(0, 1_700_000_000_000, 1))
         assertEquals("Played", playtimeLabel(0, null, 2))
     }

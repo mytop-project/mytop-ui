@@ -1,3 +1,13 @@
+public final class dev/droidtop/lib/ui/format/GameAction : java/lang/Enum {
+	public static final field INSTALL Ldev/droidtop/lib/ui/format/GameAction;
+	public static final field PLAY Ldev/droidtop/lib/ui/format/GameAction;
+	public static final field UPDATE Ldev/droidtop/lib/ui/format/GameAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/droidtop/lib/ui/format/GameAction;
+	public static fun values ()[Ldev/droidtop/lib/ui/format/GameAction;
+}
+
 public final class dev/droidtop/lib/ui/format/GamingLibraryQueryKt {
 	public static final fun gamingLibrarySort (Ljava/util/Comparator;Ljava/util/Comparator;Lkotlin/jvm/functions/Function1;)Ljava/util/Comparator;
 }

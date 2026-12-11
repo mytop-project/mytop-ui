@@ -8,7 +8,7 @@ import kotlin.test.Test
 /** A narrow pane's compact ladder (docs/SPEC.md 7k, "Narrow panes read the compact ladder"; mytop-project/tracker#739). */
 class NarrowPaneTest {
     @Test
-    fun `a pane under 600dp is narrow, a whole screen is not`() {
+    fun `a pane under 600dp is narrow a whole screen is not`() {
         assertTrue(NarrowPane.isNarrow(400))
         assertTrue(NarrowPane.isNarrow(599))
         assertFalse(NarrowPane.isNarrow(600))

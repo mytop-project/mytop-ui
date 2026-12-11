@@ -24,7 +24,7 @@ class EsDeFontScreenSizeTest {
     }
 
     @Test
-    fun `a square area is not vertical, so it keeps the height`() {
+    fun `a square area is not vertical so it keeps the height`() {
         assertEquals(600.dp, esDeFontScreenSize(600.dp, 600.dp))
     }
 }

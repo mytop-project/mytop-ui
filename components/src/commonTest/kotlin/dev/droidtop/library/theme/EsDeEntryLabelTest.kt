@@ -27,7 +27,7 @@ class EsDeEntryLabelTest {
     }
 
     @Test
-    fun `UNDEFINED falls back to letterCase, which is why it is not NONE`() {
+    fun `UNDEFINED falls back to letterCase which is why it is not NONE`() {
         assertEquals(
             "FAVORITES",
             esDeEntryLabel(
@@ -93,7 +93,7 @@ class EsDeEntryLabelTest {
     }
 
     @Test
-    fun `lowercase is not one of the suffix branches, so the name is left as written`() {
+    fun `lowercase is not one of the suffix branches so the name is left as written`() {
         assertEquals(
             "Sonic [MegaDrive]",
             esDeEntryLabel(
@@ -134,7 +134,7 @@ class EsDeEntryLabelTest {
     }
 
     @Test
-    fun `systemNameSuffix false drops it, and so does a game outside a collection`() {
+    fun `systemNameSuffix false drops it and so does a game outside a collection`() {
         assertEquals(
             "Sonic",
             esDeEntryLabel(name = "Sonic", letterCase = EsDeLetterCase.NONE, systemNameSuffix = false, sourceSystemName = "megadrive"),
@@ -154,7 +154,7 @@ class EsDeEntryLabelTest {
     }
 
     @Test
-    fun `titles that differ only in case still collide, and a row with no system keeps its title`() {
+    fun `titles that differ only in case still collide and a row with no system keeps its title`() {
         assertEquals(
             listOf("Sonic (MEGADRIVE)", "sonic"),
             esDeDisambiguatedTitles(listOf("Sonic", "sonic"), listOf("megadrive", null)),
