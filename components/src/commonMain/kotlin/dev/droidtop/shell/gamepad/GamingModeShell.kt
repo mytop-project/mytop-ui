@@ -32,6 +32,8 @@ import dev.droidtop.shell.gamepad.input.gamingShellShortcuts
 import dev.droidtop.shell.gamepad.pc.GamingGameScreen
 import dev.droidtop.shell.gamepad.pc.GamingHomeCursor
 import dev.droidtop.shell.gamepad.pc.GamingHomeScreen
+import dev.droidtop.shell.gamepad.pc.GamingPcGamesScreen
+import dev.droidtop.shell.gamepad.pc.GamingPcGamesState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -49,13 +51,15 @@ fun GamingModeShell(
     menuOpenAtStart: Boolean = false,
     onManageGame: ((LibraryEntry) -> Unit)? = null,
     openGameAtStart: String? = null,
+    onManageLibrary: (() -> Unit)? = null,
+    sectionAtStart: GamingSection = GamingSection.HOME,
     page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
 ) {
     GamingMode(
         theme = { body -> GamingModeTheme(palette, content = body) },
         window = { GamingModeWindow(window) },
     ) {
-        GamingShellContent(host, now, menuOpenAtStart, onManageGame, openGameAtStart, page)
+        GamingShellContent(host, now, menuOpenAtStart, onManageGame, openGameAtStart, onManageLibrary, sectionAtStart, page)
     }
 }
 
@@ -70,10 +74,12 @@ fun GamingShellContent(
     menuOpenAtStart: Boolean = false,
     onManageGame: ((LibraryEntry) -> Unit)? = null,
     openGameAtStart: String? = null,
+    onManageLibrary: (() -> Unit)? = null,
+    sectionAtStart: GamingSection = GamingSection.HOME,
     page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
 ) {
     CompositionLocalProvider(LocalGamingHost provides host) {
-        ShellBody(now, menuOpenAtStart, onManageGame, openGameAtStart, page)
+        ShellBody(now, menuOpenAtStart, onManageGame, openGameAtStart, onManageLibrary, sectionAtStart, page)
     }
 }
 
@@ -91,10 +97,12 @@ private fun ShellBody(
     menuOpenAtStart: Boolean,
     onManageGame: ((LibraryEntry) -> Unit)?,
     openGameAtStart: String?,
+    onManageLibrary: (() -> Unit)?,
+    sectionAtStart: GamingSection,
     page: @Composable (GamingSection) -> Unit,
 ) {
     val host = LocalGamingHost.current
-    val nav = remember { ShellBackStack(GamingSection.HOME) }
+    val nav = remember { ShellBackStack(sectionAtStart) }
     var menuOpen by remember { mutableStateOf(menuOpenAtStart) }
     val menus = remember { ShellMenus(openLeft = { menuOpen = true }, openQuick = {}) }
     val shoulders = remember { ShoulderStripRegistry() }
@@ -105,6 +113,7 @@ private fun ShellBody(
     val runningGame = games?.firstOrNull { it.id in running }
     val opened = remember { now() }
     val homeCursor = remember { GamingHomeCursor() }
+    val pcGames = remember { GamingPcGamesState() }
     var openId by remember { mutableStateOf(openGameAtStart) }
     var pageHints by remember { mutableStateOf<List<HintBinding>>(emptyList()) }
     val openGame = openId?.let { id -> games?.firstOrNull { it.id == id } }
@@ -134,6 +143,11 @@ private fun ShellBody(
         } else if (nav.section == GamingSection.HOME) {
             add(GamepadAction.A to "Open")
             add(GamepadAction.X to "Play")
+        } else if (nav.section == GamingSection.PC_GAMES) {
+            add(GamepadAction.A to "Open")
+            add(GamepadAction.X to "Play")
+            if (pcGames.tab > 0) add(GamepadAction.Y to "Sort")
+            if (onManageLibrary != null) add(GamepadAction.SELECT to "Add games")
         }
         add(GamepadAction.START to "Menu")
     }
@@ -177,6 +191,15 @@ private fun ShellBody(
                         onOpen = { openId = it.id },
                         onPlay = ::play,
                         cursor = homeCursor,
+                    )
+                } else if (section == GamingSection.PC_GAMES) {
+                    GamingPcGamesScreen(
+                        state = pcGames,
+                        now = opened,
+                        active = !menuOpen,
+                        onOpen = { openId = it.id },
+                        onPlay = ::play,
+                        onManage = onManageLibrary,
                     )
                 } else {
                     page(section)

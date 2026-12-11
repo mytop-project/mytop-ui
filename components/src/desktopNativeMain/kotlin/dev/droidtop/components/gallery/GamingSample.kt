@@ -10,6 +10,7 @@ import dev.droidtop.lib.ui.contract.Answer
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.LibraryEntryKind
 import dev.droidtop.shell.gamepad.GamingModeShell
+import dev.droidtop.shell.gamepad.GamingSection
 import dev.droidtop.shell.gamepad.ShellWindow
 import dev.droidtop.shell.gamepad.host.GamingHost
 import dev.droidtop.shell.gamepad.host.GamingLauncher
@@ -24,7 +25,7 @@ private const val DAY = 24L * 60 * 60 * 1000
 
 /** The whole shared shell over a made-up library: what CI screenshots to show Gaming Mode runs with nothing but a host. */
 @Composable
-internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean) {
+internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean, pcGames: Boolean) {
     LaunchedEffect(Unit) { PadModality.padDriving() }
     val host = remember { GamingHost(SampleLibrary(), SampleLauncher) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -34,6 +35,7 @@ internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean) {
             now = { SAMPLE_NOW },
             menuOpenAtStart = menuOpen,
             openGameAtStart = "sample-0".takeIf { gameOpen },
+            sectionAtStart = if (pcGames) GamingSection.PC_GAMES else GamingSection.HOME,
         )
     }
 }

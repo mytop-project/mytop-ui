@@ -111,7 +111,7 @@ fun GamingHomeScreen(
                 homeStrip = null,
                 destinations = null,
                 capsule = { shelfIndex, itemIndex, entry, selected, width, aspect, hero ->
-                    HomeCapsule(
+                    GamingEntryCapsule(
                         entry, now, selected, width, aspect, hero,
                         onTap = {
                             cursor.shelf = shelfIndex
@@ -126,7 +126,7 @@ fun GamingHomeScreen(
 }
 
 @Composable
-private fun HomeCapsule(
+internal fun GamingEntryCapsule(
     entry: LibraryEntry,
     now: Long,
     selected: Boolean,
