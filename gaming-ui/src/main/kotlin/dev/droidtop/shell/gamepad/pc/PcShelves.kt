@@ -23,6 +23,7 @@ import dev.droidtop.shell.gamepad.query.listExclusion
 import dev.droidtop.shell.gamepad.query.NamedLibraryView
 import dev.droidtop.shell.gamepad.query.StripTabs
 import dev.droidtop.shell.gamepad.query.addedEpochMs
+import dev.droidtop.shell.gamepad.query.isInstalled
 
 /**
  * One row of the PC Games home (docs/SPEC.md 7i): a title, the games on

@@ -44,13 +44,3 @@ internal fun LibraryEntry.engineLabel(): String? =
  */
 internal fun LibraryEntry.engineGroup(): String? =
     if (kind == LibraryEntryKind.WINE_PROFILE) null else kind.displayName()
-
-/**
- * Whether this copy is on the device: a store row says so; a folder the
- * walk still finds is installed by definition, and one it no longer finds
- * ([LibraryEntry.missing]) is not, whatever its store row says (a store's
- * game whose files went showed MISSING in Not played yet, mytop-project/tracker#756).
- * The Installed shelf and the Installed view read this one answer (docs/SPEC.md 7i).
- */
-internal val LibraryEntry.isInstalled: Boolean
-    get() = !missing && (pcInfo?.installed ?: true)
