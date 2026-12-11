@@ -2168,7 +2168,7 @@ private fun SettingsSearchOverlay(
                             fieldFocus.requestFocus()
                         },
                 ) {
-                    Text("Clear", color = MenuTokens.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.catalog_search_clear), color = MenuTokens.Accent, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
