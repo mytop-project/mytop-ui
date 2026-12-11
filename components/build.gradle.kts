@@ -48,6 +48,8 @@ kotlin {
         }
         named("desktopNativeMain") {
             dependencies {
+                // Under the java.io stand-in (src/desktopNativeMain/kotlin/java).
+                api("com.squareup.okio:okio:3.9.1")
                 implementation("dev.brahmkshatriya.compose.ui:ui:$composeNativeVersion")
                 implementation("dev.brahmkshatriya.compose.foundation:foundation:$composeNativeVersion")
                 implementation("dev.brahmkshatriya.compose.material3:material3:$composeNativeVersion")
