@@ -65,7 +65,7 @@ import platform.posix.fflush
 fun main(args: Array<String>) {
     val shot = "--shot" in args
     // The shared Gaming Mode shell over sample games, in a console-sized window, with or without its left menu.
-    val gaming = "--gaming" in args || "--gaming-menu" in args
+    val gaming = "--gaming" in args || "--gaming-menu" in args || "--gaming-game" in args
     application {
         Window(
             onCloseRequest = ::exitApplication,
@@ -73,7 +73,7 @@ fun main(args: Array<String>) {
             state = rememberWindowState(size = if (gaming) DpSize(1280.dp, 720.dp) else DpSize(960.dp, 2400.dp)),
         ) {
             if (gaming) {
-                GamingSample(menuOpen = "--gaming-menu" in args)
+                GamingSample(menuOpen = "--gaming-menu" in args, gameOpen = "--gaming-game" in args)
             } else {
                 GalleryTheme { FocusGlideHost(Modifier.fillMaxSize()) { Gallery() } }
             }

@@ -26,15 +26,19 @@ import dev.droidtop.lib.ui.tokens.defaultGamingPalette
 import dev.droidtop.shell.gamepad.host.GamingHost
 import dev.droidtop.shell.gamepad.host.LocalGamingHost
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.ShellMenus
 import dev.droidtop.shell.gamepad.input.gamingShellShortcuts
+import dev.droidtop.shell.gamepad.pc.GamingGameScreen
+import dev.droidtop.shell.gamepad.pc.GamingHomeCursor
 import dev.droidtop.shell.gamepad.pc.GamingHomeScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * The whole of Gaming Mode for a program that answers [GamingHost]: the shell, its left menu (Start) and Home.
- * [page] draws a section that has not moved into the library yet; [onOpenGame] opens a game's page.
+ * [page] draws a section that has not moved into the library yet; [onManageGame] opens what the host still has of a
+ * game on screens of its own.
  */
 @Composable
 fun GamingModeShell(
@@ -43,14 +47,15 @@ fun GamingModeShell(
     palette: ThemePalette = defaultGamingPalette(false),
     now: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
     menuOpenAtStart: Boolean = false,
-    onOpenGame: (LibraryEntry) -> Unit = {},
+    onManageGame: ((LibraryEntry) -> Unit)? = null,
+    openGameAtStart: String? = null,
     page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
 ) {
     GamingMode(
         theme = { body -> GamingModeTheme(palette, content = body) },
         window = { GamingModeWindow(window) },
     ) {
-        GamingShellContent(host, now, menuOpenAtStart, onOpenGame, page)
+        GamingShellContent(host, now, menuOpenAtStart, onManageGame, openGameAtStart, page)
     }
 }
 
@@ -63,11 +68,12 @@ fun GamingShellContent(
     host: GamingHost,
     now: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
     menuOpenAtStart: Boolean = false,
-    onOpenGame: (LibraryEntry) -> Unit = {},
+    onManageGame: ((LibraryEntry) -> Unit)? = null,
+    openGameAtStart: String? = null,
     page: @Composable (GamingSection) -> Unit = { GamingSectionNotYet(it) },
 ) {
     CompositionLocalProvider(LocalGamingHost provides host) {
-        ShellBody(now, menuOpenAtStart, onOpenGame, page)
+        ShellBody(now, menuOpenAtStart, onManageGame, openGameAtStart, page)
     }
 }
 
@@ -83,7 +89,8 @@ fun GamingSectionNotYet(section: GamingSection) {
 private fun ShellBody(
     now: () -> Long,
     menuOpenAtStart: Boolean,
-    onOpenGame: (LibraryEntry) -> Unit,
+    onManageGame: ((LibraryEntry) -> Unit)?,
+    openGameAtStart: String?,
     page: @Composable (GamingSection) -> Unit,
 ) {
     val host = LocalGamingHost.current
@@ -97,6 +104,10 @@ private fun ShellBody(
     val running by host.launcher.running.collectAsState()
     val runningGame = games?.firstOrNull { it.id in running }
     val opened = remember { now() }
+    val homeCursor = remember { GamingHomeCursor() }
+    var openId by remember { mutableStateOf(openGameAtStart) }
+    var pageHints by remember { mutableStateOf<List<HintBinding>>(emptyList()) }
+    val openGame = openId?.let { id -> games?.firstOrNull { it.id == id } }
     // Why the last Play did not start the game, until the next try or a few seconds pass.
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) {
@@ -118,7 +129,9 @@ private fun ShellBody(
     }
 
     val hints = buildList {
-        if (nav.section == GamingSection.HOME) {
+        if (openGame != null) {
+            pageHints.filter { it.bound() }.forEach { add(it.action to it.label) }
+        } else if (nav.section == GamingSection.HOME) {
             add(GamepadAction.A to "Open")
             add(GamepadAction.X to "Play")
         }
@@ -127,7 +140,7 @@ private fun ShellBody(
 
     Box(
         Modifier.fillMaxSize().gamingShellShortcuts(
-            menus, shoulders, detailOpen = false, enabled = !menuOpen, quickAvailable = false,
+            menus, shoulders, detailOpen = openGame != null, enabled = !menuOpen, quickAvailable = false,
         ),
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -149,12 +162,21 @@ private fun ShellBody(
                 menus = menus,
                 shoulderStrips = shoulders,
             ) { section ->
-                if (section == GamingSection.HOME) {
+                if (openGame != null) {
+                    GamingGameScreen(
+                        entry = openGame,
+                        onPlay = { play(openGame) },
+                        onBack = { openId = null },
+                        hints = { pageHints = it },
+                        onManage = onManageGame?.let { manage -> { manage(openGame) } },
+                    )
+                } else if (section == GamingSection.HOME) {
                     GamingHomeScreen(
                         now = opened,
                         active = !menuOpen,
-                        onOpen = onOpenGame,
+                        onOpen = { openId = it.id },
                         onPlay = ::play,
+                        cursor = homeCursor,
                     )
                 } else {
                     page(section)
@@ -182,9 +204,10 @@ private fun ShellBody(
                 isCurrent = { it.isAt(nav.section) },
                 onRunningGame = {
                     menuOpen = false
-                    runningGame?.let(onOpenGame)
+                    openId = runningGame?.id
                 },
                 onDestination = {
+                    openId = null
                     nav.openSection(it.section)
                     menuOpen = false
                 },

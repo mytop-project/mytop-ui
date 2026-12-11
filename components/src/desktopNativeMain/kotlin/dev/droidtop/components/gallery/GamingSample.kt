@@ -24,7 +24,7 @@ private const val DAY = 24L * 60 * 60 * 1000
 
 /** The whole shared shell over a made-up library: what CI screenshots to show Gaming Mode runs with nothing but a host. */
 @Composable
-internal fun GamingSample(menuOpen: Boolean) {
+internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean) {
     LaunchedEffect(Unit) { PadModality.padDriving() }
     val host = remember { GamingHost(SampleLibrary(), SampleLauncher) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -33,6 +33,7 @@ internal fun GamingSample(menuOpen: Boolean) {
             window = ShellWindow(maxWidth.value.toInt(), maxHeight.value.toInt(), padPresent = true),
             now = { SAMPLE_NOW },
             menuOpenAtStart = menuOpen,
+            openGameAtStart = "sample-0".takeIf { gameOpen },
         )
     }
 }

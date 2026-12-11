@@ -125,7 +125,7 @@ jobs:
         run: |
           export LD_LIBRARY_PATH=/usr/local/lib LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEODRIVER=x11
           export OUT="$PWD/out"
-          for mode in gaming gaming-menu; do
+          for mode in gaming gaming-menu gaming-game; do
             MODE=$mode xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
               "$OUT/components-gallery" "--$MODE" --shot >"$OUT/$MODE.log" 2>&1 &
               app=$!
@@ -148,6 +148,8 @@ jobs:
           path: |
             components/out/gaming.png
             components/out/gaming-menu.png
+            components/out/gaming-game.png
+            components/out/gaming-game.log
             components/out/gaming.log
             components/out/gaming-menu.log
             components/out/gallery.png

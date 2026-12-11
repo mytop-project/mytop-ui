@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.ContentScale
 import dev.droidtop.lib.ui.contract.Answer
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.shell.gamepad.GamingSection
+import dev.droidtop.shell.gamepad.pc.GamingPageFact
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -27,6 +28,8 @@ class GamingHost(
     val sections: List<GamingSection> = listOf(
         GamingSection.HOME, GamingSection.PC_GAMES, GamingSection.GAMES, GamingSection.SETTINGS,
     ),
+    /** What a game's page says about it beyond the library's record; null where there is no more to say. */
+    val details: GamingGameDetails? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */
@@ -37,6 +40,11 @@ interface GamingArtwork {
     /** Draws the picture at [source] (a [LibraryEntry]'s artwork address), calling [onFailed] if it cannot. */
     @Composable
     fun Art(source: String, contentScale: ContentScale, modifier: Modifier, onFailed: () -> Unit)
+}
+
+/** The facts a game's page lists, each on its tab: description, versions, where it is. */
+interface GamingGameDetails {
+    suspend fun facts(id: String): List<GamingPageFact<Nothing>>
 }
 
 /** The person's games. */

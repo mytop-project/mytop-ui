@@ -30,6 +30,12 @@ import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.onPad
 import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 
+/** Where Home's cursor is, kept by whoever shows Home so it is where it was after a game's page. */
+class GamingHomeCursor {
+    var shelf by mutableIntStateOf(0)
+    var item by mutableIntStateOf(0)
+}
+
 /**
  * Home (docs/SPEC.md 7i): the shelves of the games the host's library holds, with the controller's cursor.
  * A opens a game ([onOpen]); X starts it ([onPlay]). [active] is false while a menu is over the page, and the page
@@ -43,6 +49,7 @@ fun GamingHomeScreen(
     onPlay: (LibraryEntry) -> Unit,
     modifier: Modifier = Modifier,
     cardSize: CardSize = CardSize.STANDARD,
+    cursor: GamingHomeCursor = remember { GamingHomeCursor() },
 ) {
     val host = LocalGamingHost.current
     val games by host.library.games.collectAsState()
@@ -52,11 +59,9 @@ fun GamingHomeScreen(
         return
     }
     val shelves = remember(list, now) { gamingHomeShelves(list, emptyList(), now) }
-    var shelfCursor by remember { mutableIntStateOf(0) }
-    var itemCursor by remember { mutableIntStateOf(0) }
-    val shelf = shelfCursor.coerceIn(0, shelves.lastIndex.coerceAtLeast(0))
+    val shelf = cursor.shelf.coerceIn(0, shelves.lastIndex.coerceAtLeast(0))
     val games0 = shelves.getOrNull(shelf)?.games.orEmpty()
-    val item = itemCursor.coerceIn(0, games0.lastIndex.coerceAtLeast(0))
+    val item = cursor.item.coerceIn(0, games0.lastIndex.coerceAtLeast(0))
 
     val columnState = rememberLazyListState()
     val rows = remember { mutableMapOf<String, LazyListState>() }
@@ -71,10 +76,10 @@ fun GamingHomeScreen(
         modifier.fillMaxSize().focusRequester(focus).onPad { press ->
             val current = games0.getOrNull(item)
             when (press.action) {
-                GamepadAction.LEFT -> itemCursor = (item - 1).coerceAtLeast(0)
-                GamepadAction.RIGHT -> itemCursor = (item + 1).coerceAtMost(games0.lastIndex.coerceAtLeast(0))
-                GamepadAction.UP -> shelfCursor = (shelf - 1).coerceAtLeast(0)
-                GamepadAction.DOWN -> shelfCursor = (shelf + 1).coerceAtMost(shelves.lastIndex.coerceAtLeast(0))
+                GamepadAction.LEFT -> cursor.item = (item - 1).coerceAtLeast(0)
+                GamepadAction.RIGHT -> cursor.item = (item + 1).coerceAtMost(games0.lastIndex.coerceAtLeast(0))
+                GamepadAction.UP -> cursor.shelf = (shelf - 1).coerceAtLeast(0)
+                GamepadAction.DOWN -> cursor.shelf = (shelf + 1).coerceAtMost(shelves.lastIndex.coerceAtLeast(0))
                 GamepadAction.A -> current?.let(onOpen) ?: return@onPad false
                 GamepadAction.X -> current?.let(onPlay) ?: return@onPad false
                 else -> return@onPad false
@@ -109,8 +114,8 @@ fun GamingHomeScreen(
                     HomeCapsule(
                         entry, now, selected, width, aspect, hero,
                         onTap = {
-                            shelfCursor = shelfIndex
-                            itemCursor = itemIndex
+                            cursor.shelf = shelfIndex
+                            cursor.item = itemIndex
                             onOpen(entry)
                         },
                     )
