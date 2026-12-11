@@ -22,7 +22,7 @@ class GridFollowTest {
         }
         assertEquals(0, applied)
         assertEquals("Stardew", follow.due(6 * 20L + 300))
-        assertNull("applied once", follow.due(10_000))
+        assertNull(follow.due(10_000), "applied once")
     }
 
     @Test

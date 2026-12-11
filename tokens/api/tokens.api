@@ -1,3 +1,26 @@
+public final class dev/droidtop/lib/ui/tokens/DeclaredGamingTheme {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAccent ()Ljava/lang/Integer;
+	public final fun getAny ()Z
+	public final fun getBodyFont ()Ljava/lang/String;
+	public final fun getDisplayFont ()Ljava/lang/String;
+	public final fun getGround ()Ljava/lang/Integer;
+	public final fun getPrimary ()Ljava/lang/Integer;
+	public final fun getSecondary ()Ljava/lang/Integer;
+	public final fun getSurface ()Ljava/lang/Integer;
+	public final fun getTexturePath ()Ljava/lang/String;
+	public final fun setAccent (Ljava/lang/Integer;)V
+	public final fun setBodyFont (Ljava/lang/String;)V
+	public final fun setDisplayFont (Ljava/lang/String;)V
+	public final fun setGround (Ljava/lang/Integer;)V
+	public final fun setPrimary (Ljava/lang/Integer;)V
+	public final fun setSecondary (Ljava/lang/Integer;)V
+	public final fun setSurface (Ljava/lang/Integer;)V
+	public final fun setTexturePath (Ljava/lang/String;)V
+}
+
 public final class dev/droidtop/lib/ui/tokens/FocusRingInks {
 	public static final field FLOOR D
 	public static final field INNER_DP F
@@ -7,6 +30,14 @@ public final class dev/droidtop/lib/ui/tokens/FocusRingInks {
 	public final fun inner (I)I
 	public final fun outerDp (Z)F
 	public final fun visibility (II)D
+}
+
+public final class dev/droidtop/lib/ui/tokens/GamingThemePaletteKt {
+	public static final field DISABLED_TEXT_FLOOR D
+	public static final field HIGH_CONTRAST_FLOOR D
+	public static final fun buildGamingThemePalette (Ldev/droidtop/lib/ui/tokens/DeclaredGamingTheme;)Ldev/droidtop/lib/ui/tokens/ThemePalette;
+	public static final fun defaultGamingPalette (Z)Ldev/droidtop/lib/ui/tokens/ThemePalette;
+	public static final fun highContrastGamingPalette (Ldev/droidtop/lib/ui/tokens/ThemePalette;)Ldev/droidtop/lib/ui/tokens/ThemePalette;
 }
 
 public final class dev/droidtop/lib/ui/tokens/NoticeInputsKt {
