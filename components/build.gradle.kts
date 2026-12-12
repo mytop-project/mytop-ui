@@ -1,6 +1,8 @@
 plugins {
     kotlin("multiplatform") version "2.4.20"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.20"
+    // The game library record is @Serializable: hosts store it (Droidtop keeps its library index and game records as JSON).
+    kotlin("plugin.serialization") version "2.4.20"
     id("org.jetbrains.compose") version "1.13.0-beta01"
     id("dev.brahmkshatriya.compose") version "1.13.0-beta01"
     // The Android library target. mytop-ui's own build: it does not depend on droidtop's Android Gradle plugin.
@@ -44,6 +46,7 @@ kotlin {
             // The standard answer every host call gives, and the flows hosts publish (shell/gamepad/host).
             api("dev.droidtop.lib.ui:contract:$uiLibVersion")
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+            api("org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

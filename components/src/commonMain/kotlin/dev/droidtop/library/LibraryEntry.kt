@@ -2,6 +2,7 @@ package dev.droidtop.library
 
 import dev.droidtop.library.stores.StoreHolding
 import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
 
 enum class LibraryEntryKind {
     NATIVE_ANDROID_APP,
@@ -83,6 +84,7 @@ enum class LibraryEntryKind {
     CONSOLE_ROM,
 }
 
+@Serializable
 data class LibraryEntry(
     val id: String,
     val title: String,
@@ -322,6 +324,7 @@ data class LibraryEntry(
     }
 }
 
+@Serializable
 data class GameMediaLocator(
     /** The folder directly containing the per-system game folders, as [EsDeArtwork.resolve] means it. */
     val gamesRoot: String,
@@ -329,6 +332,7 @@ data class GameMediaLocator(
     val baseName: String,
 )
 
+@Serializable
 data class PcInfo(
     /**
      * The id the PC provider identifies this game by ("steam:440"),
@@ -398,6 +402,7 @@ data class PcInfo(
     val installer: FolderInstaller? = null,
 )
 
+@Serializable
 data class PcCompatibility(
     val averageRating: Float,
     val playableReports: Int,
@@ -422,8 +427,10 @@ data class PcCompatibility(
     }
 }
 
+@Serializable
 enum class StoreUpdate { UNKNOWN, CURRENT, AVAILABLE }
 
+@Serializable
 data class StoreMarker(
     /** The store's short id ("gog", "epic"), the same id a [dev.droidtop.library.stores.StoreLibrary] has. */
     val storeId: String,
@@ -438,6 +445,7 @@ data class StoreMarker(
     val key: String get() = "$storeId:$gameId"
 }
 
+@Serializable
 data class FolderInstaller(
     /** The installer's file name in the row's folder (`setup_<slug>_<version>_(<build>).exe`). */
     val file: String,
@@ -449,6 +457,7 @@ data class FolderInstaller(
     val build: String? = null,
 )
 
+@Serializable
 data class SwitchGameFacts(
     val baseTitleId: String? = null,
     /** Whether an update file of this game is on the device, version known or not. */
@@ -485,11 +494,13 @@ data class SwitchGameFacts(
     }
 }
 
+@Serializable
 data class GameLink(val label: String, val url: String) {
     /** Each host adds its own storage encoding as extensions here. */
     companion object
 }
 
+@Serializable
 data class InstalledAppFacts(
     /** When the app was first installed; 0 when the package manager does not say. */
     val firstInstalledEpochMs: Long = 0L,
