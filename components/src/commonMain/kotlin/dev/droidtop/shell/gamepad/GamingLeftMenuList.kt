@@ -92,7 +92,7 @@ internal sealed interface LeftMenuRow {
 }
 
 /** How many rows sit above the destinations: Resume while a game runs. */
-internal fun leftMenuRowsAbove(running: Boolean): Int = if (running) 1 else 0
+fun leftMenuRowsAbove(running: Boolean): Int = if (running) 1 else 0
 
 /** The row at [index] of the whole list (Resume, then the destinations). */
 internal fun leftMenuRowAt(index: Int, running: Boolean): LeftMenuRow =

@@ -8,6 +8,7 @@ import dev.droidtop.shell.gamepad.query.LibraryQuery
 import dev.droidtop.shell.gamepad.query.LibrarySortKey
 import dev.droidtop.shell.gamepad.query.addedEpochMs
 import dev.droidtop.shell.gamepad.query.comparator
+import dev.droidtop.shell.gamepad.query.isInstalled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
