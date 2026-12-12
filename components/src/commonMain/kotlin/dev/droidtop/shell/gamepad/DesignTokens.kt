@@ -220,7 +220,11 @@ object SettingsLayout {
  * in the accent (Steam's black track and blue fill, in the theme's roles).
  */
 object ProgressLook {
-    val Height: Dp = 4.dp
+    /** A job bar's thickness under a finger. */
+    val Height: Dp = 6.dp
+
+    /** A job bar's thickness with a controller, read from further away ([ShellProgressBar]). */
+    val PadHeight: Dp = 8.dp
 
     /** How wide the shell's loading bar is ([ShellLoading]): where a page waits on its content, and beside a line saying what runs. */
     val LoadingWidth: Dp = 160.dp
@@ -232,7 +236,8 @@ object ProgressLook {
  * [RowMinHeight] tall on one plate, groups split by a [RuleHeight] rule in the scrim role.
  */
 object DialogLook {
-    val RowMinHeight: Dp = 40.dp
+    /** Rows at least 48 dp, as every other row (DESIGN-LANGUAGE, "48 dp minimum"). */
+    val RowMinHeight: Dp = 48.dp
     val RuleHeight: Dp = 2.dp
 }
 

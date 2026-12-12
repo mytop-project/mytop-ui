@@ -93,7 +93,8 @@ fun ShellProgressBar(
     look: dev.droidtop.library.settings.JobLook = dev.droidtop.library.settings.JobLook.of(fraction)!!,
     parts: Int = 0,
 ) {
-    dev.droidtop.ui.shared.JobProgress(fraction, look, shellJobColors(), modifier, height = ProgressLook.Height, parts = parts)
+    val height = if (LocalShellWindow.current.touchFirst) ProgressLook.Height else ProgressLook.PadHeight
+    dev.droidtop.ui.shared.JobProgress(fraction, look, shellJobColors(), modifier, height = height, parts = parts)
 }
 
 /**

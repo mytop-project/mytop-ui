@@ -182,11 +182,12 @@ private fun Badge(count: Int, colors: RailColors, modifier: Modifier) {
     }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.sizeIn(minWidth = 18.dp, minHeight = 18.dp).clip(Corners.Pill).background(colors.accent),
+        modifier = modifier.sizeIn(minWidth = 20.dp, minHeight = 20.dp).clip(Corners.Pill).background(colors.accent),
     ) {
+        // Caption, the floor (13 sp): a count read from across the room on a handheld.
         Text(
             if (count > 9) "9+" else count.toString(),
-            style = TextStyle(fontSize = 11.sp),
+            style = TypeRole.caption,
             color = colors.onAccent,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
