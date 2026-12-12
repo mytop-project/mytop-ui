@@ -31,7 +31,10 @@ import dev.droidtop.library.settings.UiMode
  * this file.
  */
 
-/** Android catalog panels use the same identifiers as the shared Quick Menu sections. */
+/**
+ * Android catalog panels use the same identifiers as the shared Quick Menu sections. The shared list keeps every
+ * section a host may supply; this host's rail leaves out Downloads and Profile ([QuickTiles.HIDDEN]).
+ */
 internal val QuickSection.panel: ControlPanel
     get() = ControlPanel.valueOf(name)
 
@@ -106,8 +109,9 @@ object QuickTiles {
     /**
      * The sections the rail shows now: those [mode] allows on the Quick Menu ([ControlAccess], the one
      * restriction model), Plugins only when a plugin is installed or plugins can be managed, Social only where its
-     * place opens ([hasSocial]: not in Kiosk and Kid, which hide the places). The running game has no section: what
-     * can be done with it is L2's (mytop-project/tracker#740, [RunningGameSheet]).
+     * place opens ([hasSocial]: not in Kiosk and Kid, which hide the places), Notifications only when it holds
+     * something ([hasNotifications]: a notification or a recent notice; the grant step is also in Settings > Social).
+     * The running game has no section: what can be done with it is L2's (mytop-project/tracker#740, [RunningGameSheet]).
      */
     fun visibleSections(
         hasPlugins: Boolean,
@@ -115,11 +119,13 @@ object QuickTiles {
         mode: UiMode = UiMode.FULL,
         // The person's order (Settings > Shell > Quick Menu order); a section it does not name keeps its own place.
         order: List<ControlPanel> = QuickSection.entries.map { it.panel },
+        hasNotifications: Boolean = true,
     ): List<QuickSection> {
         val allowed = ControlAccess.panels(mode, ControlSurface.QUICK_MENU)
         return QuickSection.entries.filter {
-            it.panel in allowed && (it != QuickSection.PLUGINS || hasPlugins) &&
-                (it != QuickSection.SOCIAL || hasSocial)
+            it !in HIDDEN && it.panel in allowed && (it != QuickSection.PLUGINS || hasPlugins) &&
+                (it != QuickSection.SOCIAL || hasSocial) &&
+                (it != QuickSection.NOTIFICATIONS || hasNotifications)
         }.sortedBy { section -> order.indexOf(section.panel).takeIf { it >= 0 } ?: (order.size + section.ordinal) }
     }
 
@@ -130,6 +136,29 @@ object QuickTiles {
      * The running game's controls are L2's sheet now, not a section here.
      */
     val initialSection: QuickSection = QuickSection.SYSTEM
+
+    /**
+     * The shared sections this rail never shows (owner, 2026-12-11, "Sure" to the declutter cut): Downloads is the
+     * left menu's place, whose page holds everything the tab did and keeps its badge; Profile is a tile on Power and
+     * mode ([withProfile]). A stored order that names either drops it. Nine sections at most, eight while
+     * Notifications holds nothing.
+     */
+    val HIDDEN: Set<QuickSection> = setOf(QuickSection.DOWNLOADS, QuickSection.PROFILE)
+
+    /** The Profile tile on Power and mode, which was its own section (mytop-project/tracker#586). */
+    const val ID_PROFILE = "quick_profile"
+
+    /**
+     * [groups] (the System section's) with a Profile tile at the end, opening the person's name and picture
+     * ([profile], the profile page itself, never a copy). Only where [mode] allows the owner's Profile: Kid, Kiosk
+     * and Guest leave it out, as they left out the section.
+     */
+    fun withProfile(groups: List<CatalogGroup>, mode: UiMode, profile: () -> dev.droidtop.library.settings.CatalogScreen): List<CatalogGroup> {
+        if (ControlPanel.PROFILE !in ControlAccess.panels(mode, ControlSurface.QUICK_MENU)) return groups
+        val tile = NestedScreenItem(id = ID_PROFILE, title = "Profile", subtitle = "Your name and picture", inline = profile())
+        if (groups.isEmpty()) return listOf(CatalogGroup(id = "quick_system", title = null, items = listOf(tile)))
+        return groups.mapIndexed { i, group -> if (i == groups.lastIndex) group.copy(items = group.items + tile) else group }
+    }
 
     /**
      * The catalog items one tile-grid section shows (System, Audio or
@@ -303,6 +332,7 @@ object QuickTiles {
         GamingSettingsCatalog.ID_SYSTEM_LOCATION -> QuickGlyph.LOCATION
         GamingSettingsCatalog.ID_SYSTEM_FLASHLIGHT -> QuickGlyph.FLASHLIGHT
         ID_SEARCH -> QuickGlyph.SEARCH
+        ID_PROFILE -> QuickGlyph.PROFILE
         GamingSettingsCatalog.ID_PERFORMANCE_MODE -> QuickGlyph.GAUGE
         GamingSettingsCatalog.ID_DOWNLOADS -> QuickGlyph.DOWNLOAD
         GamingSettingsCatalog.ID_CONTROLLER -> QuickGlyph.GAMEPAD

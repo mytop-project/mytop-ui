@@ -1330,11 +1330,9 @@ internal fun GamepadShellBody(
                 if (!screensaverOn && !homeBand && !(section == GamingSection.GAMES && retroView in GamingTheme.palette.ownStatusViews)) {
                     FloatingStatusCluster(
                         onClick = { overlays.menus.quickOpen = true },
-                        // The activity spot opens where the jobs are: the Quick Menu's Downloads tab
-                        // (mytop-project/tracker#742).
-                        onActivity = {
-                            overlays.menus.openQuick(QuickSection.DOWNLOADS)
-                        },
+                        // The activity spot opens where the jobs are (mytop-project/tracker#742): the left menu's Downloads,
+                        // since the Quick Menu's Downloads tab went in the declutter cut (owner, 2026-12-11).
+                        onActivity = { nav.openSection(GamingSection.DOWNLOADS) },
                         modifier = statusModifier,
                     )
                 }
@@ -2102,8 +2100,7 @@ internal class LaunchProblems {
 
 /**
  * The shell's own overlays and which is open (mytop-project/tracker#763: held together): the Quick Menu (hold Select) and
- * the section it opens on when something asked for one ([ShellMenuState.quickStart], Downloads for the status cluster's activity spot,
- * cleared on close); the left menu (Start, docs/SPEC.md 7j); the one search over the library, apps, sources and settings; and one
+ * the section it opens on when something asked for one ([ShellMenuState.quickStart], cleared on close); the left menu (Start, docs/SPEC.md 7j); the one search over the library, apps, sources and settings; and one
  * system's search, by its id and name, from the running console game's sheet; and that sheet itself, on coming back
  * to the game ([runningGameOpen]).
  */
