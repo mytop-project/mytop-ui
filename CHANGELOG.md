@@ -3,6 +3,18 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.6.2]
+
+Gaming readability with a controller and a way into Help, from the OniiDroid plan of 2026-12-11. The public API only
+grew: `ProgressLook.PadHeight`.
+
+### Added
+- An empty Gaming library has a Where to start button that opens the host's Help page, where the host has one.
+
+### Changed
+- Gaming Mode's small labels, count badges, progress bars and dialog rows are larger and easier to read from a
+  distance: no text under 13 sp, job bars 6 dp under a finger and 8 dp with a controller, dialog rows at least 48 dp.
+
 ## [0.6.1]
 
 Droidtop's Gaming fixes from 2026-12-11, ported into the shared Gaming Mode. The public API only grew: the game
