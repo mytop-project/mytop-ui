@@ -26,7 +26,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class NoticeThemesTest {
 
-    private val themesDir = File("../shell-gamepad/src/main/assets/themes")
+    // The bundled themes are the Gaming module's assets: the build passes that module's folder as `gaming.ui.dir`
+    // (this library's gaming-ui, wherever Droidtop pins it); without it, Droidtop's old shell-gamepad folder.
+    private val themesDir = File(System.getProperty("gaming.ui.dir") ?: "../shell-gamepad", "src/main/assets/themes")
 
     private fun schemes(theme: File): List<String> {
         val capabilities = File(theme, "capabilities.xml").takeIf { it.isFile }?.readText() ?: return listOf("1")

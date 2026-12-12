@@ -15,16 +15,22 @@ import org.junit.Test
  */
 class SteamLiteralGuardTest {
 
-    /** The files and folders the guard reads, from the shell-gamepad module's own folder (the unit tests' working directory). */
-    private val scanned = listOf(
-        "src/main/kotlin",
-        "../library-core/src/main/kotlin/dev/droidtop/library/PcSource.kt",
-        "../library-core/src/main/kotlin/dev/droidtop/library/LibraryEntry.kt",
-        "../library-core/src/main/kotlin/dev/droidtop/library/StoreIdentity.kt",
-        "../library-core/src/main/kotlin/dev/droidtop/library/stores/StoreLibrary.kt",
-        "../runtime-windows/src/main/kotlin/dev/droidtop/runtime/windows/PcLibrary.kt",
-        "../runtime-windows/src/main/kotlin/dev/droidtop/runtime/windows/PcGameProvider.kt",
-    )
+    /**
+     * The Droidtop checkout this module is mounted in: the build passes it as `droidtop.root`, because the module
+     * folder (the unit tests' working directory) is this library's, wherever Droidtop pins it. Without it, the folder
+     * above, as when the module was Droidtop's own shell-gamepad folder.
+     */
+    private val droidtop = File(System.getProperty("droidtop.root") ?: "..")
+
+    /** The files and folders the guard reads: the module's own sources, then the PC library's shared vocabulary. */
+    private val scanned = listOf(File("src/main/kotlin")) + listOf(
+        "library-core/src/main/kotlin/dev/droidtop/library/PcSource.kt",
+        "library-core/src/main/kotlin/dev/droidtop/library/LibraryEntry.kt",
+        "library-core/src/main/kotlin/dev/droidtop/library/StoreIdentity.kt",
+        "library-core/src/main/kotlin/dev/droidtop/library/stores/StoreLibrary.kt",
+        "runtime-windows/src/main/kotlin/dev/droidtop/runtime/windows/PcLibrary.kt",
+        "runtime-windows/src/main/kotlin/dev/droidtop/runtime/windows/PcGameProvider.kt",
+    ).map { File(droidtop, it) }
 
     /**
      * Files that may say it, each with its reason. ProtonDB is a database of
@@ -38,7 +44,7 @@ class SteamLiteralGuardTest {
 
     @Test
     fun `no code on the PC surface names Steam`() {
-        val hits = scanned.map(::File).flatMap { root ->
+        val hits = scanned.flatMap { root ->
             assertTrue("missing ${root.path}", root.exists())
             root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         }.filterNot { file -> allowed.keys.any { file.invariantSeparatorsPath.endsWith(it) } }

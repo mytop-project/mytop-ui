@@ -31,6 +31,12 @@ android {
         compose = true
     }
 
+    // The Android shell tests read a few Droidtop files (SteamLiteralGuardTest). This folder is the library's, so the
+    // build names the Droidtop checkout that mounts it rather than the tests assuming its place.
+    testOptions {
+        unitTests.all { test -> test.systemProperty("droidtop.root", rootProject.projectDir.absolutePath) }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
