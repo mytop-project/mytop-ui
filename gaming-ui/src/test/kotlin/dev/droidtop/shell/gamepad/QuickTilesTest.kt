@@ -213,7 +213,8 @@ class QuickTilesTest {
         assertTrue(QuickSection.entries.none { it.panel == dev.droidtop.library.settings.ControlPanel.GAME })
         assertFalse(QuickSection.PLUGINS in bare)
         val full = QuickTiles.visibleSections(hasPlugins = true)
-        assertEquals(QuickSection.entries, full)
+        // Every section but the two the rail leaves to other places (QuickTiles.HIDDEN).
+        assertEquals(QuickSection.entries - QuickTiles.HIDDEN, full)
         // Get games is a contextual action, never a rail section.
         assertTrue(QuickSection.entries.none { it.label.contains("Get games", ignoreCase = true) })
     }
