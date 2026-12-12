@@ -14,7 +14,10 @@ import dev.droidtop.shell.gamepad.GamingSection
 import dev.droidtop.shell.gamepad.ShellWindow
 import dev.droidtop.shell.gamepad.host.GamingHost
 import dev.droidtop.shell.gamepad.host.GamingLauncher
+import dev.droidtop.shell.gamepad.GamingNetwork
+import dev.droidtop.shell.gamepad.GamingStatus
 import dev.droidtop.shell.gamepad.host.GamingChoice
+import dev.droidtop.shell.gamepad.host.GamingDeviceStatus
 import dev.droidtop.shell.gamepad.host.GamingLibrary
 import dev.droidtop.shell.gamepad.host.GamingSettingAction
 import dev.droidtop.shell.gamepad.host.GamingSettingNote
@@ -35,7 +38,7 @@ private const val DAY = 24L * 60 * 60 * 1000
 @Composable
 internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean, pcGames: Boolean, quickOpen: Boolean, settings: Boolean) {
     LaunchedEffect(Unit) { PadModality.padDriving() }
-    val host = remember { GamingHost(SampleLibrary(), SampleLauncher, settings = SampleSettings) }
+    val host = remember { GamingHost(SampleLibrary(), SampleLauncher, settings = SampleSettings, device = SampleDevice) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         GamingModeShell(
             host = host,
@@ -105,4 +108,12 @@ private object SampleSettings : GamingSettings {
             GamingSettingAction("rescan", "Check for new games", { "Checked." }, confirm = "Check now?"),
         ),
     )
+}
+
+private object SampleDevice : GamingDeviceStatus {
+    @Composable
+    override fun status() = GamingStatus(GamingNetwork.WIFI, true, 3, 76, false)
+
+    @Composable
+    override fun clock() = "21:05"
 }

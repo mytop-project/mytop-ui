@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.host
 
+import dev.droidtop.shell.gamepad.GamingStatus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -17,6 +18,14 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * A call that changes something answers an [Answer]: ok, or why not, in words a screen can show.
  */
+/** The device facts the status cluster draws. Both read what is true now and recompose as it changes. */
+interface GamingDeviceStatus {
+    @Composable fun status(): GamingStatus?
+
+    /** The time as the person reads it ("21:05"). */
+    @Composable fun clock(): String
+}
+
 class GamingHost(
     val library: GamingLibrary,
     val launcher: GamingLauncher,
@@ -34,6 +43,8 @@ class GamingHost(
     val settings: GamingSettings? = null,
     /** What Downloads shows, as pages of rows read again every few seconds; null leaves the section to its page slot. */
     val downloads: GamingSettings? = null,
+    /** The clock, network and battery at the top of every screen; null draws none. */
+    val device: GamingDeviceStatus? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */

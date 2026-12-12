@@ -193,7 +193,23 @@ private fun ShellBody(
                         background = background,
                     )
                 },
-                status = {},
+                status = { modifier ->
+                    val device = host.device
+                    if (device != null) {
+                        FloatingGamingStatus(
+                            activity = {},
+                            readout = {
+                                GamingStatusReadout(
+                                    clock = device.clock(),
+                                    status = device.status(),
+                                    showBatteryPercent = true,
+                                    onClick = { menus.openQuick() },
+                                )
+                            },
+                            modifier = modifier,
+                        )
+                    }
+                },
                 animateScreenChanges = false,
                 menus = menus,
                 shoulderStrips = shoulders,
