@@ -10,7 +10,6 @@ import dev.droidtop.library.appSourceLabel
 import dev.droidtop.library.stores.StoreHolding
 import dev.droidtop.library.settings.LAUNCHER_PREFS_FILE_NAME
 import dev.droidtop.shell.gamepad.pc.engineGroup
-import dev.droidtop.shell.gamepad.pc.isInstalled
 import org.json.JSONObject
 
 /**
