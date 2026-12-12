@@ -225,6 +225,8 @@ private fun ShellBody(
                     )
                 } else if (section == GamingSection.SETTINGS && host.settings != null) {
                     GamingSettingsScreen(host.settings)
+                } else if (section == GamingSection.DOWNLOADS && host.downloads != null) {
+                    GamingSettingsScreen(host.downloads, refreshMs = 3_000)
                 } else {
                     page(section)
                 }
