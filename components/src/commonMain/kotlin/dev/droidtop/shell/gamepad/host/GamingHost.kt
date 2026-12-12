@@ -32,6 +32,8 @@ class GamingHost(
     val details: GamingGameDetails? = null,
     /** What Settings shows; null where the host draws its own, and the shell leaves the section to its page slot. */
     val settings: GamingSettings? = null,
+    /** What Downloads shows, as pages of rows read again every few seconds; null leaves the section to its page slot. */
+    val downloads: GamingSettings? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */

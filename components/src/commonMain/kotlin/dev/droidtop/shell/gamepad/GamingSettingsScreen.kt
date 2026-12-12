@@ -63,7 +63,7 @@ private fun valueOf(item: GamingSettingItem): String? = when (item) {
  * a choice or a slider, B goes up a page and, at the first page, hands B back to the shell.
  */
 @Composable
-fun GamingSettingsScreen(settings: GamingSettings, modifier: Modifier = Modifier) {
+fun GamingSettingsScreen(settings: GamingSettings, modifier: Modifier = Modifier, refreshMs: Long? = null) {
     val scope = rememberCoroutineScope()
     val levels = remember { mutableStateListOf<Level>() }
     val focus = remember { FocusRequester() }
@@ -139,6 +139,14 @@ fun GamingSettingsScreen(settings: GamingSettings, modifier: Modifier = Modifier
         }
     }
 
+    if (refreshMs != null) {
+        LaunchedEffect(settings) {
+            while (true) {
+                kotlinx.coroutines.delay(refreshMs)
+                levels.lastOrNull()?.let { reload(it) }
+            }
+        }
+    }
     val list = rememberLazyListState()
     LaunchedEffect(level?.selected, levels.size) {
         level?.selected?.let { list.animateScrollToItem((it - 2).coerceAtLeast(0)) }
