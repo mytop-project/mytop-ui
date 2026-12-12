@@ -3,6 +3,34 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.6.1]
+
+Droidtop's Gaming fixes from 2026-12-11, ported into the shared Gaming Mode. The public API is unchanged.
+
+### Added
+- Gaming Home lists your paired computers in a Computers row, each opening that computer's page.
+
+### Changed
+- The Quick Menu has fewer tabs. Downloads lives in the left menu, Profile is a tile under Power and mode, and
+  Notifications only appears when there is something in it. The shared section list still offers both to other hosts.
+- Get new games is listed under Downloads and Updates in Mobile and Desktop too, and opens there without switching to
+  Gaming.
+- Kid, Kiosk and Guest no longer show the performance mode control in the Quick Menu; the performance overlay stays.
+- Game sources shows each store's initial until you sign in, instead of the same globe for every store.
+- The app calls itself OniiDroid everywhere you read it, and Android mode is called Mobile everywhere.
+
+### Fixed
+- Search no longer shows two different games with the same title as one, shows one game found on two sources under
+  different spellings as one row, and says whether it searched your sources online.
+- A source that needs a sign-in says so with a Sign in button in Get games and on its own page.
+- Get games with nothing typed lists sources waiting for your approval, and no longer says "Nothing featured right now"
+  before anything was asked.
+- Opening a game's update before the library finished loading waits for it, and a missing source page says why.
+- Home says when there are no games and offers Add a folder and Get games; Random game says so instead of only beeping.
+- Update all on the Updates page updates only the open view's items, and says which.
+- Settings > Controls > Keyboard shows the keyboard you just switched to.
+- A saved button check no longer comes back and overrides the Retroid's layout switch after it is switched back.
+
 ## [0.6.0]
 
 ### Added
