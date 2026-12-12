@@ -2,8 +2,9 @@ package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -155,8 +156,12 @@ fun <Shelf, Entry> GamingShelves(
     }
 }
 
-/** Home places the activity strip after the first shelf, or first when there are no shelves. */
-/** Home's large library destinations. A host can supply focus modifiers for its native controls. */
+/**
+ * Home's large library destinations. A host can supply focus modifiers for its native controls. The tiles wrap onto
+ * a second line when they don't fit, as at a large Interface size: in one row the last tile was squeezed to a clipped
+ * dot (tracker#656, rig check 2026-11-05 at 150%).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GamingHomeDestinations(
     labels: List<String>,
@@ -165,8 +170,9 @@ fun GamingHomeDestinations(
     selected: Int? = null,
     tileModifier: (Int) -> Modifier = { Modifier },
 ) {
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Space.Md),
+        verticalArrangement = Arrangement.spacedBy(Space.Md),
         modifier = modifier.fillMaxWidth().padding(horizontal = LocalShellWindow.current.edgePadding),
     ) {
         labels.forEachIndexed { index, label ->
