@@ -1,5 +1,7 @@
 package dev.droidtop.shell.gamepad
 
+import dev.droidtop.net.peer.Computer
+import dev.droidtop.shell.gamepad.pc.computerLabels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -36,5 +38,14 @@ class ScrollFollowTest {
         assertNull(delta(start = 0, size = 1400))
         assertEquals(200f, delta(start = 200, size = 1400))
         assertEquals(-300f, delta(start = -300, size = 1400))
+    }
+
+    @Test
+    fun `a Computers tile is the computer's name, with its identity only where two share a name`() {
+        fun computer(id: String, name: String) = Computer(id = id.repeat(64), name = name, addresses = emptyList(), pairedAtMs = 0L)
+        val labels = computerLabels(listOf(computer("a", "Desk"), computer("b", "desk "), computer("c", "Laptop")))
+        assertEquals("Desk · aaaa aaaa aaaa", labels[0])
+        assertEquals("desk  · bbbb bbbb bbbb", labels[1])
+        assertEquals("Laptop", labels[2])
     }
 }
