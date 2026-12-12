@@ -1230,7 +1230,7 @@ internal fun GamepadShellBody(
                             }
                         }
                     },
-                    LaunchFailureAction("Return to droidtop") {
+                    LaunchFailureAction("Return to OniiDroid") {
                         dev.droidtop.library.LaunchWatchdog.returnToShell(context)
                         dev.droidtop.library.LaunchWatchdog.dismiss()
                     },
@@ -1247,7 +1247,7 @@ internal fun GamepadShellBody(
                     listOfNotNull(core) + ways
                 },
                 detail = if (applyingFix) stringResource(R.string.launch_alert_applying_fix)
-                    else "What droidtop saw is written to ${alert.logPath}",
+                    else "What OniiDroid saw is written to ${alert.logPath}",
                 onDismiss = dev.droidtop.library.LaunchWatchdog::dismiss,
             )
         }
