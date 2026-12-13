@@ -3,6 +3,14 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.6.3]
+
+Home fits at large interface sizes, from the OniiDroid plan of 2026-12-11. The public API is unchanged.
+
+### Fixed
+- Home's Retro Games, PC Games and Random game tiles stay whole at large interface sizes: they wrap onto a second line
+  instead of the last one being squeezed.
+
 ## [0.6.2]
 
 Gaming readability with a controller and a way into Help, from the OniiDroid plan of 2026-12-11. The public API only
