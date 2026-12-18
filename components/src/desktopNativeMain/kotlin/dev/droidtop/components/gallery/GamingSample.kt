@@ -38,7 +38,7 @@ private const val DAY = 24L * 60 * 60 * 1000
 @Composable
 internal fun GamingSample(menuOpen: Boolean, gameOpen: Boolean, pcGames: Boolean, quickOpen: Boolean, settings: Boolean) {
     LaunchedEffect(Unit) { PadModality.padDriving() }
-    val host = remember { GamingHost(SampleLibrary(), SampleLauncher, settings = SampleSettings, device = SampleDevice) }
+    val host = remember { GamingHost(SampleLibrary(), SampleLauncher, settings = SampleSettings, device = SampleDevice, homeFeed = SampleFeed) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         GamingModeShell(
             host = host,
@@ -116,4 +116,16 @@ private object SampleDevice : GamingDeviceStatus {
 
     @Composable
     override fun clock() = "21:05"
+}
+
+private object SampleFeed : dev.droidtop.shell.gamepad.host.GamingHomeFeed {
+    override val news = kotlinx.coroutines.flow.MutableStateFlow(
+        listOf(
+            dev.droidtop.shell.gamepad.pc.GamingHomeStripCard("added:pc:1", "3 games added to PC Games", "Added today"),
+            dev.droidtop.shell.gamepad.pc.GamingHomeStripCard("added:pc:2", "Launch fixture", "Added 2 days ago"),
+        ),
+    )
+    override val downloads = kotlinx.coroutines.flow.MutableStateFlow(
+        emptyList<dev.droidtop.shell.gamepad.pc.GamingHomeStripCard>(),
+    )
 }

@@ -229,6 +229,8 @@ private fun ShellBody(
                         onOpen = { openId = it.id },
                         onPlay = ::play,
                         cursor = homeCursor,
+                        destinations = host.sections.filter { it != GamingSection.HOME },
+                        onDestination = { nav.openSection(it) },
                     )
                 } else if (section == GamingSection.PC_GAMES) {
                     GamingPcGamesScreen(

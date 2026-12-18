@@ -21,7 +21,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import dev.droidtop.library.LibraryEntry
+import dev.droidtop.shell.gamepad.GamingSection
 import dev.droidtop.shell.gamepad.MenuTokens
+import dev.droidtop.shell.gamepad.displayName
 import dev.droidtop.shell.gamepad.ShellLoading
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
@@ -34,7 +36,14 @@ import dev.droidtop.shell.gamepad.requestFocusWhenAttached
 class GamingHomeCursor {
     var shelf by mutableIntStateOf(0)
     var item by mutableIntStateOf(0)
+
+    /** Where the cursor is on Home's column: a games shelf, the activity strip, or the destinations row. */
+    var zone by androidx.compose.runtime.mutableStateOf(HomeZone.SHELF)
+    var destination by mutableIntStateOf(0)
+    val strip = GamingHomeStripCursor()
 }
+
+enum class HomeZone { SHELF, STRIP, DESTINATIONS }
 
 /**
  * Home (docs/SPEC.md 7i): the shelves of the games the host's library holds, with the controller's cursor.
@@ -50,6 +59,8 @@ fun GamingHomeScreen(
     modifier: Modifier = Modifier,
     cardSize: CardSize = CardSize.STANDARD,
     cursor: GamingHomeCursor = remember { GamingHomeCursor() },
+    destinations: List<GamingSection> = emptyList(),
+    onDestination: (GamingSection) -> Unit = {},
 ) {
     val host = LocalGamingHost.current
     val games by host.library.games.collectAsState()
@@ -58,37 +69,92 @@ fun GamingHomeScreen(
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ShellLoading() }
         return
     }
+    val feed = host.homeFeed
     val shelves = remember(list, now) { gamingHomeShelves(list, emptyList(), now) }
     val shelf = cursor.shelf.coerceIn(0, shelves.lastIndex.coerceAtLeast(0))
     val games0 = shelves.getOrNull(shelf)?.games.orEmpty()
     val item = cursor.item.coerceIn(0, games0.lastIndex.coerceAtLeast(0))
 
+    val news = feed?.news?.collectAsState()?.value.orEmpty()
+    val downloads = feed?.downloads?.collectAsState()?.value.orEmpty()
+    val friends = feed?.friends?.collectAsState()?.value
+    val stripCursor = cursor.strip
+    val tabKinds = homeActivityTabs(friendsAvailable = friends != null, hasDownloads = downloads.isNotEmpty(), keep = stripCursor.tab)
+    if (stripCursor.tab !in tabKinds) stripCursor.selectTab(0, tabKinds)
+    fun cardsOf(kind: HomeTabKind) = when (kind) {
+        HomeTabKind.WHATS_NEW -> news
+        HomeTabKind.DOWNLOADS -> downloads
+        HomeTabKind.FRIENDS -> friends.orEmpty()
+    }
+    fun keyOf(kind: HomeTabKind) = when (kind) {
+        HomeTabKind.WHATS_NEW -> "news"
+        HomeTabKind.DOWNLOADS -> "downloads"
+        HomeTabKind.FRIENDS -> "friends"
+    }
+    val stripTabs = tabKinds.map { GamingHomeStripTab(it.label(cardsOf(it).size), cardsOf(it), it.empty) }
+    val activeCards = cardsOf(stripCursor.tab)
+    LaunchedEffect(activeCards.map { it.id }, stripCursor.tab) { stripCursor.reconcileCards(activeCards.map { it.id }) }
+    val stripState = rememberLazyListState()
+    LaunchedEffect(stripCursor.card, stripCursor.tab) { if (activeCards.isNotEmpty()) stripState.animateScrollToItem(stripCursor.card) }
+
+    val hasStrip = feed != null
+    val hasDestinations = destinations.isNotEmpty()
+    // The column top to bottom: the shelves, the strip after the first, the destinations last.
+    val order = buildList {
+        shelves.indices.forEach { add(HomeZone.SHELF to it) }
+        if (hasStrip) add(minOf(shelves.size, 1), HomeZone.STRIP to 0)
+        if (hasDestinations) add(HomeZone.DESTINATIONS to 0)
+    }
+    val zone = if (order.none { it.first == cursor.zone }) HomeZone.SHELF else cursor.zone
+
     val columnState = rememberLazyListState()
     val rows = remember { mutableMapOf<String, LazyListState>() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(active) { if (active) requestFocusWhenAttached(focus, "Home") }
-    LaunchedEffect(shelf, item) {
+    LaunchedEffect(zone, shelf, item) {
         shelves.getOrNull(shelf)?.let { rows[it.id]?.animateScrollToItem(item) }
-        if (shelves.isNotEmpty()) columnState.animateScrollToItem(shelf)
+        val at = order.indexOfFirst { it.first == zone && (zone != HomeZone.SHELF || it.second == shelf) }
+        if (at >= 0) columnState.animateScrollToItem(at)
+    }
+
+    fun move(down: Boolean) {
+        val at = order.indexOfFirst { it.first == zone && (zone != HomeZone.SHELF || it.second == shelf) }
+        val next = order.getOrNull(at + if (down) 1 else -1) ?: return
+        cursor.zone = next.first
+        if (next.first == HomeZone.SHELF) cursor.shelf = next.second
     }
 
     Column(
         modifier.fillMaxSize().focusRequester(focus).onPad { press ->
             val current = games0.getOrNull(item)
             when (press.action) {
-                GamepadAction.LEFT -> cursor.item = (item - 1).coerceAtLeast(0)
-                GamepadAction.RIGHT -> cursor.item = (item + 1).coerceAtMost(games0.lastIndex.coerceAtLeast(0))
-                GamepadAction.UP -> cursor.shelf = (shelf - 1).coerceAtLeast(0)
-                GamepadAction.DOWN -> cursor.shelf = (shelf + 1).coerceAtMost(shelves.lastIndex.coerceAtLeast(0))
-                GamepadAction.A -> current?.let(onOpen) ?: return@onPad false
-                GamepadAction.X -> current?.let(onPlay) ?: return@onPad false
+                GamepadAction.UP -> move(down = false)
+                GamepadAction.DOWN -> move(down = true)
+                GamepadAction.LEFT, GamepadAction.RIGHT -> {
+                    val step = if (press.action == GamepadAction.LEFT) -1 else 1
+                    when (zone) {
+                        HomeZone.SHELF -> cursor.item = (item + step).coerceIn(0, games0.lastIndex.coerceAtLeast(0))
+                        HomeZone.STRIP -> stripCursor.stepCard(step, activeCards.size)
+                        HomeZone.DESTINATIONS -> cursor.destination = (cursor.destination + step).coerceIn(0, destinations.lastIndex)
+                    }
+                }
+                GamepadAction.L, GamepadAction.R -> {
+                    if (zone != HomeZone.STRIP) return@onPad false
+                    stripCursor.stepTab(if (press.action == GamepadAction.L) -1 else 1, tabKinds)
+                }
+                GamepadAction.A -> when (zone) {
+                    HomeZone.SHELF -> current?.let(onOpen) ?: return@onPad false
+                    HomeZone.STRIP -> activeCards.getOrNull(stripCursor.card)?.let { feed?.open(keyOf(stripCursor.tab), it.id) } ?: return@onPad false
+                    HomeZone.DESTINATIONS -> destinations.getOrNull(cursor.destination)?.let(onDestination) ?: return@onPad false
+                }
+                GamepadAction.X -> if (zone == HomeZone.SHELF) current?.let(onPlay) ?: return@onPad false else return@onPad false
                 else -> return@onPad false
             }
             true
         }.focusable(),
         verticalArrangement = Arrangement.spacedBy(Space.Md),
     ) {
-        if (shelves.isEmpty()) {
+        if (shelves.isEmpty() && !hasStrip && !hasDestinations) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("No games yet.", color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
             }
@@ -100,7 +166,7 @@ fun GamingHomeScreen(
                 entries = { it.games },
                 entryId = LibraryEntry::id,
                 cardSize = cardSize,
-                cursorShelf = shelf,
+                cursorShelf = if (zone == HomeZone.SHELF && shelves.isNotEmpty()) shelf else null,
                 cursorItem = item,
                 headingFocused = false,
                 rememberedItem = { null },
@@ -108,12 +174,33 @@ fun GamingHomeScreen(
                 rowState = { id -> rows.getOrPut(id) { LazyListState() } },
                 onOpenShelf = {},
                 homeBand = null,
-                homeStrip = null,
-                destinations = null,
+                homeStrip = if (!hasStrip) null else ({
+                    GamingHomeStrip(
+                        tabs = stripTabs,
+                        active = stripCursor.tabIndex(tabKinds),
+                        selected = if (zone == HomeZone.STRIP) stripCursor.card else null,
+                        state = stripState,
+                        onTab = { index -> cursor.zone = HomeZone.STRIP; stripCursor.selectTab(index, tabKinds) },
+                        onTapCard = { index ->
+                            cursor.zone = HomeZone.STRIP
+                            stripCursor.card = index
+                            activeCards.getOrNull(index)?.let { feed?.open(keyOf(stripCursor.tab), it.id) }
+                        },
+                    )
+                }),
+                destinations = if (!hasDestinations) null else ({ rowModifier ->
+                    GamingHomeDestinations(
+                        labels = destinations.map { it.displayName() },
+                        onOpen = { index -> cursor.zone = HomeZone.DESTINATIONS; cursor.destination = index; onDestination(destinations[index]) },
+                        modifier = rowModifier,
+                        selected = if (zone == HomeZone.DESTINATIONS) cursor.destination else null,
+                    )
+                }),
                 capsule = { shelfIndex, itemIndex, entry, selected, width, aspect, hero ->
                     GamingEntryCapsule(
                         entry, now, selected, width, aspect, hero,
                         onTap = {
+                            cursor.zone = HomeZone.SHELF
                             cursor.shelf = shelfIndex
                             cursor.item = itemIndex
                             onOpen(entry)

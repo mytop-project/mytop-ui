@@ -45,6 +45,8 @@ class GamingHost(
     val downloads: GamingSettings? = null,
     /** The clock, network and battery at the top of every screen; null draws none. */
     val device: GamingDeviceStatus? = null,
+    /** What Home's activity strip shows; null draws no strip. */
+    val homeFeed: GamingHomeFeed? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */
