@@ -138,7 +138,7 @@ jobs:
           persist-credentials: false
       - run: node --test contract/js/contract.test.mjs
 
-  # A green main whose version has no tag yet is released: CI tags v<version> on this commit, and that tag is
+  # A green unstable whose version has no tag yet is released: CI tags v<version> on this commit, and that tag is
   # what the programs pin (mytop-project/tracker#867 D2). To release, raise lib.version in gradle.properties (and the
   # CHANGELOG) in the change that needs it; the Rust crate's version follows it.
   # The library's published spec (mytop-project/droidtop-platforms library-spec.yml): its Kotlin API dumps, AIDL
