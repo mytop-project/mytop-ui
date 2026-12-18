@@ -1,7 +1,7 @@
 name: CI
 
 # Every implementation of the backend contract is tested against the same fixtures
-# (contract/fixtures/answers.json). Work lands on main from ci/* branches once this is
+# (contract/fixtures/answers.json). Work lands on develop from ci/* branches once this is
 # green (mytop-project/tracker#867 D2).
 #
 # Consumers: each program that uses mytop-ui gets a job here that builds and tests it against
@@ -9,7 +9,7 @@ name: CI
 # adds that program's job.
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: [develop, unstable, "ci/**"]
   pull_request:
   workflow_dispatch:
 
@@ -153,7 +153,7 @@ jobs:
       rust-dir: contract/rust
 
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/unstable'
     needs: [kotlin, kotlin-linux, kotlin-windows, rust, api-compat, python, js, spec]
     runs-on: ubuntu-24.04
     permissions:

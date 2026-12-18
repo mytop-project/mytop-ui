@@ -6,7 +6,7 @@ name: Components
 # screenshotted.
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: [develop, "ci/**"]
     paths:
       - "components/**"
       - "tokens/**"
