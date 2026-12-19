@@ -1,5 +1,8 @@
 ## Devices
 
+Available on Android, linuxX64 and mingwX64. Desktop hosts use Compose Native.
+Devices is excluded from the standalone JVM target.
+
 In `components`, package `dev.droidtop.shell.gamepad`, call
 `@Composable fun DevicesScreen(state: DevicesState, host: DevicesHost, modifier: Modifier = Modifier)`.
 Supply a stable host and observable immutable snapshots. The host implements

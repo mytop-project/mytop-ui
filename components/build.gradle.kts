@@ -48,11 +48,17 @@ kotlin {
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
             api("org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0")
         }
+        matching { it.name == "linuxX64Test" || it.name == "mingwX64Test" }.configureEach {
+            kotlin.srcDir("src/devicesTest/kotlin")
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
         }
+        // Devices is shared by Android and the two native desktop hosts only.
+        named("androidMain") { kotlin.srcDir("src/devicesMain/kotlin") }
         named("desktopNativeMain") {
+            kotlin.srcDir("src/devicesMain/kotlin")
             dependencies {
                 implementation("dev.brahmkshatriya.compose.ui:ui:$composeNativeVersion")
                 implementation("dev.brahmkshatriya.compose.foundation:foundation:$composeNativeVersion")
