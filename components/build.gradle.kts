@@ -18,6 +18,9 @@ val uiLibVersion = "0.6.3" // mytop-ui's own version; the composite build ignore
 // with the same packages and the same APIs, written once in commonMain. Official Compose serves every target that has
 // it; compose-native's fork serves Linux and Windows native.
 kotlin {
+    // CatalogContext and CatalogUri are expect classes (an Android typealias on one side, classes on the other).
+    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
+
     androidLibrary {
         namespace = "dev.droidtop.components"
         // Compose 1.13's AARs need compileSdk 37.1.

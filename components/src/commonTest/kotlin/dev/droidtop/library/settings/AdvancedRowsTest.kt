@@ -10,7 +10,7 @@ class AdvancedRowsTest {
     private val group = CatalogGroup(id = "g", title = null, items = listOf(row("a"), row("b")), advanced = listOf(row("x"), row("y")))
 
     @Test
-    fun `closed, the group draws its rows then one Advanced row counting what it holds`() {
+    fun `closed the group draws its rows then one Advanced row counting what it holds`() {
         val shown = group.shownItems(expanded = false) {}
         assertEquals(listOf("a", "b", CatalogGroup.advancedRowId("g")), shown.map { it.id })
         assertEquals("Advanced", shown.last().title)
@@ -18,7 +18,7 @@ class AdvancedRowsTest {
     }
 
     @Test
-    fun `open, the advanced rows follow in place and the Advanced row is gone`() {
+    fun `open the advanced rows follow in place and the Advanced row is gone`() {
         assertEquals(listOf("a", "b", "x", "y"), group.shownItems(expanded = true) {}.map { it.id })
     }
 
@@ -29,7 +29,7 @@ class AdvancedRowsTest {
     }
 
     @Test
-    fun `search and lookups see every row, advanced included`() {
+    fun `search and lookups see every row advanced included`() {
         assertEquals(listOf("a", "b", "x", "y"), group.allItems.map { it.id })
     }
 }

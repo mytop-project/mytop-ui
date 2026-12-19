@@ -104,7 +104,7 @@ compiles everywhere.
 | Target | `CatalogContext` | `CatalogUri` |
 | --- | --- | --- |
 | Android | `android.content.Context` (typealias) | `android.net.Uri` (typealias) |
-| JVM, linuxX64, mingwX64 | `class CatalogContext(dataDirectory: String, services: CatalogServices = CatalogServices.None)` | `class CatalogUri(path: String)` |
+| JVM, linuxX64, mingwX64 | abstract class with `dataDirectory` and `services`; build a `DesktopCatalogContext(dataDirectory, services = CatalogServices.None)` | abstract class with `path`; `PathCatalogUri(path)` |
 
 `CatalogServices` is what a desktop host does that common code cannot: `openFolder(path): Boolean` and
 `runCommand(command: List<String>): Boolean`, both false by default. Common code never looks inside a

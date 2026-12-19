@@ -30,7 +30,7 @@ class CatalogPageTest {
     }
 
     @Test
-    fun `a disabled button says why, and the cursor starts on the primary button that can act`() {
+    fun `a disabled button says why and the cursor starts on the primary button that can act`() {
         assertEquals("Needs RetroArch", button("b", enabled = false, reason = "Needs RetroArch").shownLabel)
         val bar = ButtonBarItem(listOf(button("a"), button("p", ButtonRole.PRIMARY), button("c")))
         assertEquals(1, bar.initialSlot())
@@ -38,7 +38,7 @@ class CatalogPageTest {
     }
 
     @Test
-    fun `a bar holds three buttons, one primary, and a danger button always confirms`() {
+    fun `a bar holds three buttons one primary and a danger button always confirms`() {
         assertFailsWith<IllegalArgumentException> { ButtonBarItem(List(4) { button("b$it") }) }
         assertFailsWith<IllegalArgumentException> {
             ButtonBarItem(listOf(button("a", ButtonRole.PRIMARY), button("b", ButtonRole.PRIMARY)))
@@ -55,7 +55,7 @@ class CatalogPageTest {
     }
 
     @Test
-    fun `a choice reads its label, and its tone when the options have tones`() {
+    fun `a choice reads its label and its tone when the options have tones`() {
         val item = ChoiceItem(
             id = "c",
             title = "c",
@@ -75,7 +75,7 @@ class CatalogPageTest {
     }
 
     @Test
-    fun `a job row with no progress has no look, and one with a fraction does`() {
+    fun `a job row with no progress has no look and one with a fraction does`() {
         assertNull(ActionItem("a", "a").progressLook)
         assertEquals(JobLook.of(0.5f), ActionItem("a", "a", progress = 0.5f).progressLook)
     }

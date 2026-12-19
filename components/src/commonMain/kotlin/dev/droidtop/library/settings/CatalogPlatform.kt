@@ -4,17 +4,18 @@ package dev.droidtop.library.settings
  * What a settings callback is handed: the host's own context (tracker #1002, Design A).
  *
  * On Android it is `android.content.Context` itself, so droidtop's catalogs keep reading it as before. On the native
- * desktop and the JVM it is a small class a host builds once ([dataDirectory] and its [CatalogServices]). Common code
- * never looks inside it; it only passes it back to the host's own callbacks.
+ * desktop and the JVM a host builds one `DesktopCatalogContext` (its data directory and its [CatalogServices]). Common
+ * code never looks inside it; it only passes it back to the host's own callbacks. Abstract because Android's is.
  */
-expect class CatalogContext
+expect abstract class CatalogContext
 
 /**
  * A file or folder a picker chose ([FolderPickItem], [DocumentPickItem]).
  *
- * On Android it is `android.net.Uri` (a document tree or document URI); elsewhere it carries a plain path.
+ * On Android it is `android.net.Uri` (a document tree or document URI); elsewhere a `PathCatalogUri` carries a plain
+ * path. Abstract because Android's is.
  */
-expect class CatalogUri
+expect abstract class CatalogUri
 
 /**
  * The few things a desktop host does for a catalog that no common code can: open a folder in the file manager, run a

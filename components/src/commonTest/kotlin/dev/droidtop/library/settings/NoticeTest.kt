@@ -24,14 +24,14 @@ class NoticeTest {
     }
 
     @Test
-    fun `A does the action, else opens Info, else nothing`() {
+    fun `A does the action else opens Info else nothing`() {
         assertEquals(NoticePress.ACTION, Notice(NoticeTone.Caution, "t", details = "d", action = turnOn).aPress())
         assertEquals(NoticePress.INFO, Notice(NoticeTone.Caution, "t", details = "d").aPress())
         assertEquals(NoticePress.NONE, Notice(NoticeTone.Caution, "t").aPress())
     }
 
     @Test
-    fun `a screen reader hears the tone first, then the plugin it is from`() {
+    fun `a screen reader hears the tone first then the plugin it is from`() {
         val notice = Notice(
             NoticeTone.Caution,
             "Unofficial plugin",
@@ -46,7 +46,7 @@ class NoticeTest {
     }
 
     @Test
-    fun `custom actions are Info when there is more to read, then the action`() {
+    fun `custom actions are Info when there is more to read then the action`() {
         assertEquals(listOf("Info", "Turn on"), Notice(NoticeTone.Caution, "t", details = "d", action = turnOn).accessibilityActions())
         assertEquals(listOf("Turn on"), Notice(NoticeTone.Caution, "t", action = turnOn).accessibilityActions())
         assertEquals(emptyList<String>(), Notice(NoticeTone.Info, "t").accessibilityActions())
