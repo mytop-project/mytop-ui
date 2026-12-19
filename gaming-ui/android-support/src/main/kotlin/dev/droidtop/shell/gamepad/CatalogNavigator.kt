@@ -391,7 +391,12 @@ fun CatalogNavigator(
         val built = groups.flatMap { group ->
             group.shownItems(
                 expanded = group.id in openAdvanced,
-                advancedLabel = dev.droidtop.library.settings.words(dev.droidtop.runtime.R.string.settings_advanced),
+                // Read only for a group that has Advanced rows, as before: a screen without any needs no words.
+                advancedLabel = if (group.advanced.isEmpty()) {
+                    CatalogGroup.ADVANCED_LABEL
+                } else {
+                    dev.droidtop.library.settings.words(dev.droidtop.runtime.R.string.settings_advanced)
+                },
             ) { openAdvanced = openAdvanced + group.id }.mapIndexed { index, item ->
                 CatalogRow(
                     item,
