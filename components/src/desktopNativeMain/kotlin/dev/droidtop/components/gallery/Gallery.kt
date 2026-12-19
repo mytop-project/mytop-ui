@@ -1,4 +1,5 @@
 package dev.droidtop.components.gallery
+import dev.droidtop.shell.gamepad.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,14 +66,24 @@ import platform.posix.fflush
 fun main(args: Array<String>) {
     val shot = "--shot" in args
     // The shared Gaming Mode shell over sample games, in a console-sized window, with or without its left menu.
-    val gaming = "--gaming" in args || "--gaming-menu" in args || "--gaming-game" in args || "--gaming-pc" in args || "--gaming-quick" in args || "--gaming-settings" in args
+    val gaming = "--devices" in args || "--gaming" in args || "--gaming-menu" in args || "--gaming-game" in args || "--gaming-pc" in args || "--gaming-quick" in args || "--gaming-settings" in args
     application {
         Window(
             onCloseRequest = ::exitApplication,
             title = "mytop-ui components",
             state = rememberWindowState(size = if (gaming) DpSize(1280.dp, 720.dp) else DpSize(960.dp, 2400.dp)),
         ) {
-            if (gaming) {
+            if ("--devices" in args) {
+                GalleryTheme {
+                    DevicesScreen(DevicesState.Paired(listOf(
+                        DevicePeer("1", "Studio PC", DeviceKind.Computer),
+                        DevicePeer("2", "Pocket", DeviceKind.Handheld),
+                    )), object : DevicesHost {
+                        override fun dispatch(source: DevicesState, action: DevicesAction) = Unit
+                        override fun disposeSession(sessionId: String) = Unit
+                    })
+                }
+            } else if (gaming) {
                 GamingSample(
                     menuOpen = "--gaming-menu" in args, gameOpen = "--gaming-game" in args, pcGames = "--gaming-pc" in args,
                     quickOpen = "--gaming-quick" in args,
