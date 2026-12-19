@@ -13,16 +13,3 @@ class DesktopCatalogContext(
     override val dataDirectory: String,
     override val services: CatalogServices = CatalogServices.None,
 ) : CatalogContext()
-
-actual abstract class CatalogUri {
-    /** The path the picker chose. */
-    abstract val path: String
-}
-
-class PathCatalogUri(override val path: String) : CatalogUri() {
-    override fun toString(): String = path
-
-    override fun equals(other: Any?): Boolean = other is PathCatalogUri && other.path == path
-
-    override fun hashCode(): Int = path.hashCode()
-}

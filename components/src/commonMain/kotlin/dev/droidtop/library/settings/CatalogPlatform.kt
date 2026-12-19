@@ -10,12 +10,17 @@ package dev.droidtop.library.settings
 expect abstract class CatalogContext
 
 /**
- * A file or folder a picker chose ([FolderPickItem], [DocumentPickItem]).
- *
- * On Android it is `android.net.Uri` (a document tree or document URI); elsewhere a `PathCatalogUri` carries a plain
- * path. Abstract because Android's is.
+ * A file or folder a picker chose ([FolderPickItem], [DocumentPickItem]): on Android the text of a document or tree
+ * URI (`content://...`, which the Android host parses back into an `android.net.Uri`), elsewhere a plain path.
+ * A class of its own because Android's `Uri` cannot stand behind an `expect` class.
  */
-expect abstract class CatalogUri
+class CatalogUri(val value: String) {
+    override fun toString(): String = value
+
+    override fun equals(other: Any?): Boolean = other is CatalogUri && other.value == value
+
+    override fun hashCode(): Int = value.hashCode()
+}
 
 /**
  * The few things a desktop host does for a catalog that no common code can: open a folder in the file manager, run a

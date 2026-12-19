@@ -98,13 +98,14 @@ An item's `id` is its stable identity (renderers may substitute their own fulfil
 also the key a catalog stores the setting under. `SettingsScreenRegistry.register(screen)` / `get(id, deepLink)` /
 `resolveStack(ids)` let a module reference a screen it cannot depend on, and rebuild a screen stack from saved ids.
 
-**What a host provides: `CatalogContext` and `CatalogUri`.** Two `expect` types, so the same catalog code
-compiles everywhere.
+**What a host provides: `CatalogContext`.** An `expect` type, so the same catalog code compiles everywhere. A picked
+file or folder is a `CatalogUri(value: String)`: the text of the document URI on Android (the host parses it back
+into a `Uri`), a path elsewhere.
 
-| Target | `CatalogContext` | `CatalogUri` |
-| --- | --- | --- |
-| Android | `android.content.Context` (typealias) | `android.net.Uri` (typealias) |
-| JVM, linuxX64, mingwX64 | abstract class with `dataDirectory` and `services`; build a `DesktopCatalogContext(dataDirectory, services = CatalogServices.None)` | abstract class with `path`; `PathCatalogUri(path)` |
+| Target | `CatalogContext` |
+| --- | --- |
+| Android | `android.content.Context` (typealias) |
+| JVM, linuxX64, mingwX64 | abstract class with `dataDirectory` and `services`; build a `DesktopCatalogContext(dataDirectory, services = CatalogServices.None)` |
 
 `CatalogServices` is what a desktop host does that common code cannot: `openFolder(path): Boolean` and
 `runCommand(command: List<String>): Boolean`, both false by default. Common code never looks inside a
