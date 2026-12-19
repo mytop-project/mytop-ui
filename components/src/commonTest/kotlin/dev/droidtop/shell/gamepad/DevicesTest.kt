@@ -46,4 +46,36 @@ class DevicesTest {
         assertTrue(DevicesAction.AskForget in failed.events())
         assertFalse(DevicesAction.Forget(pc.id) in failed.events())
     }
+
+    @Test fun networkAndReadStatesDoNotOfferPairing() {
+        val empty = DevicesState.Paired(emptyList())
+        assertEquals(1, empty.events().count { it == DevicesAction.Pair })
+        for (state in listOf(DevicesState.Loading, DevicesState.Disconnected, DevicesState.ReadFailed("Unavailable"))) {
+            assertFalse(DevicesAction.Pair in state.events())
+            assertNotEquals(empty.notes(), state.notes())
+        }
+        val network = DevicesState.Network("Local network access")
+        assertEquals(listOf<DevicesAction>(DevicesAction.Acknowledge, DevicesAction.Back), network.events())
+        val failed = DevicesState.Ended(PairEnd.Failed, "Check failed")
+        assertFalse(DevicesAction.Invite in failed.events())
+    }
+
+    @Test fun manualJoinPreservesLeadingZeroesAndNeedsBothFields() {
+        val blank = pairing(PairStep.Choose(emptyList()))
+        val fields = blank.rows().filterIsInstance<DeviceRow.Field>()
+        assertEquals("desk.local", assertIs<DevicesAction.AddressChanged>(fields.first().change("desk.local")).value)
+        assertEquals("0012", assertIs<DevicesAction.CodeChanged>(fields.last().change("0012")).value)
+        assertFalse(DevicesAction.Join in blank.events())
+        assertFalse(DevicesAction.Join in pairing(PairStep.Choose(emptyList(), "desk.local")).events())
+        val camera = pairing(PairStep.Choose(emptyList(), canScan = true))
+        assertTrue(DevicesAction.Scan in camera.events())
+        assertFalse(DevicesAction.Accept in camera.events())
+    }
+
+    @Test fun sameNamePeersKeepDistinctIdsAndKinds() {
+        val peers = DevicesState.Paired(listOf(pc, handheld.copy(name = pc.name)))
+        val actions = peers.rows().filterIsInstance<DeviceRow.Action>()
+        assertEquals(DeviceRow.Action("Desk · Computer", DevicesAction.Open("pc")), actions[0])
+        assertEquals(DeviceRow.Action("Desk · Handheld", DevicesAction.Open("hh")), actions[1])
+    }
 }
