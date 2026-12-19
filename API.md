@@ -60,3 +60,63 @@ DevicesScreen(DevicesState.Details(computer, fingerprint), handheldHost)
 
 Each example shows successive render calls at the same screen location. Render only
 the current snapshot.
+
+## Settings catalog
+
+Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.library.settings`, in `components`
+(`commonMain`). This is the model every Settings screen is built from: a catalog says which settings exist, how
+they group, what they are set to and what changing them does, and a renderer draws it. OniiDroid and Pythia
+build their catalogs against the same model, so a setting added to a catalog appears wherever that catalog is
+drawn. This step ships the model only; the renderer follows (tracker #1002, Design A, step A3).
+
+**Screens and groups.** `CatalogScreen(id, title, groups: suspend (CatalogContext) -> List<CatalogGroup>)` is one
+screen. `groups` runs again on every entry and after every change, so live data stays current; do your own IO
+dispatching inside it. A `CatalogGroup(id, title, items)` is an ordered run of rows. Groups with the same
+`category` are one entry of the category column. `advanced` holds expert rows: `shownItems(expanded,
+advancedLabel, onExpand)` draws them behind one Advanced row, and search still finds them. `pageScreen(...)`
+builds a screen from a `CatalogPage` (header, up to three buttons, `more`, then sections).
+`CatalogLayout` is `LIST`, `CATEGORIES` or `STRIP`.
+
+**Rows** (`sealed interface CatalogItem`, with `id`, `title`, `subtitle`, `value`, `icon`, `chip`, `statusMark`
+and job-progress fields):
+
+| Row | What it is | Callback (all take a `CatalogContext`) |
+| --- | --- | --- |
+| `ChoiceItem` | pick one of `options`; `current` is the live value | `onSelect(ctx, value)` |
+| `ToggleItem` | on or off | `suspend onToggle(ctx, on)` |
+| `SliderItem` | integer in `min..max` | `onChange(ctx, value)` |
+| `TextInputItem` | free text; `secret`, `multiline`, `search` | `suspend onChange(ctx, text)` |
+| `ActionItem` | do something once; `confirmTitle` asks first; no `run` makes it a fact row (`inert`) | `run(ctx)` |
+| `AsyncActionItem` | an action with progress text; returns the outcome line | `suspend run(ctx, onStatus)` |
+| `TextBlockItem` | a paragraph shown whole; never takes A | none |
+| `NestedScreenItem` | opens another screen: `inline` or a `registryId`, exactly one | none |
+| `FolderPickItem`, `DocumentPickItem` | the host's folder or file picker; `DocumentPickItem` carries `mimeType`, `createName`, `startIn` | `suspend onPicked(ctx, CatalogUri)` |
+| `SubScreenItem` | another settings surface by `fragmentClassName` (Android's own; other hosts draw it and do nothing) | none |
+| `NoticeItem`, `PageHeaderItem`, `ButtonBarItem` | a notice card, a page header, a page's button bar | per `Notice` / `PageButton` |
+
+An item's `id` is its stable identity (renderers may substitute their own fulfilment for an item by `id`); it is
+also the key a catalog stores the setting under. `SettingsScreenRegistry.register(screen)` / `get(id, deepLink)` /
+`resolveStack(ids)` let a module reference a screen it cannot depend on, and rebuild a screen stack from saved ids.
+
+**What a host provides: `CatalogContext` and `CatalogUri`.** Two `expect` types, so the same catalog code
+compiles everywhere.
+
+| Target | `CatalogContext` | `CatalogUri` |
+| --- | --- | --- |
+| Android | `android.content.Context` (typealias) | `android.net.Uri` (typealias) |
+| JVM, linuxX64, mingwX64 | `class CatalogContext(dataDirectory: String, services: CatalogServices = CatalogServices.None)` | `class CatalogUri(path: String)` |
+
+`CatalogServices` is what a desktop host does that common code cannot: `openFolder(path): Boolean` and
+`runCommand(command: List<String>): Boolean`, both false by default. Common code never looks inside a
+`CatalogContext`; it hands it back to the host's own callbacks. Pass the same instance for the life of the window.
+
+**Platform work stays with the host.** The model carries data only: the Android intent for a `DocumentPickItem`
+and for a `SubScreenItem`, and the SharedPreferences file a catalog stores into, are built by the Android host.
+Nothing here needs the JVM off Android.
+
+**Notices.** `Notice(tone, title, body, recommendation, details, action, source)` is one condition the person should
+know about, in one shape. `NoticeTone` is `Info`, `Caution` or `Danger`; `aPress()` says what A does on it, `spoken()` and
+`accessibilityActions()` the words for a screen reader. `StatusMark` is the one glyph a row may carry.
+
+**Moving a program onto it.** A program that has its own copy of this package removes the copy in the same change
+that raises its pin of mytop-ui; two copies of the package do not link. OniiDroid does so in step A2.
