@@ -10,8 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import dev.droidtop.library.settings.CatalogUri
 import dev.droidtop.library.settings.DocumentPickItem
 import dev.droidtop.library.settings.FolderPickItem
+import dev.droidtop.library.settings.pickerIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,7 +45,7 @@ fun rememberCatalogPickers(onStatus: (id: String, line: String?) -> Unit, onDone
         // onPicked reads or writes the document: never on the main thread.
         onStatus(item.id, WORKING)
         scope.launch {
-            onStatus(item.id, withContext(Dispatchers.IO) { item.onPicked(context, uri) })
+            onStatus(item.id, withContext(Dispatchers.IO) { item.onPicked(context, CatalogUri(uri.toString())) })
             onDone()
         }
     }
@@ -54,7 +56,7 @@ fun rememberCatalogPickers(onStatus: (id: String, line: String?) -> Unit, onDone
         context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         onStatus(item.id, WORKING)
         scope.launch {
-            val error = runCatching { item.onPicked(context, uri) }
+            val error = runCatching { item.onPicked(context, CatalogUri(uri.toString())) }
                 .getOrElse { "Couldn't share that folder: ${it.message ?: "an unknown error"}" }
             onStatus(item.id, error)
             onDone()

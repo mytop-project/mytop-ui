@@ -118,6 +118,7 @@ import dev.droidtop.library.settings.SliderItem
 import dev.droidtop.library.settings.SubScreenItem
 import dev.droidtop.library.settings.TextBlockItem
 import dev.droidtop.library.settings.isInert
+import dev.droidtop.library.settings.launchIntent
 import dev.droidtop.library.settings.TextInputItem
 import dev.droidtop.library.settings.ToggleItem
 import dev.droidtop.library.settings.confirmKeep
@@ -388,7 +389,10 @@ fun CatalogNavigator(
     var openAdvanced by remember(screen.id) { mutableStateOf(emptySet<String>()) }
     val rows = remember(groups, showSearch, depth, categoryMode, openAdvanced) {
         val built = groups.flatMap { group ->
-            group.shownItems(expanded = group.id in openAdvanced) { openAdvanced = openAdvanced + group.id }.mapIndexed { index, item ->
+            group.shownItems(
+                expanded = group.id in openAdvanced,
+                advancedLabel = dev.droidtop.library.settings.words(dev.droidtop.runtime.R.string.settings_advanced),
+            ) { openAdvanced = openAdvanced + group.id }.mapIndexed { index, item ->
                 CatalogRow(
                     item,
                     headerAbove = if (index == 0) group.title else null,
