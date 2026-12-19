@@ -119,5 +119,11 @@ Nothing here needs the JVM off Android.
 know about, in one shape. `NoticeTone` is `Info`, `Caution` or `Danger`; `aPress()` says what A does on it, `spoken()` and
 `accessibilityActions()` the words for a screen reader. `StatusMark` is the one glyph a row may carry.
 
+**Where the files are.** The model is in `components/src/commonMain/.../library/settings`; the expect type, the notice
+types and `StatusMark` are in `.../portable/settings` (same package), so a program that compiles `library/` as plain
+Android source gets the model without them and keeps its own.
+
 **Moving a program onto it.** A program that has its own copy of this package removes the copy in the same change
-that raises its pin of mytop-ui; two copies of the package do not link. OniiDroid does so in step A2.
+that raises its pin of mytop-ui; two copies of the package do not link. OniiDroid did so in step A2: it adds the Android
+helpers (`CatalogPrefs`, `DocumentPickItem.pickerIntent()`, `SubScreenItem.launchIntent(context)`, `CatalogUri.toUri()`)
+and `typealias CatalogContext = android.content.Context` in its own module.

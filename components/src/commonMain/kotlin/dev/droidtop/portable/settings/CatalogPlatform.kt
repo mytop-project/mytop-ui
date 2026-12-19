@@ -1,5 +1,9 @@
 package dev.droidtop.library.settings
 
+// This file sits in portable/settings, not library/settings, on purpose: OniiDroid compiles library/ as plain Android
+// source and keeps its own notice types and a typealias for CatalogContext (tracker #1002, step A2). The package is
+// still dev.droidtop.library.settings.
+
 /**
  * What a settings callback is handed: the host's own context (tracker #1002, Design A).
  *
