@@ -18,6 +18,7 @@ import dev.droidtop.runtime.systemstatus.SystemStatus
 import dev.droidtop.shell.gamepad.input.GatePadInThisDialog as gatePadInThisDialog
 import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
 import dev.droidtop.shell.gamepad.theme.UiSound
+import dev.droidtop.ui.shared.R
 import kotlinx.coroutines.withContext
 
 /**
@@ -58,7 +59,7 @@ class AndroidCatalogRendererHost : CatalogRendererHost {
 
     override fun failureText(area: String, error: Throwable): String = FailureText.of(area, error)
 
-    override fun onScreenOpened(context: CatalogContext, screenId: String) {
+    override suspend fun onScreenOpened(context: CatalogContext, screenId: String) {
         dev.droidtop.library.settings.FeatureSteps.showAt(context, screenId)
     }
 

@@ -54,7 +54,7 @@ interface CatalogRendererHost {
     fun failureText(area: String, error: Throwable): String
 
     /** A screen of the catalog has opened: the host may explain a feature that lives on it, once. */
-    fun onScreenOpened(context: CatalogContext, screenId: String)
+    suspend fun onScreenOpened(context: CatalogContext, screenId: String)
 
     /** Whether the person wants each row's sentence under the row (Settings, Info text: Under each row). */
     fun infoUnderRows(context: CatalogContext): Boolean
