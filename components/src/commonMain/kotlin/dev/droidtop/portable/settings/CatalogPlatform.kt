@@ -29,3 +29,9 @@ interface CatalogServices {
         val None: CatalogServices = object : CatalogServices {}
     }
 }
+
+/**
+ * One diagnostic line from catalog code (a settings page that took long to read, one that failed): Logcat on Android,
+ * standard output elsewhere. Never user-facing text and never a secret.
+ */
+expect fun catalogLog(tag: String, line: String)

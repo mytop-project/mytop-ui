@@ -13,3 +13,7 @@ class DesktopCatalogContext(
     override val dataDirectory: String,
     override val services: CatalogServices = CatalogServices.None,
 ) : CatalogContext()
+
+actual fun catalogLog(tag: String, line: String) {
+    println("$tag: $line")
+}
