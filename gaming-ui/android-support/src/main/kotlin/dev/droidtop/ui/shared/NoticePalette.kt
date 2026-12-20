@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import dev.droidtop.library.settings.NoticeTone
-import dev.droidtop.library.theme.GamingThemeColors
+import dev.droidtop.lib.ui.tokens.ThemePalette
 import dev.droidtop.lib.ui.tokens.noticeColors
 import dev.droidtop.notices.NoticeColors
 
@@ -36,9 +36,9 @@ class NoticePalette(val colors: NoticeColors) {
 
     companion object {
         /** droidtop's own palette's notices; built on first use, which [warm] moves off the main thread. */
-        val Default: NoticePalette by lazy { of(GamingThemeColors.DEFAULT) }
+        val Default: NoticePalette by lazy { of(ThemePalette.DEFAULT) }
 
-        fun of(colors: GamingThemeColors, highContrast: Boolean = false): NoticePalette =
+        fun of(colors: ThemePalette, highContrast: Boolean = false): NoticePalette =
             NoticePalette(colors.noticeColors(highContrast))
 
         /** Builds [Default] now; called off the main thread at process start so no composition pays for it. */

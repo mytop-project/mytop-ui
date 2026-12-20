@@ -130,7 +130,8 @@ fun settingsCategories(
 internal fun uniqueKeys(categories: List<SettingsCategory>): List<SettingsCategory> {
     val seen = HashMap<String, Int>()
     return categories.map { category ->
-        val n = seen.merge(category.key, 1, Int::plus) ?: 1
+        val n = (seen[category.key] ?: 0) + 1
+        seen[category.key] = n
         if (n == 1) category else category.copy(key = "${category.key}#$n")
     }
 }

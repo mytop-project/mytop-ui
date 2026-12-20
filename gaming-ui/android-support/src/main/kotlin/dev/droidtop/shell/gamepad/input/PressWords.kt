@@ -8,7 +8,7 @@ package dev.droidtop.shell.gamepad.input
 object PressWords {
     /** "press A", "press ✕", or "tap". */
     val confirm: String
-        get() = if (PadModality.showsFocus) "press ${GamepadKeyMap.activeLabelFor(GamepadAction.A)}" else "tap"
+        get() = if (PadModality.showsFocus) "press ${activeConfirmLabel()}" else "tap"
 
     /** "press A again" or "tap again": an armed row's second step. */
     val again: String get() = "$confirm again"
