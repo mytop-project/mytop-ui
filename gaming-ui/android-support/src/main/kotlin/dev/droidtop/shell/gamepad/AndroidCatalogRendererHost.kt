@@ -27,6 +27,8 @@ import kotlinx.coroutines.withContext
  * [CatalogNavigator] builds one for the activity it is in unless the caller passes its own.
  */
 class AndroidCatalogRendererHost : CatalogRendererHost {
+    override val visuals: CatalogVisuals = AndroidCatalogVisuals
+
     @Composable
     override fun rememberContext(): CatalogContext = LocalContext.current
 

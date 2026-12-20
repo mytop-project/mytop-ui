@@ -139,3 +139,9 @@ Settings renderer asks of the program that draws it: its context, the system Bac
 sounds, the dialog pad gate, the file and folder pickers (`CatalogPickers`), opening a sub-screen, an error's words, a
 feature's first-open explanation, the Info-under-rows choice, whether the device is offline, and two labels. OniiDroid's
 answers are `AndroidCatalogRendererHost`, which `CatalogNavigator` builds for its activity unless the caller passes one.
+
+**Pictures.** `CatalogRendererHost.visuals` is a `CatalogVisuals`: `glyph(CatalogIcon)`, `namedGlyph(name)` and
+`Picture(source, modifier)`. Material icons are not published for the Linux and Windows native targets, so a common
+renderer asks for a glyph by meaning and gets a vector or null (a row without a glyph is drawn without one, or with its
+letter). `CatalogGlyph(visuals, icon, iconFile, tint, modifier, glyphName, letter)` is the common row picture.
+OniiDroid answers with `AndroidCatalogVisuals` (Material icons, Coil).

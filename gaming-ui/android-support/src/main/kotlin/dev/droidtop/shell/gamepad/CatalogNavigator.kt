@@ -1138,6 +1138,7 @@ fun CatalogNavigator(
         }
         val column: @Composable (Modifier) -> Unit = { modifier ->
             SettingsCategoryColumn(
+                visuals = host.visuals,
                 categories = categories,
                 current = categoryIndex,
                 // Alone on the screen the column reaches the window's right edge, under the clock and battery.
@@ -1313,14 +1314,10 @@ private fun CatalogPane(
                     if (header != null) {
                         PageHeaderView(
                             header = header.header,
-                            glyph = header.header.icon?.glyph(),
+                            glyph = header.header.icon?.let { host.visuals.glyph(it) },
                             image = header.header.imagePath?.let { path ->
                                 {
-                                    coil3.compose.AsyncImage(
-                                        model = java.io.File(path),
-                                        contentDescription = null,
-                                        modifier = Modifier.fillMaxSize().clip(Corners.Crisp),
-                                    )
+                                    host.visuals.Picture(path, Modifier.fillMaxSize().clip(Corners.Crisp))
                                 }
                             },
                             colors = gamingPageColors(),
@@ -1433,6 +1430,7 @@ internal fun gamingPageColors(): PageColors {
  */
 @Composable
 private fun SettingsCategoryColumn(
+    visuals: CatalogVisuals,
     categories: List<SettingsCategory>,
     current: Int,
     underCluster: Boolean,
@@ -1459,13 +1457,14 @@ private fun SettingsCategoryColumn(
         if (showSearch) {
             item(key = SEARCH_ROW_ID) {
                 // It searches settings only, so it says so: "Search" alone read as the global search (mytop-project/tracker#680).
-                CategoryEntry(label = "Search settings", icon = CatalogIcon.SEARCH, current = false, cursor = cursor == 0, onClick = onSearch)
+                CategoryEntry(visuals, label = "Search settings", icon = CatalogIcon.SEARCH, current = false, cursor = cursor == 0, onClick = onSearch)
             }
         }
         itemsIndexed(categories, key = { _, category -> category.key }) { index, category ->
             Column {
                 category.sectionAbove?.let { MenuSectionLabel(it, Modifier.padding(start = LocalShellWindow.current.edgePadding)) }
                 CategoryEntry(
+                    visuals = visuals,
                     label = category.label,
                     icon = category.icon,
                     iconFile = category.iconFile,
@@ -1486,7 +1485,7 @@ private fun SettingsCategoryColumn(
  * not the pad is in the column, and its name in the full text colour.
  */
 @Composable
-private fun CategoryEntry(label: String, icon: CatalogIcon?, current: Boolean, cursor: Boolean, onClick: () -> Unit, iconFile: String? = null, iconLetter: String? = null) {
+private fun CategoryEntry(visuals: CatalogVisuals, label: String, icon: CatalogIcon?, current: Boolean, cursor: Boolean, onClick: () -> Unit, iconFile: String? = null, iconLetter: String? = null) {
     val shown = cursor && PadModality.showsFocus
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1502,6 +1501,7 @@ private fun CategoryEntry(label: String, icon: CatalogIcon?, current: Boolean, c
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null || iconFile != null || iconLetter != null) {
                 CatalogGlyph(
+                    visuals,
                     icon,
                     iconFile,
                     tint = if (current || cursor) MenuTokens.OnSurface else MenuTokens.OnSurfaceMuted,

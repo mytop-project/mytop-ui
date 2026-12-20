@@ -152,11 +152,25 @@ fun facetGlyph(name: String?): ImageVector? = when (name) {
     else -> null
 }
 
-/**
- * A catalog row's leading picture: [iconFile] (a store's cached mark, mytop-project/tracker#503) when there is one, drawn
- * by the image loader off the main thread and in its own colours; else [letter] on a plate (a store's initial before
- * its mark is cached, CatalogItem.iconLetter); else [icon]'s glyph, tinted. Nothing for none.
- */
+/** The Material glyphs and Coil images OniiDroid draws the Settings renderer's pictures with ([CatalogVisuals]). */
+object AndroidCatalogVisuals : CatalogVisuals {
+    override fun glyph(icon: CatalogIcon): ImageVector = icon.glyph()
+
+    override fun namedGlyph(name: String?): ImageVector? = facetGlyph(name)
+
+    @androidx.compose.runtime.Composable
+    override fun Picture(source: String, modifier: androidx.compose.ui.Modifier) {
+        coil3.compose.AsyncImage(
+            // A file in droidtop's storage, or a picture's address (CatalogItem.iconFile), which Coil fetches and caches.
+            model = if (source.startsWith("https://") || source.startsWith("http://")) source else java.io.File(source),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = modifier,
+        )
+    }
+}
+
+/** [CatalogGlyph] with OniiDroid's own glyphs and images, for the screens that draw it themselves. */
 @androidx.compose.runtime.Composable
 fun CatalogGlyph(
     icon: CatalogIcon?,
@@ -165,29 +179,4 @@ fun CatalogGlyph(
     modifier: androidx.compose.ui.Modifier,
     glyphName: String? = null,
     letter: String? = null,
-) {
-    val named = if (icon == null && iconFile == null && letter == null) facetGlyph(glyphName) else null
-    when {
-        iconFile != null -> coil3.compose.AsyncImage(
-            // A file in droidtop's storage, or a picture's address (CatalogItem.iconFile), which Coil fetches and caches.
-            model = if (iconFile.startsWith("https://") || iconFile.startsWith("http://")) iconFile else java.io.File(iconFile),
-            contentDescription = null,
-            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-            modifier = modifier,
-        )
-        letter != null -> androidx.compose.foundation.layout.Box(
-            modifier.background(MenuTokens.Card, Corners.Icon),
-            contentAlignment = androidx.compose.ui.Alignment.Center,
-        ) {
-            androidx.compose.material3.Text(
-                letter,
-                color = tint,
-                style = TypeRole.value,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                maxLines = 1,
-            )
-        }
-        icon != null -> androidx.compose.material3.Icon(icon.glyph(), contentDescription = null, tint = tint, modifier = modifier)
-        named != null -> androidx.compose.material3.Icon(named, contentDescription = null, tint = tint, modifier = modifier)
-    }
-}
+) = CatalogGlyph(AndroidCatalogVisuals, icon, iconFile, tint, modifier, glyphName, letter)

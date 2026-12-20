@@ -24,6 +24,9 @@ class CatalogPickers(
  * directly on Android.
  */
 interface CatalogRendererHost {
+    /** The glyphs and pictures this program draws rows with. */
+    val visuals: CatalogVisuals
+
     /** The context handed to the catalog's builders and callbacks; the same one for as long as the screen shows. */
     @Composable
     fun rememberContext(): CatalogContext
