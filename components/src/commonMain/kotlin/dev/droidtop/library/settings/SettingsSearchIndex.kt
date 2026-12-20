@@ -1,7 +1,6 @@
 package dev.droidtop.library.settings
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlin.time.TimeSource
@@ -119,7 +118,7 @@ object SettingsSearchIndex {
             val pages = coroutineScope {
                 rows.map { (row, page) ->
                     page?.takeUnless { it.id in ancestors }?.let {
-                        async(Dispatchers.IO) { indexScreen(it, depth + 1, trail + (row.itemId to it)) }
+                        async(catalogIoDispatcher) { indexScreen(it, depth + 1, trail + (row.itemId to it)) }
                     }
                 }.map { it?.await().orEmpty() }
             }

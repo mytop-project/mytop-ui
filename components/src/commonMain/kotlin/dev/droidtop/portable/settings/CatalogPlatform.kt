@@ -35,3 +35,9 @@ interface CatalogServices {
  * standard output elsewhere. Never user-facing text and never a secret.
  */
 expect fun catalogLog(tag: String, line: String)
+
+/**
+ * Where a catalog's blocking reads run (preferences, disk, the package manager): Android's and the JVM's IO
+ * dispatcher, the default pool on the native desktop, where there is no IO one in common code.
+ */
+expect val catalogIoDispatcher: kotlinx.coroutines.CoroutineDispatcher

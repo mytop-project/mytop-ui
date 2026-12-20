@@ -17,3 +17,5 @@ class DesktopCatalogContext(
 actual fun catalogLog(tag: String, line: String) {
     println("$tag: $line")
 }
+
+actual val catalogIoDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default

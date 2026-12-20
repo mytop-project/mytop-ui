@@ -131,4 +131,5 @@ and `typealias CatalogContext = android.content.Context` in its own module.
 **Search.** `SettingsSearchIndex.build(context, root, log)` reads the screens reachable from one root (two levels
 into the pages its rows open) once; `search(index, query)` ranks that list in memory, titles first, as Android
 Settings does. Slow pages and failed reads go to `log`, by default `catalogLog(tag, line)`: a program that compiles
-`library/` as plain Android source defines `catalogLog` itself next to `CatalogContext`.
+`library/` as plain Android source defines `catalogLog` and `catalogIoDispatcher` (where blocking reads run) itself
+next to `CatalogContext`.

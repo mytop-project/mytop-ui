@@ -6,3 +6,5 @@ actual typealias CatalogContext = android.content.Context
 actual fun catalogLog(tag: String, line: String) {
     runCatching { android.util.Log.i(tag, line) }
 }
+
+actual val catalogIoDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO
