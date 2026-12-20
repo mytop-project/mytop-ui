@@ -66,7 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
+import dev.droidtop.shell.gamepad.input.hostScreenWidthDp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -294,7 +294,7 @@ fun CatalogNavigator(
     val categories = remember(rootGroups, root) {
         rootGroups?.let { settingsCategories(it, root.title, nativeActions.keys, root.categoryOrder) }.orEmpty()
     }
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val screenWidth = hostScreenWidthDp().dp
     val fillsPage = hostWidth >= screenWidth * PAGE_WIDTH_FRACTION
     // A page drawn as a strip of views (Updates) is never cut into a column: its views are its groups (mytop-project/tracker#837,
     // where Updates as a place drew each source row as a column entry of its own).

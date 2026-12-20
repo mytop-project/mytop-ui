@@ -8,3 +8,11 @@ package dev.droidtop.shell.gamepad.input
 
 /** The printed glyph of the confirm button on the active keyboard or controller ("A", "✕"); [PressWords] asks it. */
 expect fun activeConfirmLabel(): String
+
+/** The window this composition is drawn in, as an opaque token (Android: the root view); null where there is none. */
+@androidx.compose.runtime.Composable
+expect fun rememberHostWindowToken(): Any?
+
+/** The width of the program's window in dp (Android: the configuration's screen width). */
+@androidx.compose.runtime.Composable
+expect fun hostScreenWidthDp(): Int

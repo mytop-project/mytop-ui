@@ -15,11 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Report
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,7 +111,7 @@ fun NoticeCard(
             }
             .padding(start = EDGE + 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
     ) {
-        Icon(tone.glyph(), contentDescription = null, tint = ink, modifier = Modifier.size(GLYPH))
+        Icon(LocalUiGlyphs.current.tone(tone), contentDescription = null, tint = ink, modifier = Modifier.size(GLYPH))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -146,17 +141,10 @@ fun NoticeCard(
             }
             !notice.details.isNullOrBlank() -> {
                 Spacer(Modifier.width(8.dp))
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ink, modifier = Modifier.size(GLYPH))
+                Icon(LocalUiGlyphs.current.chevron, contentDescription = null, tint = ink, modifier = Modifier.size(GLYPH))
             }
         }
     }
-}
-
-/** The tone's glyph: circle i, triangle !, octagon !. */
-fun NoticeTone.glyph(): ImageVector = when (this) {
-    NoticeTone.Info -> Icons.Rounded.Info
-    NoticeTone.Caution -> Icons.Rounded.Warning
-    NoticeTone.Danger -> Icons.Rounded.Report
 }
 
 private val ROW_CORNER = 8.dp

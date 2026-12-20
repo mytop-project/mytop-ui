@@ -43,7 +43,7 @@ fun HintRow(
 fun DeclareLayerHints(bindings: List<HintBinding>, menusReachable: Boolean = false) {
     val host = LocalFocusedHints.current ?: return
     val token = remember { Any() }
-    val window = androidx.compose.ui.platform.LocalView.current.rootView
+    val window = rememberHostWindowToken()
     SideEffect { host.pushLayer(token, bindings, menusReachable, window) }
     DisposableEffect(host, token) { onDispose { host.popLayer(token) } }
 }
