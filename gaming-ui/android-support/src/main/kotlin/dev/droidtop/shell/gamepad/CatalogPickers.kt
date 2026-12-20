@@ -26,11 +26,6 @@ import kotlinx.coroutines.withContext
  * [onStatus] gets the row's line while it works and what it said after (null when a folder pick succeeded with
  * nothing to say); [onDone] runs after, so the renderer reads its screen again.
  */
-class CatalogPickers internal constructor(
-    val pickFolder: (FolderPickItem) -> Unit,
-    val pickDocument: (DocumentPickItem) -> Unit,
-)
-
 @Composable
 fun rememberCatalogPickers(onStatus: (id: String, line: String?) -> Unit, onDone: () -> Unit): CatalogPickers {
     val context = LocalContext.current

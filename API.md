@@ -133,3 +133,9 @@ into the pages its rows open) once; `search(index, query)` ranks that list in me
 Settings does. Slow pages and failed reads go to `log`, by default `catalogLog(tag, line)`: a program that compiles
 `library/` as plain Android source defines `catalogLog` and `catalogIoDispatcher` (where blocking reads run) itself
 next to `CatalogContext`.
+
+**The renderer's host.** `CatalogRendererHost` (`components/commonMain`, package `dev.droidtop.shell.gamepad`) is what the
+Settings renderer asks of the program that draws it: its context, the system Back, coming back to the window, navigation
+sounds, the dialog pad gate, the file and folder pickers (`CatalogPickers`), opening a sub-screen, an error's words, a
+feature's first-open explanation, the Info-under-rows choice, whether the device is offline, and two labels. OniiDroid's
+answers are `AndroidCatalogRendererHost`, which `CatalogNavigator` builds for its activity unless the caller passes one.

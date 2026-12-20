@@ -1,16 +1,8 @@
 package dev.droidtop.shell.gamepad
 
-import androidx.compose.ui.res.stringResource
-import dev.droidtop.runtime.FailureText
 import dev.droidtop.shell.gamepad.input.PressWords
-import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
 import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.input.onPad
-import android.content.Context
-import android.content.Intent
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
@@ -75,10 +67,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -118,7 +107,6 @@ import dev.droidtop.library.settings.SliderItem
 import dev.droidtop.library.settings.SubScreenItem
 import dev.droidtop.library.settings.TextBlockItem
 import dev.droidtop.library.settings.isInert
-import dev.droidtop.library.settings.launchIntent
 import dev.droidtop.library.settings.TextInputItem
 import dev.droidtop.library.settings.ToggleItem
 import dev.droidtop.library.settings.confirmKeep
@@ -128,11 +116,11 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.PadModality
 import dev.droidtop.shell.gamepad.input.PadPress
 import dev.droidtop.shell.gamepad.input.declaresHints
-import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
 import dev.droidtop.shell.gamepad.theme.UiSound
 import dev.droidtop.ui.shared.Motion
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import dev.droidtop.library.settings.CatalogContext
+import dev.droidtop.library.settings.catalogIoDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -204,8 +192,10 @@ fun CatalogNavigator(
     // The places the left menu already has (Settings only): a screen opened here leaves out its links to them.
     placeScreenIds: Set<String> = emptySet(),
     initialFocusId: String? = null,
+    // What the platform and the program answer for the renderer (CatalogRendererHost); OniiDroid's own by default.
+    host: CatalogRendererHost = rememberAndroidCatalogRendererHost(),
 ) {
-    val context = LocalContext.current
+    val context = host.rememberContext()
     var version by remember { mutableStateOf(0) }
     // A live screen's changes (screen.live) re-read that screen only: the root's while it shows, the pane's while a
     // pushed or linked screen shows. One shared counter rebuilt the whole root, every short screen merged into it
@@ -289,7 +279,7 @@ fun CatalogNavigator(
     val depth = stack.lastIndex
     LaunchedEffect(searchOpen, root, version, refreshKey) {
         if (searchOpen && searchIndex == null) {
-            searchIndex = withContext(Dispatchers.IO) { SettingsSearchIndex.build(context, root) }
+            searchIndex = withContext(catalogIoDispatcher) { SettingsSearchIndex.build(context, root) }
         }
     }
     // The root's rows, built once per change: they are the category
@@ -298,8 +288,8 @@ fun CatalogNavigator(
     // preferences, disk, the package manager and binder services, and run
     // again after every value change. Handlers still run on Main.
     val rootGroups by produceState<List<CatalogGroup>?>(null, root, version, refreshKey, rootLive) {
-        value = withContext(Dispatchers.IO) { mergeShortScreens(root.groups(context)) { it.groups(context) } }
-            .let { withOfflineNotice(root, context, it) }
+        value = withContext(catalogIoDispatcher) { mergeShortScreens(root.groups(context)) { it.groups(context) } }
+            .let { withOfflineNotice(root, host, context, it) }
     }
     val categories = remember(rootGroups, root) {
         rootGroups?.let { settingsCategories(it, root.title, nativeActions.keys, root.categoryOrder) }.orEmpty()
@@ -337,14 +327,14 @@ fun CatalogNavigator(
         // screen already showing reloads at once (a live change, a value set).
         if (depth == 0 && value?.first !== screen) delay(PANE_LOAD_SETTLE_MS)
         // A screen inside Settings (Accounts and sources) does not repeat a place the left menu has either.
-        val groups = withContext(Dispatchers.IO) { mergeShortScreens(screen.groups(context)) { it.groups(context) } }
-        value = screen to withOfflineNotice(screen, context, withoutPlaceLinks(groups, placeScreenIds))
+        val groups = withContext(catalogIoDispatcher) { mergeShortScreens(screen.groups(context)) { it.groups(context) } }
+        value = screen to withOfflineNotice(screen, host, context, withoutPlaceLinks(groups, placeScreenIds))
     }
     // A new feature that lives on this screen is explained once it is open, as the shell's confirm card
     // (docs/SPEC.md 7b, "Update onboarding"). A linked category waits, as its rows do, for the cursor to rest on it.
     LaunchedEffect(screen.id) {
         if (depth == 0) delay(PANE_LOAD_SETTLE_MS)
-        dev.droidtop.library.settings.FeatureSteps.showAt(context, screen.id)
+        host.onScreenOpened(context, screen.id)
     }
     // A screen still building (the stores' list, a plugin's panel, which asks the plugin when it opens)
     // shows a loading row from the first frame instead of its title on black, after a moment so a fast one
@@ -395,7 +385,7 @@ fun CatalogNavigator(
                 advancedLabel = if (group.advanced.isEmpty()) {
                     CatalogGroup.ADVANCED_LABEL
                 } else {
-                    dev.droidtop.library.settings.words(dev.droidtop.runtime.R.string.settings_advanced)
+                    host.advancedLabel()
                 },
             ) { openAdvanced = openAdvanced + group.id }.mapIndexed { index, item ->
                 CatalogRow(
@@ -459,7 +449,7 @@ fun CatalogNavigator(
     // rows, so a row that described what that screen changes shows the new state. The first resume is the
     // screen opening, which has just loaded the rows.
     var resumedOnce by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+    host.OnHostResumed {
         if (resumedOnce) refresh() else resumedOnce = true
     }
 
@@ -474,7 +464,7 @@ fun CatalogNavigator(
     }
 
     // The system's pickers, shared with the companion's catalog host (CatalogPickers).
-    val pickers = rememberCatalogPickers(
+    val pickers = host.rememberPickers(
         onStatus = { id, line -> if (line != null) statusById[id] = line else statusById.remove(id) },
         onDone = { refresh() },
     )
@@ -494,7 +484,7 @@ fun CatalogNavigator(
     // to the column; the column (or a navigator without one) leaves.
     fun back() {
         pendingFocusId = null
-        EsDeNavigationSounds.play(UiSound.BACK)
+        host.playSound(UiSound.BACK)
         when {
             stack.size > 1 -> pop()
             categoryMode && !inColumn -> inColumn = true
@@ -528,7 +518,7 @@ fun CatalogNavigator(
         OwnShoulders { step ->
             val next = menuStep(stripIndex.coerceIn(0, stripViews.lastIndex), stripViews.size, step)
             if (next != stripIndex) {
-                EsDeNavigationSounds.play(UiSound.TAB)
+                host.playSound(UiSound.TAB)
                 stripIndex = next
             }
         }
@@ -540,7 +530,7 @@ fun CatalogNavigator(
         OwnShoulders { step ->
             val next = menuStep(categoryIndex, categories.size, step)
             if (next != categoryIndex) {
-                EsDeNavigationSounds.play(UiSound.TAB)
+                host.playSound(UiSound.TAB)
                 chooseCategory(next)
             }
         }
@@ -551,7 +541,7 @@ fun CatalogNavigator(
             val working = "Working..."
             if (statusById[item.id] == working) return
             statusById[item.id] = working
-            EsDeNavigationSounds.play(if (item.current) UiSound.TOGGLE_OFF else UiSound.TOGGLE_ON)
+            host.playSound(if (item.current) UiSound.TOGGLE_OFF else UiSound.TOGGLE_ON)
             scope.launch {
                 try {
                     item.onToggle(context, !item.current)
@@ -565,10 +555,10 @@ fun CatalogNavigator(
                 refresh()
             }
         } else if (adjustCatalogItem(context, item, direction)) {
-            EsDeNavigationSounds.play(UiSound.SLIDER)
+            host.playSound(UiSound.SLIDER)
             refresh()
         } else {
-            EsDeNavigationSounds.play(UiSound.BUMP)
+            host.playSound(UiSound.BUMP)
         }
     }
 
@@ -576,7 +566,7 @@ fun CatalogNavigator(
     // first press and runs on the second, as a row does; everything else runs and the page is re-read.
     fun pressButton(button: PageButton) {
         if (!button.enabled) {
-            EsDeNavigationSounds.play(UiSound.BUMP)
+            host.playSound(UiSound.BUMP)
             return
         }
         confirmArmedId = null
@@ -667,7 +657,7 @@ fun CatalogNavigator(
                 if (item.id in runningAsyncActions) return
                 val gate = item.gate
                 if (gate != null && readGates[gate] != true) {
-                    EsDeNavigationSounds.play(UiSound.BUMP)
+                    host.playSound(UiSound.BUMP)
                     return
                 }
                 if (item.confirmTitle != null && confirmArmedId != item.id) {
@@ -679,14 +669,14 @@ fun CatalogNavigator(
                 statusById[item.id] = "Working..."
                 scope.launch {
                     try {
-                        statusById[item.id] = withContext(Dispatchers.IO) {
+                        statusById[item.id] = withContext(catalogIoDispatcher) {
                             item.run(context) { status -> statusById[item.id] = status }
                         }
                     } catch (cancelled: CancellationException) {
                         statusById.remove(item.id)
                         throw cancelled
                     } catch (error: Exception) {
-                        statusById[item.id] = "Failed: ${FailureText.of("Settings", error)}"
+                        statusById[item.id] = "Failed: ${host.failureText("Settings", error)}"
                     } finally {
                         runningAsyncActions.remove(item.id)
                     }
@@ -706,7 +696,7 @@ fun CatalogNavigator(
                     statusById[item.id] = "Screen unavailable"
                 }
             }
-            is SubScreenItem -> context.startActivity(item.launchIntent(context))
+            is SubScreenItem -> host.openSubScreen(context, item)
         }
     }
 
@@ -782,10 +772,11 @@ fun CatalogNavigator(
         // early return.
     }
 
-    BackHandler { if (searchOpen) { searchOpen = false; searchQuery = "" } else back() }
+    host.HandleBack { if (searchOpen) { searchOpen = false; searchQuery = "" } else back() }
 
     if (searchOpen) {
         SettingsSearchOverlay(
+            host = host,
             query = searchQuery,
             onQueryChange = { searchQuery = it },
             index = searchIndex,
@@ -881,7 +872,7 @@ fun CatalogNavigator(
         )
     }
     infoRow?.let { item ->
-        CatalogInfoSheet(item = item, status = statusById[item.id], onDismiss = { infoRow = null })
+        CatalogInfoSheet(host = host, item = item, status = statusById[item.id], onDismiss = { infoRow = null })
     }
 
     // Resolves pendingFocusId (search-result focus, above) once the rows
@@ -962,7 +953,7 @@ fun CatalogNavigator(
                 if (columnOnSearch) chooseCategory(0) else chooseCategory(categoryIndex + 1)
             }
             GamepadAction.A -> {
-                EsDeNavigationSounds.play(UiSound.CONFIRM)
+                host.playSound(UiSound.CONFIRM)
                 if (columnOnSearch) searchOpen = true else inColumn = false
             }
             GamepadAction.RIGHT -> if (!columnOnSearch) inColumn = false
@@ -1021,7 +1012,7 @@ fun CatalogNavigator(
                     return@let
                 }
                 // A toggle and a stepped choice make their own cue (adjust); everything else confirms.
-                if (item !is ToggleItem) EsDeNavigationSounds.play(UiSound.CONFIRM)
+                if (item !is ToggleItem) host.playSound(UiSound.CONFIRM)
                 activate(item)
             }
             else -> return false
@@ -1093,6 +1084,7 @@ fun CatalogNavigator(
     ) {
         val pane: @Composable (Modifier, Dp) -> Unit = { modifier, startPadding ->
             CatalogPane(
+                host = host,
                 title = paneTitle,
                 // A plugin's panel: its icon before its title, its rows' subtitles one line each (tracker#515).
                 titleIcon = screen.iconFile.takeIf { paneTitle != null },
@@ -1217,6 +1209,7 @@ val LocalWrapHeight = staticCompositionLocalOf { false }
 
 @Composable
 private fun CatalogPane(
+    host: CatalogRendererHost,
     title: String?,
     titleIcon: String? = null,
     panel: Boolean = false,
@@ -1249,8 +1242,8 @@ private fun CatalogPane(
     val tipArmed = tipRow != null && confirmArmedId == tipRow.item.id && tipRow.item.confirmText != null
     // With "Info text: Under each row" a row's sentence is on the row itself, and the focus line keeps only
     // what changes (a status, an armed confirmation); the screen's own explanation is the line's fallback.
-    val context = LocalContext.current
-    val underRows = remember(rows) { dev.droidtop.library.settings.ReadingPrefs.infoUnderRows(context) }
+    val context = host.rememberContext()
+    val underRows = remember(rows) { host.infoUnderRows(context) }
     // In a narrow pane (the Quick Menu) the focused row's sentence opens under that row, and the strip at the foot
     // keeps only what changes, so the footer is the pane's hints, not a paragraph (mytop-project/tracker#739).
     val narrow = LocalNarrowPane.current
@@ -1356,6 +1349,7 @@ private fun CatalogPane(
                         )
                     } else {
                         CatalogRowView(
+                            context = context,
                             row = row,
                             infoUnderRow = underRows || (narrow && isSelected),
                             oneLineSummary = panel,
@@ -1631,7 +1625,7 @@ val selectionByDepthSaver: Saver<SnapshotStateMap<Int, Int>, Any> = listSaver(
  * whether to rebuild. Shared by the settings list and the Quick Menu's
  * tile grid ([QuickSettingsPanel]) rather than written once per surface.
  */
-fun adjustCatalogItem(context: Context, item: CatalogItem, direction: Int): Boolean = when (item) {
+fun adjustCatalogItem(context: CatalogContext, item: CatalogItem, direction: Int): Boolean = when (item) {
     is ChoiceItem -> {
         if (item.options.isEmpty()) {
             false
@@ -1694,6 +1688,7 @@ private const val SEARCH_ROW_ID = "__settings_search__"
  */
 @Composable
 private fun CatalogRowView(
+    context: CatalogContext,
     row: CatalogRow,
     infoUnderRow: Boolean,
     locked: Boolean,
@@ -1707,7 +1702,6 @@ private fun CatalogRowView(
     onAdjust: ((Int) -> Unit)? = null,
 ) {
     val item = row.item
-    val context = LocalContext.current
     // A chevron means "opens"; a value means "is set to". Keeping them
     // separate is what stopped nested screens rendering a chevron in
     // the value column.
@@ -1905,7 +1899,7 @@ private fun TextBlockRow(block: TextBlockItem, selected: Boolean, onShown: () ->
 }
 
 /** What a settings row shows in its value column (null: none). */
-private fun catalogRowValue(item: CatalogItem, context: Context): String? = when (item) {
+private fun catalogRowValue(item: CatalogItem, context: CatalogContext): String? = when (item) {
     is ChoiceItem -> item.currentLabel()
     is ToggleItem -> if (item.current) "On" else "Off"
     is SliderItem -> item.current.toString()
@@ -1922,7 +1916,7 @@ private fun catalogRowValue(item: CatalogItem, context: Context): String? = when
  * screen's ONE shared value column: every label of a small choice (so
  * cycling never moves the arrows), else the current value.
  */
-private fun catalogValueCandidates(item: CatalogItem, context: Context): List<String> = when (item) {
+private fun catalogValueCandidates(item: CatalogItem, context: CatalogContext): List<String> = when (item) {
     is ChoiceItem -> if (item.options.size <= 6) item.options.map { it.label } else listOfNotNull(item.currentLabel())
     is ToggleItem -> listOf("On", "Off")
     is SliderItem -> listOf(item.min.toString(), item.max.toString())
@@ -1935,13 +1929,13 @@ private fun catalogValueCandidates(item: CatalogItem, context: Context): List<St
  * the row, or a long press; closed by B, A or Y.
  */
 @Composable
-private fun CatalogInfoSheet(item: CatalogItem, status: String?, onDismiss: () -> Unit) {
+private fun CatalogInfoSheet(host: CatalogRendererHost, item: CatalogItem, status: String?, onDismiss: () -> Unit) {
     if (item is NoticeItem) {
-        NoticeInfoSheet(item, onDismiss)
+        NoticeInfoSheet(item, onDismiss, host)
         return
     }
     ShellDialog(onDismissRequest = onDismiss) {
-        GatePadInThisDialog()
+        host.GatePadInThisDialog()
         MenuPanel(
             modifier = Modifier.width(LocalShellWindow.current.panelWidth(520.dp)),
             focusLabel = "Settings info",
@@ -1976,7 +1970,11 @@ private fun CatalogInfoSheet(item: CatalogItem, status: String?, onDismiss: () -
  * paste them into a report. B, A or Y close it.
  */
 @Composable
-internal fun NoticeInfoSheet(item: NoticeItem, onDismiss: () -> Unit) {
+internal fun NoticeInfoSheet(
+    item: NoticeItem,
+    onDismiss: () -> Unit,
+    host: CatalogRendererHost = rememberAndroidCatalogRendererHost(),
+) {
     val notice = item.notice
     val details = notice.details?.takeIf { it.isNotBlank() }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -1994,7 +1992,7 @@ internal fun NoticeInfoSheet(item: NoticeItem, onDismiss: () -> Unit) {
         )
     }
     ShellDialog(onDismissRequest = onDismiss) {
-        GatePadInThisDialog()
+        host.GatePadInThisDialog()
         MenuPanel(
             modifier = Modifier.width(LocalShellWindow.current.panelWidth(520.dp)),
             focusLabel = "Notice info",
@@ -2035,6 +2033,7 @@ fun CatalogChoicePicker(
     item: ChoiceItem,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
+    host: CatalogRendererHost = rememberAndroidCatalogRendererHost(),
 ) {
     var selected by remember { mutableStateOf(item.options.indexOfFirst { it.value == item.current }.coerceAtLeast(0)) }
     val listState = rememberLazyListState()
@@ -2042,7 +2041,7 @@ fun CatalogChoicePicker(
     LaunchedEffect(Unit) { requestFocusWhenAttached(focus, "Choice picker") }
     var heldStep by remember { mutableStateOf(false) }
     LaunchedEffect(selected) { if (item.options.isNotEmpty()) listState.keepInView(selected, animate = !heldStep) }
-    BackHandler { onDismiss() }
+    host.HandleBack { onDismiss() }
 
     Column(Modifier.fillMaxSize()) {
         MenuHeader(item.title)
@@ -2101,6 +2100,7 @@ fun CatalogChoicePicker(
  */
 @Composable
 private fun SettingsSearchOverlay(
+    host: CatalogRendererHost,
     query: String,
     onQueryChange: (String) -> Unit,
     index: List<SettingsSearchResult>?,
@@ -2185,7 +2185,7 @@ private fun SettingsSearchOverlay(
                             fieldFocus.requestFocus()
                         },
                 ) {
-                    Text(stringResource(R.string.catalog_search_clear), color = MenuTokens.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(host.clearSearchLabel(), color = MenuTokens.Accent, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -2252,13 +2252,14 @@ private fun SettingsSearchOverlay(
  * dispatcher with the screen's own rows; the page is read again on its next refresh, so the notice goes once a
  * connection is back and something on the page changes.
  */
-internal suspend fun withOfflineNotice(screen: CatalogScreen, context: Context, groups: List<CatalogGroup>): List<CatalogGroup> {
+internal suspend fun withOfflineNotice(
+    screen: CatalogScreen,
+    host: CatalogRendererHost,
+    context: CatalogContext,
+    groups: List<CatalogGroup>,
+): List<CatalogGroup> {
     if (!screen.needsNetwork) return groups
-    val offline = withContext(Dispatchers.IO) {
-        runCatching { dev.droidtop.runtime.systemstatus.SystemStatus.snapshot(context).network }.getOrNull() ==
-            dev.droidtop.runtime.systemstatus.NetworkKind.NONE
-    }
-    if (!offline) return groups
+    if (!host.isOffline(context)) return groups
     val notice = dev.droidtop.library.settings.NoticeItem(id = "${screen.id}_offline", notice = dev.droidtop.ui.shared.Offline.notice())
     return listOf(CatalogGroup(id = "${screen.id}_offline_group", title = null, items = listOf(notice))) + groups
 }
