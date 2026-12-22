@@ -35,6 +35,26 @@ fun mapEsDeGamingPalette(
     )
 }
 
+/**
+ * The colour scheme to load a theme with when the person chose none (docs/SPEC.md 7k, "Light and dark"): the first
+ * of [schemes] (capabilities.xml order) whose declared palette has the ground of the appearance asked for ([light]),
+ * or null when the theme declares one scheme or none, or none of its schemes matches. Null means "the theme's first
+ * scheme", whose palette [mapEsDeGamingPalette] then derives for the appearance. [paletteFor] parses the theme with
+ * one scheme and maps it ([mapEsDeGamingPalette] with no appearance), or answers null when that parse fails; it is
+ * asked once per scheme, in order, until one matches, so a host caches the answer per theme and appearance. A
+ * scheme the person chose wins over this and is not asked here.
+ */
+fun esDeColorSchemeForAppearance(
+    schemes: List<String>,
+    light: Boolean,
+    paletteFor: (scheme: String) -> ThemePalette?,
+): String? {
+    if (schemes.size <= 1) return null
+    return schemes.firstOrNull { scheme ->
+        paletteFor(scheme)?.let { it.declared && it.isLight == light } == true
+    }
+}
+
 internal fun readEsDeGamingPalette(theme: EsDeTheme, isFile: (String) -> Boolean): DeclaredGamingTheme {
     fun EsDeThemeElement.existingPathOrNull(name: String): String? =
         valueOrNull<EsDeThemeValue.Path>(name)?.takeIf { it.exists(isFile) }?.resolved
