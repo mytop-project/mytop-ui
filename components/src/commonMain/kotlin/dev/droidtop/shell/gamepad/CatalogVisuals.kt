@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,12 @@ interface CatalogVisuals {
     @Composable
     fun Picture(source: String, modifier: Modifier)
 }
+
+/**
+ * The pictures a [dev.droidtop.shell.gamepad.MenuRow] draws when its screen provides none: starts as
+ * [defaultCatalogVisuals], which the program answers (OniiDroid: its Material icons and image loader).
+ */
+val LocalCatalogVisuals = staticCompositionLocalOf<CatalogVisuals> { defaultCatalogVisuals() }
 
 /**
  * A catalog row's leading picture: [iconFile] (a store's cached mark, mytop-project/tracker#503) when there is one, drawn

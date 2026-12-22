@@ -170,6 +170,9 @@ object AndroidCatalogVisuals : CatalogVisuals {
     }
 }
 
+/** OniiDroid's Material icons and image loader for a row whose screen provides none ([LocalCatalogVisuals] is `expect` in mytop-ui). */
+fun defaultCatalogVisuals(): CatalogVisuals = AndroidCatalogVisuals
+
 /** [CatalogGlyph] with OniiDroid's own glyphs and images, for the screens that draw it themselves. */
 @androidx.compose.runtime.Composable
 fun CatalogGlyph(

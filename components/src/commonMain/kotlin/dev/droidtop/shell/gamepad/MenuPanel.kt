@@ -10,7 +10,6 @@ import dev.droidtop.shell.gamepad.input.DeclareLayerHints
 import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
 import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.menuStep
-import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
 import dev.droidtop.shell.gamepad.theme.UiSound
 import dev.droidtop.shell.gamepad.theme.menuMoveSound
 
@@ -60,23 +59,10 @@ fun MenuPanel(
     ModalScrim()
     // Every modal shows and hides with its own cue (Steam's modal sounds, docs/SPEC.md "Interface sounds").
     androidx.compose.runtime.DisposableEffect(Unit) {
-        EsDeNavigationSounds.play(UiSound.MODAL_SHOW)
-        onDispose { EsDeNavigationSounds.play(UiSound.MODAL_HIDE) }
+        playUiSound(UiSound.MODAL_SHOW)
+        onDispose { playUiSound(UiSound.MODAL_HIDE) }
     }
     GamingMenuPanel(modifier, focusLabel, title, onPad, content)
-}
-
-/**
- * Dims everything behind the dialog this is drawn in to the theme's scrim
- * strength (Steam's modal scrim is 80 percent; the scrim role carries the
- * same): the window's own dim, so a panel that wraps its content paints
- * nothing outside itself. Outside a dialog it does nothing.
- */
-@Composable
-internal fun ModalScrim() {
-    val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-    val strength = MenuTokens.Scrim.alpha
-    androidx.compose.runtime.SideEffect { dialogWindow?.setDimAmount(strength) }
 }
 
 /**
@@ -96,5 +82,5 @@ fun menuMove(index: Int, count: Int, press: PadPress): Int {
  * direction held against an end does not keep bumping.
  */
 fun moveCue(moved: Boolean, repeat: Boolean) {
-    menuMoveSound(moved, repeat)?.let { EsDeNavigationSounds.play(it) }
+    menuMoveSound(moved, repeat)?.let { playUiSound(it) }
 }

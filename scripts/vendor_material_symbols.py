@@ -29,6 +29,21 @@ UI = {
     "warning": "warning",
     "report": "report",
     "search": "search",
+    # Status marks (StatusGlyph, UiGlyphs.status): attention, error, signed in, signed out, synced, offline.
+    "attention": "error",
+    "signed_in": "check_circle",
+    "signed_out": "no_accounts",
+    "synced": "cloud_done",
+    "offline": "cloud_off",
+    # Job icons (JobIconGlyph, UiGlyphs.job): install, verify, scan, work (download, upload, update and sync are above).
+    "install": "install_mobile",
+    "verify": "fact_check",
+    "scan": "find_in_page",
+    "work": "hourglass_top",
+    "job_update": "system_update",
+    "job_sync": "sync",
+    "job_download": "download",
+    "job_upload": "upload",
 }
 
 # CatalogIcon -> symbol (from CatalogGlyph.kt: CatalogIcon.glyph()).

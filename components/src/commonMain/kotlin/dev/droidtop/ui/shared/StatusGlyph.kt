@@ -1,13 +1,6 @@
 package dev.droidtop.ui.shared
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.NoAccounts
-import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,6 +21,7 @@ import dev.droidtop.library.settings.StatusMark
 @Composable
 fun StatusGlyph(mark: StatusMark, accent: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
     val palette = LocalNoticePalette.current
+    val glyphs = LocalUiGlyphs.current
     when (mark) {
         StatusMark.WORKING -> JobRing(
             -1f,
@@ -36,11 +30,11 @@ fun StatusGlyph(mark: StatusMark, accent: Color, modifier: Modifier = Modifier, 
             modifier,
             size = size,
         )
-        StatusMark.ATTENTION -> Icon(Icons.Outlined.ErrorOutline, contentDescription = "Needs you", tint = palette.ink(NoticeTone.Caution), modifier = modifier.size(size))
-        StatusMark.ERROR -> Icon(Icons.Outlined.Report, contentDescription = "Cannot run", tint = palette.ink(NoticeTone.Danger), modifier = modifier.size(size))
-        StatusMark.SIGNED_IN -> Icon(Icons.Outlined.CheckCircle, contentDescription = "Signed in", tint = accent, modifier = modifier.size(size))
-        StatusMark.SIGNED_OUT -> Icon(Icons.Outlined.NoAccounts, contentDescription = "Not signed in", tint = palette.ink(NoticeTone.Info), modifier = modifier.size(size))
-        StatusMark.SYNCED -> Icon(Icons.Outlined.CloudDone, contentDescription = "Synced", tint = accent, modifier = modifier.size(size))
-        StatusMark.OFFLINE -> Icon(Icons.Outlined.CloudOff, contentDescription = "Offline", tint = palette.ink(NoticeTone.Info), modifier = modifier.size(size))
+        StatusMark.ATTENTION -> Icon(glyphs.status(StatusMark.ATTENTION)!!, contentDescription = "Needs you", tint = palette.ink(NoticeTone.Caution), modifier = modifier.size(size))
+        StatusMark.ERROR -> Icon(glyphs.status(StatusMark.ERROR)!!, contentDescription = "Cannot run", tint = palette.ink(NoticeTone.Danger), modifier = modifier.size(size))
+        StatusMark.SIGNED_IN -> Icon(glyphs.status(StatusMark.SIGNED_IN)!!, contentDescription = "Signed in", tint = accent, modifier = modifier.size(size))
+        StatusMark.SIGNED_OUT -> Icon(glyphs.status(StatusMark.SIGNED_OUT)!!, contentDescription = "Not signed in", tint = palette.ink(NoticeTone.Info), modifier = modifier.size(size))
+        StatusMark.SYNCED -> Icon(glyphs.status(StatusMark.SYNCED)!!, contentDescription = "Synced", tint = accent, modifier = modifier.size(size))
+        StatusMark.OFFLINE -> Icon(glyphs.status(StatusMark.OFFLINE)!!, contentDescription = "Offline", tint = palette.ink(NoticeTone.Info), modifier = modifier.size(size))
     }
 }

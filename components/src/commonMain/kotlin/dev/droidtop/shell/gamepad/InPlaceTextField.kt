@@ -1,11 +1,9 @@
 package dev.droidtop.shell.gamepad
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 
-/** Adds Android's system Back and Droidtop's on-screen keyboard to the shared field. */
+/** Adds the platform's system Back ([HostBackHandler]) and the program's own keyboard ([OwnFieldKeyboard]) to the shared field. */
 @Composable
 fun InPlaceTextField(
     initial: String,
@@ -17,7 +15,6 @@ fun InPlaceTextField(
     multiline: Boolean = false,
     search: Boolean = false,
 ) {
-    val view = LocalView.current
     GamingInPlaceTextField(
         initial = initial,
         hint = hint,
@@ -28,8 +25,8 @@ fun InPlaceTextField(
         multiline = multiline,
         search = search,
         showKeyboardOnFocus = raisesKeyboardWithFocus,
-        useSystemKeyboard = !KeyboardTargets.servesField(view.display?.displayId),
-        systemBackHandler = { finish -> BackHandler(onBack = finish) },
+        useSystemKeyboard = usesSystemKeyboard(),
+        systemBackHandler = { finish -> HostBackHandler(onBack = finish) },
         keyboardContent = { OwnFieldKeyboard() },
     )
 }

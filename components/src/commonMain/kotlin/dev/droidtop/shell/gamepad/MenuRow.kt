@@ -1,7 +1,5 @@
 package dev.droidtop.shell.gamepad
 
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
@@ -32,11 +30,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.droidtop.ui.icons.MaterialSymbols
 import dev.droidtop.ui.shared.tabularFigures
 import dev.droidtop.library.settings.CatalogIcon
 import dev.droidtop.library.settings.NoticeTone
 import dev.droidtop.ui.shared.LocalNoticePalette
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,7 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import dev.droidtop.ui.shared.R
 
 /*
  * The Gaming shell's shared menu language, in one place. Its colours
@@ -101,7 +98,7 @@ fun MenuHeader(title: String, subtitle: String? = null, modifier: Modifier = Mod
         Row(verticalAlignment = Alignment.CenterVertically) {
             // A plugin panel's own icon before its name (tracker#515).
             if (iconFile != null) {
-                CatalogGlyph(null, iconFile, MenuTokens.OnSurface, Modifier.padding(end = Space.Sm).size(28.dp))
+                CatalogGlyph(LocalCatalogVisuals.current, null, iconFile, MenuTokens.OnSurface, Modifier.padding(end = Space.Sm).size(28.dp))
             }
             Text(
                 title,
@@ -236,11 +233,10 @@ fun MenuRow(
     // meant to read about an armed confirm row confirmed it (rig, build 1908, trusting a plugin origin).
     onInfo: (() -> Unit)? = null,
 ) {
-    val spokenSwitchState = switchOn?.let {
-        stringResource(if (it) R.string.ui_shared_on else R.string.ui_shared_off)
-    }
-    val decreaseLabel = stringResource(R.string.ui_shared_decrease_value, title)
-    val increaseLabel = stringResource(R.string.ui_shared_increase_value, title)
+    val words = menuRowWords(title)
+    val spokenSwitchState = switchOn?.let { if (it) words.on else words.off }
+    val decreaseLabel = words.decrease
+    val increaseLabel = words.increase
     val window = LocalShellWindow.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -277,8 +273,9 @@ fun MenuRow(
                     .background(accent),
             )
             Spacer(Modifier.width(12.dp))
-        } else if (icon != null || iconFile != null || iconLetter != null || facetGlyph(glyphName) != null) {
+        } else if (icon != null || iconFile != null || iconLetter != null || LocalCatalogVisuals.current.namedGlyph(glyphName) != null) {
             CatalogGlyph(
+                LocalCatalogVisuals.current,
                 icon,
                 iconFile,
                 tint = if (selected) MenuTokens.OnSurface else MenuTokens.OnSurfaceMuted,
@@ -440,7 +437,7 @@ fun MenuRow(
         if (info) {
             Spacer(Modifier.width(8.dp))
             Icon(
-                Icons.Outlined.Info,
+                MaterialSymbols.info,
                 contentDescription = "More info available",
                 tint = MenuTokens.OnSurfaceMuted,
                 modifier = if (onInfo != null) {

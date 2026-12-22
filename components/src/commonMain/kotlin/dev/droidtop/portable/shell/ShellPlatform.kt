@@ -16,3 +16,13 @@ expect fun rememberHostWindowToken(): Any?
 /** The width of the program's window in dp (Android: the configuration's screen width). */
 @androidx.compose.runtime.Composable
 expect fun hostScreenWidthDp(): Int
+
+/**
+ * Called inside a dialog or popup: the pad belongs to that dialog while it shows (Android: the input pipeline's front,
+ * `PadGate`). [dev.droidtop.shell.gamepad.MenuPanel] and the shell's dialogs call it.
+ */
+@androidx.compose.runtime.Composable
+expect fun GatePadInThisDialog()
+
+/** The printed name of [action]'s button on the active keyboard or controller, for a hint pill ("A", "L1"). */
+expect fun activeHintLabel(action: GamepadAction): String

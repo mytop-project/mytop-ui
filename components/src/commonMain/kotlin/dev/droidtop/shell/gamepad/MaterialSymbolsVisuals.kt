@@ -14,3 +14,10 @@ abstract class MaterialSymbolsVisuals : CatalogVisuals {
 
     override fun namedGlyph(name: String?): ImageVector? = MaterialSymbols.facet(name)
 }
+
+/** [MaterialSymbolsVisuals] with no image loader: a picture from a file or an address is not drawn. */
+object SymbolOnlyVisuals : MaterialSymbolsVisuals() {
+    @androidx.compose.runtime.Composable
+    override fun Picture(source: String, modifier: androidx.compose.ui.Modifier) {
+    }
+}

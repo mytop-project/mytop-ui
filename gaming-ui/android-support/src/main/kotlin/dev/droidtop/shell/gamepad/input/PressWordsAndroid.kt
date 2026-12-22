@@ -5,3 +5,6 @@ package dev.droidtop.shell.gamepad.input
  * programs that compile all of it ([PressWords] asks it), and OniiDroid answers from its key map.
  */
 fun activeConfirmLabel(): String = GamepadKeyMap.activeLabelFor(GamepadAction.A)
+
+/** The active key map's printed name for [action] ([activeHintLabel] is `expect` in mytop-ui). */
+fun activeHintLabel(action: GamepadAction): String = GamepadKeyMap.activeLabelFor(action)

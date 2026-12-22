@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
@@ -13,16 +12,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.droidtop.shell.gamepad.input.GamepadKeyMap
 
+/** Counts the activity's resumes ([rememberFocusRecoverySignal] is `expect` in mytop-ui). */
 @Composable
-private fun rememberAndroidFocusRecoverySignal(): Int {
+fun rememberFocusRecoverySignal(): Int {
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
     return resumes
-}
-
-@Composable
-fun PadFocusHolder(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    GamingPadFocusHolder(modifier, rememberAndroidFocusRecoverySignal(), content)
 }
 
 @Composable
@@ -32,7 +27,7 @@ fun AndroidGamingMode(content: @Composable () -> Unit) {
         window = {
             GamingModeWindow(
                 geometry = currentShellWindow(),
-                focusRecoverySignal = rememberAndroidFocusRecoverySignal(),
+                focusRecoverySignal = rememberFocusRecoverySignal(),
                 hintLabels = GamepadKeyMap::activeLabelFor,
                 keyAction = { GamepadKeyMap.actionFor(it.key.nativeKeyCode, it.isShiftPressed) },
             )
