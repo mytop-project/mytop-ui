@@ -72,3 +72,9 @@ interface CatalogRendererHost {
     @Composable
     fun clearSearchLabel(): String
 }
+
+/**
+ * The [CatalogRendererHost] a JVM or native program provides once at its window's root, so every Settings screen and
+ * sheet drawn under it uses it ([rememberCatalogRendererHost]). OniiDroid does not read it.
+ */
+val LocalCatalogRendererHost = androidx.compose.runtime.staticCompositionLocalOf<CatalogRendererHost?> { null }

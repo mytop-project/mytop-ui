@@ -67,7 +67,7 @@ Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.libr
 (`commonMain`). This is the model every Settings screen is built from: a catalog says which settings exist, how
 they group, what they are set to and what changing them does, and a renderer draws it. OniiDroid and Pythia
 build their catalogs against the same model, so a setting added to a catalog appears wherever that catalog is
-drawn. This step ships the model only; the renderer follows (tracker #1002, Design A, step A3).
+drawn. The renderer that draws a catalog is common too ("The renderer" below; tracker #1002, Design A, step A3).
 
 **Screens and groups.** `CatalogScreen(id, title, groups: suspend (CatalogContext) -> List<CatalogGroup>)` is one
 screen. `groups` runs again on every entry and after every change, so live data stays current; do your own IO
@@ -139,6 +139,15 @@ Settings renderer asks of the program that draws it: its context, the system Bac
 sounds, the dialog pad gate, the file and folder pickers (`CatalogPickers`), opening a sub-screen, an error's words, a
 feature's first-open explanation, the Info-under-rows choice, whether the device is offline, and two labels. OniiDroid's
 answers are `AndroidCatalogRendererHost`, which `CatalogNavigator` builds for its activity unless the caller passes one.
+
+**The renderer.** `CatalogNavigator(root, onExit, ..., host)` (`components/commonMain`, package `dev.droidtop.shell.gamepad`)
+draws a catalog: the category column or list, rows of every kind, Info and notice sheets, in-place text editing, the
+choice popup (`CatalogPopup`, `CatalogChoicePopup`) and full-screen picker (`CatalogChoicePicker`), settings search
+(`showSearch`), and short screens merged into their parent (`SettingsCategories`). `Page`, `NoticeCard`, `Offline` and
+`PressWords` are common with it. `host` defaults to `rememberCatalogRendererHost()`, `expect` under `portable/shell`:
+OniiDroid answers with its activity's host; a JVM or native program provides its `CatalogRendererHost` once in
+`LocalCatalogRendererHost` at its window's root (or passes `host` on every call), and draws its pictures through the
+host's `visuals`.
 
 **Pictures.** `CatalogRendererHost.visuals` is a `CatalogVisuals`: `glyph(CatalogIcon)`, `namedGlyph(name)` and
 `Picture(source, modifier)`. Material icons are not published for the Linux and Windows native targets, so a common

@@ -84,3 +84,7 @@ fun rememberAndroidCatalogRendererHost(): CatalogRendererHost {
     val context: Context = LocalContext.current
     return remember(context) { AndroidCatalogRendererHost() }
 }
+
+/** The activity's host for a renderer whose caller passes none ([rememberCatalogRendererHost] is `expect` in mytop-ui). */
+@Composable
+fun rememberCatalogRendererHost(): CatalogRendererHost = rememberAndroidCatalogRendererHost()

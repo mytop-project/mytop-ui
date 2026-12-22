@@ -131,7 +131,6 @@ import dev.droidtop.ui.shared.LocalNoticePalette
 import dev.droidtop.ui.shared.NoticeCard
 import dev.droidtop.ui.shared.PageColors
 import dev.droidtop.ui.shared.PageHeaderView
-import dev.droidtop.ui.shared.R
 
 /**
  * The in-shell (gamepad-first, dark-chrome) renderer for the shared
@@ -192,8 +191,8 @@ fun CatalogNavigator(
     // The places the left menu already has (Settings only): a screen opened here leaves out its links to them.
     placeScreenIds: Set<String> = emptySet(),
     initialFocusId: String? = null,
-    // What the platform and the program answer for the renderer (CatalogRendererHost); OniiDroid's own by default.
-    host: CatalogRendererHost = rememberAndroidCatalogRendererHost(),
+    // What the platform and the program answer for the renderer (CatalogRendererHost); the program's own by default.
+    host: CatalogRendererHost = rememberCatalogRendererHost(),
 ) {
     val context = host.rememberContext()
     var version by remember { mutableStateOf(0) }
@@ -1973,7 +1972,7 @@ private fun CatalogInfoSheet(host: CatalogRendererHost, item: CatalogItem, statu
 internal fun NoticeInfoSheet(
     item: NoticeItem,
     onDismiss: () -> Unit,
-    host: CatalogRendererHost = rememberAndroidCatalogRendererHost(),
+    host: CatalogRendererHost = rememberCatalogRendererHost(),
 ) {
     val notice = item.notice
     val details = notice.details?.takeIf { it.isNotBlank() }
@@ -2033,7 +2032,7 @@ fun CatalogChoicePicker(
     item: ChoiceItem,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
-    host: CatalogRendererHost = rememberAndroidCatalogRendererHost(),
+    host: CatalogRendererHost = rememberCatalogRendererHost(),
 ) {
     var selected by remember { mutableStateOf(item.options.indexOfFirst { it.value == item.current }.coerceAtLeast(0)) }
     val listState = rememberLazyListState()
