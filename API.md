@@ -147,7 +147,13 @@ choice popup (`CatalogPopup`, `CatalogChoicePopup`) and full-screen picker (`Cat
 `PressWords` are common with it. `host` defaults to `rememberCatalogRendererHost()`, `expect` under `portable/shell`:
 OniiDroid answers with its activity's host; a JVM or native program provides its `CatalogRendererHost` once in
 `LocalCatalogRendererHost` at its window's root (or passes `host` on every call), and draws its pictures through the
-host's `visuals`.
+host's `visuals`. In the shared Gaming Mode shell (`GamingModeShell`), `GamingHost.settingsCatalog` is the Settings
+section as a catalog: the shell draws it with `CatalogNavigator(showSearch = true)`, and B on its first screen goes to
+the first place of the left menu; it wins over the flat `GamingHost.settings`.
+`BasicCatalogRendererHost(context, visuals = SymbolOnlyVisuals, pickFolder, pickFile)` is a ready host for a program
+whose Back is the pad's B: its pickers call `pickFolder(title)` / `pickFile(title)` (a path, or null for none) and then
+the row's `onPicked`; sounds and the dialog pad gate are the platform answers; no first-open explanations, no offline
+state. Open, so a program changes one answer.
 
 **Pictures.** `CatalogRendererHost.visuals` is a `CatalogVisuals`: `glyph(CatalogIcon)`, `namedGlyph(name)` and
 `Picture(source, modifier)`. Material icons are not published for the Linux and Windows native targets, so a common

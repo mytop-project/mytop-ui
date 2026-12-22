@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.host
 
+import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.shell.gamepad.GamingStatus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -41,6 +42,11 @@ class GamingHost(
     val details: GamingGameDetails? = null,
     /** What Settings shows; null where the host draws its own, and the shell leaves the section to its page slot. */
     val settings: GamingSettings? = null,
+    /**
+     * Settings as a catalog (API.md "Settings catalog"), drawn by the shared renderer with search; when set it wins over
+     * [settings]. A JVM or native host also provides its `CatalogRendererHost` in `LocalCatalogRendererHost`.
+     */
+    val settingsCatalog: CatalogScreen? = null,
     /** What Downloads shows, as pages of rows read again every few seconds; null leaves the section to its page slot. */
     val downloads: GamingSettings? = null,
     /** The clock, network and battery at the top of every screen; null draws none. */

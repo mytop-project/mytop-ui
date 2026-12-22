@@ -166,7 +166,7 @@ private fun ShellBody(
             if (pcGames.tab > 0) add(GamepadAction.Y to "Sort")
             if (onManageLibrary != null) add(GamepadAction.SELECT to "Add games")
         }
-        if (nav.section == GamingSection.SETTINGS && host.settings != null && openGame == null) {
+        if (nav.section == GamingSection.SETTINGS && (host.settings != null || host.settingsCatalog != null) && openGame == null) {
             add(GamepadAction.A to "Change")
             add(GamepadAction.B to "Back")
         }
@@ -240,6 +240,13 @@ private fun ShellBody(
                         onOpen = { openId = it.id },
                         onPlay = ::play,
                         onManage = onManageLibrary,
+                    )
+                } else if (section == GamingSection.SETTINGS && host.settingsCatalog != null) {
+                    // B on the first screen goes back to the first place of the left menu, as OniiDroid's Settings does.
+                    CatalogNavigator(
+                        root = host.settingsCatalog,
+                        onExit = { nav.openSection(host.sections.first()) },
+                        showSearch = true,
                     )
                 } else if (section == GamingSection.SETTINGS && host.settings != null) {
                     GamingSettingsScreen(host.settings)
