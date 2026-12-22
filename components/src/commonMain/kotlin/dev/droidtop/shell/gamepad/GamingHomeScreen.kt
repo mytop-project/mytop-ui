@@ -27,6 +27,7 @@ import dev.droidtop.shell.gamepad.displayName
 import dev.droidtop.shell.gamepad.ShellLoading
 import dev.droidtop.shell.gamepad.Space
 import dev.droidtop.shell.gamepad.TypeRole
+import dev.droidtop.shell.gamepad.host.GamingHomeCardTarget
 import dev.droidtop.shell.gamepad.host.LocalGamingHost
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.onPad
@@ -117,6 +118,16 @@ fun GamingHomeScreen(
         if (at >= 0) columnState.animateScrollToItem(at)
     }
 
+    // A card that stands for a game or a section opens it here; any other is the host's to open.
+    fun openCard(cardId: String) {
+        val tab = keyOf(stripCursor.tab)
+        when (val target = feed?.target(tab, cardId)) {
+            is GamingHomeCardTarget.Game -> list.firstOrNull { it.id == target.id }?.let(onOpen) ?: feed?.open(tab, cardId)
+            is GamingHomeCardTarget.Section -> onDestination(target.section)
+            null -> feed?.open(tab, cardId)
+        }
+    }
+
     fun move(down: Boolean) {
         val at = order.indexOfFirst { it.first == zone && (zone != HomeZone.SHELF || it.second == shelf) }
         val next = order.getOrNull(at + if (down) 1 else -1) ?: return
@@ -144,7 +155,7 @@ fun GamingHomeScreen(
                 }
                 GamepadAction.A -> when (zone) {
                     HomeZone.SHELF -> current?.let(onOpen) ?: return@onPad false
-                    HomeZone.STRIP -> activeCards.getOrNull(stripCursor.card)?.let { feed?.open(keyOf(stripCursor.tab), it.id) } ?: return@onPad false
+                    HomeZone.STRIP -> activeCards.getOrNull(stripCursor.card)?.let { openCard(it.id) } ?: return@onPad false
                     HomeZone.DESTINATIONS -> destinations.getOrNull(cursor.destination)?.let(onDestination) ?: return@onPad false
                 }
                 GamepadAction.X -> if (zone == HomeZone.SHELF) current?.let(onPlay) ?: return@onPad false else return@onPad false
@@ -184,7 +195,7 @@ fun GamingHomeScreen(
                         onTapCard = { index ->
                             cursor.zone = HomeZone.STRIP
                             stripCursor.card = index
-                            activeCards.getOrNull(index)?.let { feed?.open(keyOf(stripCursor.tab), it.id) }
+                            activeCards.getOrNull(index)?.let { openCard(it.id) }
                         },
                     )
                 }),

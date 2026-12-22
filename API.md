@@ -281,3 +281,18 @@ with no system under "Other"), changed with L1/R1; a grid of the system's games.
 `GamingGameScreen`, whose Run with row is `GamingLauncher.runners`/`chooseRunner`, a game's own emulator), X plays, Y
 opens the system's options: Emulator (the choices, then Default) and BIOS (each file and its state). Each answer shows
 as one line under the options.
+
+## Home feed
+
+In `components`, package `dev.droidtop.shell.gamepad.host`. `GamingHost.homeFeed: GamingHomeFeed?` fills Home's
+activity strip; null draws no strip.
+
+| Member | Meaning |
+| --- | --- |
+| `news`, `downloads`: `StateFlow<List<GamingHomeStripCard>>` | The What's new and Downloads tabs. The Downloads tab shows only while it has cards. |
+| `friends`: `StateFlow<…>?` (default null) | The Friends tab; null hides it. |
+| `target(tab, cardId): GamingHomeCardTarget?` (default null) | Where opening a card goes when the shell can draw it: `Game(id)` opens that library entry's page, `Section(section)` opens that section. A `Game` whose id is not in the library falls back to `open`. |
+| `open(tab, cardId)` (default no-op) | A card was opened that `target` did not answer. |
+
+`tab` is `"news"`, `"downloads"` or `"friends"`. Card ids are the host's own; the shared builders
+(`gamingHomeAdditionCard`, `gamingHomeMoreCard`) give stable ids for additions and the "+N more" card.
