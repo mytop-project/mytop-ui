@@ -176,3 +176,8 @@ ground when `light` (dark when not), or null (use the theme's first scheme, and 
 `paletteFor(scheme)` parses with that scheme and maps it with no appearance, or answers null when the parse fails; it
 is called in order until one matches, so cache the answer per theme and appearance. A scheme the person chose wins
 and is not asked here.
+
+**The offer.** `GamingThemeReadyOffer(name, onUse, onLater, move, host)` (package `dev.droidtop.shell.gamepad.theme`)
+is "Your theme is ready: <name>" with Use it and Later, opening on Use it, B for Later; `GamingThemeReadyOfferText`
+holds its words. The host supplies the modal window and panel, as for `GamingConfirmation`. A host shows it when a
+theme finished downloading while nobody was choosing one, and asks once: Later keeps the theme in use.
