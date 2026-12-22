@@ -181,3 +181,10 @@ and is not asked here.
 is "Your theme is ready: <name>" with Use it and Later, opening on Use it, B for Later; `GamingThemeReadyOfferText`
 holds its words. The host supplies the modal window and panel, as for `GamingConfirmation`. A host shows it when a
 theme finished downloading while nobody was choosing one, and asks once: Later keeps the theme in use.
+
+**Theme sounds.** `navigationSoundPaths(theme)` lists a theme's seven ES-DE navigation sounds; `UiSound`,
+`uiSoundSource` and `CueThrottle` decide which sample a cue plays. `readWavePcm(bytes, maxDataBytes)` (package
+`dev.droidtop.shell.gamepad.theme`) checks a theme's .wav field by field (RIFF WAVE, integer PCM of 8, 16 or 32 bits
+or 32-bit float, 1 to 8 channels, samples inside the file and at most `NAVIGATION_SOUND_MAX_DATA_BYTES`) and answers a
+`WavePcm` (encoding, channels, rate, where the samples are) or null. A host plays a downloaded theme's sounds only
+through it, so a file someone else wrote never reaches a native decoder.
