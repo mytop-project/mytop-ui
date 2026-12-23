@@ -67,6 +67,12 @@ fun <Mark> GamingGamePageFrame(
     editField: @Composable (String, String, String, (String) -> Unit) -> Unit,
     /** A menu or viewer of the host's own is drawn over the page: the page lets it keep the cursor, and takes it back after. */
     overlayOpen: Boolean = false,
+    /** Said with the tab shown, on opening and after each tab change. */
+    onTabShown: (PageTab) -> Unit = {},
+    /** Whether the cursor rests on the primary button with nothing drawn over the page, each time that changes. */
+    onPrimaryFocus: (Boolean) -> Unit = {},
+    /** Opens the Options menu once, as the page opens (a "Game options" shortcut taken from a list). */
+    openOptions: Boolean = false,
 ) {
     val window = LocalShellWindow.current
     val tabs = PageTab.entries
@@ -74,7 +80,7 @@ fun <Mark> GamingGamePageFrame(
     val hasRunWith = runWithRows != null
     val buttons = remember(hasEditMetadata, hasRunWith) { pageButtons(hasEditMetadata, hasRunWith) }
     var editOpen by remember(pageId) { mutableStateOf(false) }
-    var optionsOpen by remember(pageId) { mutableStateOf(false) }
+    var optionsOpen by remember(pageId) { mutableStateOf(openOptions) }
     var runWithOpen by remember(pageId) { mutableStateOf(false) }
     val editAnchor = remember { mutableStateOf<AnchorRect?>(null) }
     val optionsAnchor = remember { mutableStateOf<AnchorRect?>(null) }
@@ -116,6 +122,11 @@ fun <Mark> GamingGamePageFrame(
     LaunchedEffect(pageCanTakeFocus) {
         if (pageCanTakeFocus) requestFocusWhenAttached(focus, focusLabel)
     }
+    val tabShown by rememberUpdatedState(onTabShown)
+    LaunchedEffect(pageId, pageTabs.selected) { tabShown(pageTabs.selected) }
+    val primaryFocus by rememberUpdatedState(onPrimaryFocus)
+    val primaryFocused = zone == PageZone.ACTIONS && selectedButton == PageButton.PRIMARY && pageCanTakeFocus
+    LaunchedEffect(pageId, primaryFocused) { primaryFocus(primaryFocused) }
     val cursorMoved by rememberUpdatedState(onCursorMoved)
     LaunchedEffect(zone, row, tab) { cursorMoved() }
     LaunchedEffect(zone, row, tab, current.size) {

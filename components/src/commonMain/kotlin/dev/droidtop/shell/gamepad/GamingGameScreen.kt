@@ -22,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.withFrameNanos
 import dev.droidtop.lib.ui.contract.Answer
+import dev.droidtop.library.settings.GamingQuitPrompt
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.ActionSheetItem
@@ -42,6 +44,7 @@ import dev.droidtop.shell.gamepad.host.GamingGameCopy
 import dev.droidtop.shell.gamepad.host.GamingGamePageInfo
 import dev.droidtop.shell.gamepad.host.GamingMediaItem
 import dev.droidtop.shell.gamepad.host.GamingSaveCopy
+import dev.droidtop.shell.gamepad.host.GamingTraceEvent
 import dev.droidtop.shell.gamepad.host.defaultGamingCopyKinds
 import dev.droidtop.shell.gamepad.host.GamingPlayAction
 import dev.droidtop.shell.gamepad.host.GamingPlayState
@@ -55,8 +58,17 @@ import kotlin.math.roundToInt
 
 private class OpenMenu(val anchor: AnchorRect?, val title: String, val rows: List<ActionRow>, val dismiss: () -> Unit)
 
-/** A menu the page opens itself (a folder's, a question asked first): over the page, until a row or B closes it. */
-private class PageMenu(val title: String, val rows: List<ActionRow>, val summary: String? = null)
+/**
+ * A menu the page opens itself (a folder's, a question asked first): over the page, until a row or B closes it.
+ * [dismissed] runs when B closes it.
+ */
+private class PageMenu(
+    val title: String,
+    val rows: List<ActionRow>,
+    val summary: String? = null,
+    val shown: GamingTraceEvent? = null,
+    val dismissed: () -> Unit = {},
+)
 
 private val noCollections = MutableStateFlow(emptyList<GamingCollection>())
 
@@ -67,6 +79,10 @@ private val noCollections = MutableStateFlow(emptyList<GamingCollection>())
  * store links, saves, history, pictures and notes, and its rows act through the host's calls; otherwise they list
  * its facts. [hints] receives what the footer should name while the page is up. [onManage], when given, is the
  * Options row for what the host still shows on screens of its own.
+ *
+ * [launchGame], when given, is what Play does in place of [onPlay]: the page runs it, and a launch that fails says why over
+ * the page until it is closed. [playNow] plays once, as the page opens; [optionsNow] opens Options once. Quit game, while
+ * the game runs, asks first. What the page does is told to [dev.droidtop.shell.gamepad.host.GamingHost.trace].
  */
 @Composable
 fun GamingGameScreen(
@@ -76,8 +92,12 @@ fun GamingGameScreen(
     hints: (List<HintBinding>) -> Unit,
     modifier: Modifier = Modifier,
     onManage: (() -> Unit)? = null,
+    launchGame: (suspend () -> Answer)? = null,
+    playNow: Boolean = false,
+    optionsNow: Boolean = false,
 ) {
     val host = LocalGamingHost.current
+    val trace = host.trace
     val details = host.details
     val scope = rememberCoroutineScope()
     val running by host.launcher.running.collectAsState()
@@ -135,7 +155,15 @@ fun GamingGameScreen(
         }
     }
 
-    fun ask(question: String, action: String, detail: String? = null, danger: Boolean = true, onYes: () -> Unit) {
+    fun ask(
+        question: String,
+        action: String,
+        detail: String? = null,
+        danger: Boolean = true,
+        shown: GamingTraceEvent? = null,
+        onCancel: () -> Unit = {},
+        onYes: () -> Unit,
+    ) {
         pageMenu = PageMenu(
             question,
             listOf(
@@ -143,10 +171,49 @@ fun GamingGameScreen(
                     pageMenu = null
                     onYes()
                 },
-                ActionRow("Cancel") { pageMenu = null },
+                ActionRow("Cancel") {
+                    pageMenu = null
+                    onCancel()
+                },
             ),
             summary = detail,
+            shown = shown,
+            dismissed = onCancel,
         )
+    }
+
+    /** Quit game asks first: unsaved progress may be lost. */
+    fun askQuit() {
+        ask(
+            GamingQuitPrompt.question(entry.title),
+            GamingQuitPrompt.ACTION,
+            GamingQuitPrompt.WARNING,
+            shown = GamingTraceEvent.QuitAsked(entry.id),
+            onCancel = { trace?.invoke(GamingTraceEvent.QuitCancelled(entry.id)) },
+        ) {
+            act("Quit requested.") { host.launcher.quit(entry.id) }
+        }
+    }
+
+    /** Play: [launchGame] here, a failure said over the page; otherwise [onPlay]. */
+    fun play() {
+        val run = launchGame ?: return onPlay()
+        scope.launch {
+            val failure = when (val answer = run()) {
+                is Answer.Error -> answer.message
+                is Answer.Unavailable -> answer.message
+                else -> null
+            }
+            revision++
+            if (failure != null) {
+                pageMenu = PageMenu(
+                    "Couldn't start ${entry.title}",
+                    listOf(ActionRow("OK") { pageMenu = null }),
+                    summary = failure,
+                    shown = GamingTraceEvent.LaunchFailed(entry.id, failure),
+                )
+            }
+        }
     }
 
     fun hostActionRow(action: GamingGameAction): ActionRow = ActionRow(action.title, action.detail, action.danger) {
@@ -231,6 +298,21 @@ fun GamingGameScreen(
         detailText = if (isRunning) "" else state?.reason.orEmpty(),
         pressable = isRunning || state?.ready == true,
     )
+    var playedNow by remember(entry.id) { mutableStateOf(false) }
+    LaunchedEffect(entry.id, playNow, state) {
+        if (!playNow || playedNow || state == null) return@LaunchedEffect
+        playedNow = true
+        if (isRunning) return@LaunchedEffect
+        if (state.ready) {
+            play()
+        } else {
+            pageMenu = PageMenu(
+                "Couldn't start ${entry.title}",
+                listOf(ActionRow("OK") { pageMenu = null }),
+                summary = state.reason ?: "This game is not ready to play.",
+            )
+        }
+    }
     val page = info
     val statuses = listOfNotNull(
         state?.let {
@@ -291,6 +373,12 @@ fun GamingGameScreen(
         ).plus(PageTab.ACTIVITY to activity).let { pairs -> pairs.groupBy({ it.first }, { it.second }).mapValues { it.value.flatten() } }
     }
     val artwork = host.artwork
+    var primaryFocused by remember(entry.id) { mutableStateOf(false) }
+    if (trace != null) {
+        LaunchedEffect(entry.id, primaryFocused, primary.pressable, isRunning) {
+            if (primaryFocused && primary.pressable) trace(GamingTraceEvent.PrimaryFocused(entry.id, isRunning))
+        }
+    }
 
     Box(modifier.fillMaxSize()) {
         GamingGamePageFrame(
@@ -315,6 +403,18 @@ fun GamingGameScreen(
             editMetadataRows = null,
             optionsRows = { close ->
                 buildList {
+                    if (isRunning) {
+                        add(ActionRow("Quit game", GamingQuitPrompt.DESCRIPTION, danger = true) {
+                            close()
+                            askQuit()
+                        })
+                    } else if (primary.pressable) {
+                        add(ActionRow(verb) {
+                            close()
+                            trace?.invoke(GamingTraceEvent.OptionsPrimary(entry.id))
+                            play()
+                        })
+                    }
                     add(ActionRow(gamingFavouriteActionLabel(entry.favorite)) {
                         close()
                         toggleFavourite()
@@ -364,7 +464,7 @@ fun GamingGameScreen(
                 }
             },
             onPrimary = {
-                if (isRunning) scope.launch { host.launcher.quit(entry.id) } else onPlay()
+                if (isRunning) askQuit() else play()
             },
             onToggleFavorite = ::toggleFavourite,
             onGameMenu = null,
@@ -386,9 +486,20 @@ fun GamingGameScreen(
                 val open = OpenMenu(anchor, title, rows.filterIsInstance<ActionRow>(), dismiss)
                 SideEffect { menu = open }
                 DisposableEffect(title) { onDispose { menu = null } }
+                if (title == OPTIONS && trace != null) {
+                    LaunchedEffect(entry.id) {
+                        // Once the menu is drawn and has taken the cursor.
+                        withFrameNanos {}
+                        withFrameNanos {}
+                        trace(GamingTraceEvent.OptionsOpened(entry.id))
+                    }
+                }
             },
             editField = { initial, hint, title, done -> GamingInPlaceTextField(initial, hint, done, title = title) },
             overlayOpen = pageMenu != null || viewingMedia,
+            onTabShown = { tab -> trace?.invoke(GamingTraceEvent.PageTab(entry.id, tab.name)) },
+            onPrimaryFocus = { focused -> primaryFocused = focused },
+            openOptions = optionsNow,
         )
         menu?.let { open ->
             GamingAnchoredMenuLayout(open.anchor ?: AnchorRect(0, 0, 0, 0), open.dismiss) {
@@ -396,9 +507,20 @@ fun GamingGameScreen(
             }
         }
         pageMenu?.let { open ->
-            val dismiss = { pageMenu = null }
+            val dismiss = {
+                pageMenu = null
+                open.dismissed()
+            }
             GamingAnchoredMenuLayout(AnchorRect(0, 0, 0, 0), dismiss) {
                 GamingActionSheet(open.title, open.rows, dismiss, subtitle = open.summary)
+            }
+            val shown = open.shown
+            if (shown != null && trace != null) {
+                LaunchedEffect(open) {
+                    withFrameNanos {}
+                    withFrameNanos {}
+                    trace(shown)
+                }
             }
         }
         if (viewingMedia) {

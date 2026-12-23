@@ -132,3 +132,32 @@ val defaultGamingCopyKinds: List<GamingPageChoice> = listOf(
     GamingPageChoice("patch", "Patch"),
     GamingPageChoice("translation", "Translation"),
 )
+
+/**
+ * What the shared game page tells [GamingHost.trace] as it happens (API.md "Game page", "Trace"), so a host can check its
+ * own window from the outside (a CI window smoke). Each is said once each time it becomes true.
+ */
+sealed interface GamingTraceEvent {
+    val gameId: String
+
+    /** The page shows [tab] (a `PageTab` name: "OVERVIEW", "VERSIONS", ...): on opening and after each tab change. */
+    data class PageTab(override val gameId: String, val tab: String) : GamingTraceEvent
+
+    /** The cursor rests on Play (or Quit game, while it runs) and it can be pressed; nothing is drawn over the page. */
+    data class PrimaryFocused(override val gameId: String, val running: Boolean) : GamingTraceEvent
+
+    /** The Options menu is up and has the cursor. */
+    data class OptionsOpened(override val gameId: String) : GamingTraceEvent
+
+    /** Play (Install, Update) was chosen in the Options menu. */
+    data class OptionsPrimary(override val gameId: String) : GamingTraceEvent
+
+    /** A launch the page ran failed; its words are up over the page and have the cursor. */
+    data class LaunchFailed(override val gameId: String, val message: String) : GamingTraceEvent
+
+    /** "Quit it?" is up over the page and has the cursor. */
+    data class QuitAsked(override val gameId: String) : GamingTraceEvent
+
+    /** "Quit it?" was answered Cancel or closed with B. */
+    data class QuitCancelled(override val gameId: String) : GamingTraceEvent
+}

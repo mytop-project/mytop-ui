@@ -61,6 +61,8 @@ class GamingHost(
     val systems: GamingSystems? = null,
     /** The Quick Menu's sound, display, performance and other sections; null shows Apps and System only. */
     val quickPanels: GamingQuickPanels? = null,
+    /** Told what the shared screens do as they do it ([GamingTraceEvent]), for a host's own window checks; null tells nothing. */
+    val trace: ((GamingTraceEvent) -> Unit)? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */

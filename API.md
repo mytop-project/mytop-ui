@@ -259,6 +259,21 @@ Each answer shows as one line on the page for a few seconds: the row's own words
 Menus the page opens itself are drawn over it with `GamingActionSheet`; `GamingGamePageFrame(overlayOpen = true)`
 lets such a menu or viewer keep the cursor and takes it back when it closes.
 
+**Play and Quit.** Play calls `onPlay`, or, when the host passes `launchGame` (a `suspend () -> Answer`), runs that on
+the page: a launch that answers an error or unavailable says why over the page ("Couldn't start …", OK) until it is
+closed. `playNow = true` plays once as the page opens (or says why it can't); `optionsNow = true` opens Options once
+(`GamingGamePageFrame(openOptions = true)`). Options starts with Play (Install, Update) while it can be pressed, and
+with Quit game while the game runs. Quit game, on the button or in Options, asks first (`GamingQuitPrompt`) and then
+calls `GamingLauncher.quit(id)`.
+
+**Trace.** `GamingHost.trace: ((GamingTraceEvent) -> Unit)?` (default null) is told what the page does, for a host's
+own window checks (Pythia's CI keyboard smoke); nothing on screen depends on it. `PageTab(id, tab)` on opening and
+after each tab change (`PageTab` name); `PrimaryFocused(id, running)` each time the cursor comes to rest on a
+pressable Play or Quit game with nothing over the page; `OptionsOpened(id)` once Options is drawn; `OptionsPrimary(id)`
+when Play is chosen there; `LaunchFailed(id, message)` once a failed launch's words are up; `QuitAsked(id)` once "Quit
+it?" is up; `QuitCancelled(id)` when it is answered Cancel or closed with B. `GamingGamePageFrame` reports the first two
+through `onTabShown(PageTab)` and `onPrimaryFocus(Boolean)` (both default to nothing).
+
 ## Retro Games
 
 Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.shell.gamepad.host` (contract, in
