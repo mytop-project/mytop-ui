@@ -65,6 +65,8 @@ fun <Mark> GamingGamePageFrame(
     rowModifier: @Composable (GamingPageFact<Mark>) -> Modifier = { Modifier },
     titleAdornment: (@Composable (Mark) -> Unit)? = null,
     editField: @Composable (String, String, String, (String) -> Unit) -> Unit,
+    /** A menu or viewer of the host's own is drawn over the page: the page lets it keep the cursor, and takes it back after. */
+    overlayOpen: Boolean = false,
 ) {
     val window = LocalShellWindow.current
     val tabs = PageTab.entries
@@ -110,7 +112,7 @@ fun <Mark> GamingGamePageFrame(
     // (sticky: it pins to the top once rows pass under it) and the tab's rows.
     val listState = rememberLazyListState()
     val focus = remember { FocusRequester() }
-    val pageCanTakeFocus = typingRow == null && !runWithOpen && !editOpen && !optionsOpen
+    val pageCanTakeFocus = typingRow == null && !runWithOpen && !editOpen && !optionsOpen && !overlayOpen
     LaunchedEffect(pageCanTakeFocus) {
         if (pageCanTakeFocus) requestFocusWhenAttached(focus, focusLabel)
     }
@@ -236,7 +238,7 @@ fun <Mark> GamingGamePageFrame(
                 true
             }
             // Held: a fact typed in its row takes the cursor into its field, and the page takes it back after.
-            .holdKeyFocus(focus)
+            .holdKeyFocus(focus, enabled = typingRow != null || pageCanTakeFocus)
             .then(ground),
     ) {
         // One value column for the tab, content-sized to its widest

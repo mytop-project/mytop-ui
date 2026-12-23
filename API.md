@@ -217,3 +217,44 @@ theme finished downloading while nobody was choosing one, and asks once: Later k
 or 32-bit float, 1 to 8 channels, samples inside the file and at most `NAVIGATION_SOUND_MAX_DATA_BYTES`) and answers a
 `WavePcm` (encoding, channels, rate, where the samples are) or null. A host plays a downloaded theme's sounds only
 through it, so a file someone else wrote never reaches a native decoder.
+
+## Game page
+
+Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.shell.gamepad.host` (contract) and
+`dev.droidtop.shell.gamepad.pc` (`GamingGameScreen`), in `components` (`commonMain`). One game's page as every Gaming
+Mode host draws it: `GamingGameScreen(entry, onPlay, onBack, hints, onManage)` over `GamingGamePageFrame`, filled
+through `LocalGamingHost`. A host answers what it has; every call below has a default, so a host that answers none
+of them gets the plain page (its `facts`, play time and times played).
+
+**Reading.** `GamingGameDetails.page(id)` answers a `GamingGamePageInfo` (null: the page lists `facts(id)` instead):
+description, platforms and the lines about how Play starts it (Overview); `metadata` label/value pairs and `notes`
+(Details; null notes: the host keeps none); `versions` (`GamingGameVersion`: preferred, on this machine, playable),
+`updates` (`GamingGameUpdate`: version, source, folder, link and its label) and `copies` (`GamingGameCopy`: folder,
+version, kind, language, the game version a mod/patch/translation is for) (Versions); `storeLinks`
+(`GamingStoreLink`: store key and name, id, folder, removable, whether updates are looked for there),
+`canLinkStores` and `storePage` (Show thread); `history` (`GamingActivityEvent`, Activity); `statuses` under the
+title; `heroArt`, `coverArt`, `logoArt` as `GamingArtwork.Art` sources (empty: the library record's). The page reads
+it again after every change made from it. `saves(id)` (null: no saves offered), `media(id)` (screenshots, Extras)
+and `actions(id)` (the host's own Options rows) are read with it.
+
+**Rows and what they call.**
+
+| Row | Call |
+|---|---|
+| Versions: a version; "Choose version automatically" | `preferVersion(id, version)`, null for automatic |
+| Versions: a folder, A or Select: Open folder, Look for changes, Type, Language, Game version it is for | `open(path)`, `rescan(path)`, `setCopy(id, path, kind, language)` (null leaves one as it is) with `copyKinds()` / `copyLanguages()`, `linkCopy(id, path, version)` (blank unlinks) |
+| Versions: a reported update | `open(link)` |
+| Details: Title, typed in its row | `GamingLibrary.rename(id, name)` (blank: the source's name) |
+| Details: Notes, typed in its row | `setNotes(id, text)` |
+| Show thread: Store page; Options: Open store page | `open(storePage)` |
+| Show thread: a removable link (asks first); Link a store page, typed | `unlinkStore(id, copy, store)`, `linkStore(id, copy, text)` |
+| Activity: Back up saves now; a kept copy (asks first) | `backUpSaves(id)`, `restoreSave(id, save)` |
+| Extras: Screenshots | opens `GamingMediaViewer` over the page |
+| Extras: Collections | `GamingCollections.setMember`, one switch per collection |
+| Run with, beside Play | `GamingLauncher.runners` / `chooseRunner` |
+| Options: Remove from library (asks first) | `GamingLibrary.forget(id)`, then the page closes |
+| Options: the host's `GamingGameAction`s | `run` (after `confirm`, when set) or the `GamingGameActionMenu` its `menu` opens |
+
+Each answer shows as one line on the page for a few seconds: the row's own words for ok, the host's words otherwise.
+Menus the page opens itself are drawn over it with `GamingActionSheet`; `GamingGamePageFrame(overlayOpen = true)`
+lets such a menu or viewer keep the cursor and takes it back when it closes.

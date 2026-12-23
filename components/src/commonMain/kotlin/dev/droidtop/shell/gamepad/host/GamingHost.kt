@@ -65,10 +65,61 @@ interface GamingArtwork {
     fun Art(source: String, contentScale: ContentScale, modifier: Modifier, onFailed: () -> Unit)
 }
 
-/** The facts a game's page lists, each on its tab: description, versions, where it is. */
+/**
+ * What a game's page says and does beyond the library's record (API.md, "Game page"). [facts] is the plain list every
+ * host gives; [page] is the whole record, and the calls after it are what its rows do. Each has an answer for a host
+ * that has no such thing, so a host gives only what it has and the page leaves the rest out.
+ */
 interface GamingGameDetails {
+    /** Facts listed as they are, each on its tab; used when [page] is null. */
     suspend fun facts(id: String): List<GamingPageFact<Nothing>>
+
+    /** The whole page; null where the host gives only [facts]. */
+    suspend fun page(id: String): GamingGamePageInfo? = null
+
+    /** Play starts [version] from now on; null goes back to choosing it automatically. */
+    suspend fun preferVersion(id: String, version: String?): Answer = noSuchThing()
+
+    /** The kinds a folder can be marked as. */
+    suspend fun copyKinds(): List<GamingChoice> = defaultGamingCopyKinds
+
+    /** The languages a folder can be marked as; empty where the host offers none. */
+    suspend fun copyLanguages(): List<GamingChoice> = emptyList()
+
+    /** Marks a folder's kind or language; a null leaves that one as it is. */
+    suspend fun setCopy(id: String, path: String, kind: String?, language: String?): Answer = noSuchThing()
+
+    /** Links a mod, patch or translation folder to the game version it is for; blank unlinks it. */
+    suspend fun linkCopy(id: String, path: String, version: String): Answer = noSuchThing()
+
+    /** Opens a folder or a web page ([GamingGameCopy.path], [GamingGameUpdate.link], a store page) outside Gaming Mode. */
+    suspend fun open(target: String): Answer = noSuchThing()
+
+    /** Looks at a folder again, for a changed or added game in it. */
+    suspend fun rescan(path: String): Answer = noSuchThing()
+
+    suspend fun setNotes(id: String, notes: String): Answer = noSuchThing()
+
+    /** Links a store page (its address or the store's code) to the game, or to one folder of it ([copy]). */
+    suspend fun linkStore(id: String, copy: String?, text: String): Answer = noSuchThing()
+
+    suspend fun unlinkStore(id: String, copy: String?, store: String): Answer = noSuchThing()
+
+    /** The copies of this game's saves the host keeps; null where it keeps none, so the page offers no saves. */
+    suspend fun saves(id: String): List<GamingSaveCopy>? = null
+
+    suspend fun backUpSaves(id: String): Answer = noSuchThing()
+
+    suspend fun restoreSave(id: String, save: GamingSaveCopy): Answer = noSuchThing()
+
+    /** The game's pictures beyond its hero (screenshots); empty where there are none. */
+    suspend fun media(id: String): List<GamingMediaItem> = emptyList()
+
+    /** The host's own Options rows for this game, after the page's own. */
+    suspend fun actions(id: String): List<GamingGameAction> = emptyList()
 }
+
+private fun noSuchThing(): Answer = Answer.Unavailable("This can't be done here.")
 
 /** The person's games. */
 interface GamingLibrary {
