@@ -81,7 +81,9 @@ fun GamingRetroGamesScreen(
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ShellLoading() }
         return
     }
-    val groups = remember(list, systems) { gamingRetroSystems(list, systems) }
+    val grouped = remember(list, systems) { gamingRetroSystems(list, systems) }
+    // Names are read as the screen draws, so a host that learns them after the games arrive shows them when it does.
+    val groups = grouped.map { if (it.id == OTHER_SYSTEM) it else it.copy(name = systems.systemName(it.id)) }.sortedBy { it.name.lowercase() }
     val tab = groups.indexOfFirst { it.id == state.system }.coerceAtLeast(0)
     val group = groups.getOrNull(tab)
     val entries = group?.games.orEmpty()

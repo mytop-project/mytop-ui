@@ -16,7 +16,10 @@ interface GamingSystems {
      */
     fun isRetro(entry: LibraryEntry): Boolean
 
-    /** The name a person reads for [systemId] ("Sony PlayStation"); the id itself where the host knows none. */
+    /**
+     * The name a person reads for [systemId] ("Sony PlayStation"); the id itself where the host knows none. Read while
+     * the screen draws, so a host may answer from Compose state that fills in later.
+     */
     fun systemName(systemId: String): String = systemId
 
     /** The ways to run each system's games; null where the host offers no choice. */
