@@ -258,3 +258,26 @@ and `actions(id)` (the host's own Options rows) are read with it.
 Each answer shows as one line on the page for a few seconds: the row's own words for ok, the host's words otherwise.
 Menus the page opens itself are drawn over it with `GamingActionSheet`; `GamingGamePageFrame(overlayOpen = true)`
 lets such a menu or viewer keep the cursor and takes it back when it closes.
+
+## Retro Games
+
+Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.shell.gamepad.host` (contract, in
+`GamingSystems.kt`) and `dev.droidtop.shell.gamepad.pc` (`GamingRetroGamesScreen`, `GamingRetroSystemOptions`), in
+`components` (`commonMain`). mytop-project/tracker#1002 Design B. A host that sets `GamingHost.systems` gets Retro
+Games drawn by `GamingModeShell` for `GamingSection.GAMES` (list `GAMES` in `GamingHost.sections`), and PC Games leaves
+those games out; null leaves the section to the page slot (OniiDroid keeps its own Android screens for now).
+
+**What a host answers.**
+
+| Call | What it is |
+|---|---|
+| `GamingSystems.isRetro(entry)` | whether a library game is a console, handheld, arcade or computer-emulator game (OniiDroid's PC split rule); the games are `GamingLibrary.games`, the system is `LibraryEntry.systemId` |
+| `GamingSystems.systemName(id)` | the system's name (default: the id) |
+| `GamingSystems.emulators` (null: no choice offered) | `GamingEmulators.forSystem(id)` answers `GamingSystemEmulators` (chosen id or null, whether the person chose it, ready, `GamingEmulator` choices: id, name, installed, default, install hint); `choose(id, emulatorId)`, null for the default |
+| `GamingSystems.bios` (null: not checked) | `GamingBios.forSystem(id)` answers `GamingSystemBios` (ready, `GamingBiosFile`s: file, `GamingBiosState` OK / MISSING / WRONG_CHECKSUM / UNCHECKED, where found) or null when nothing is needed; `searchFolders()` |
+
+**Screen.** One tab per system with games (`gamingRetroSystems`: grouped by system, by name, games by title; games
+with no system under "Other"), changed with L1/R1; a grid of the system's games. A opens the game's page (the shared
+`GamingGameScreen`, whose Run with row is `GamingLauncher.runners`/`chooseRunner`, a game's own emulator), X plays, Y
+opens the system's options: Emulator (the choices, then Default) and BIOS (each file and its state). Each answer shows
+as one line under the options.

@@ -34,6 +34,8 @@ import dev.droidtop.shell.gamepad.pc.GamingHomeCursor
 import dev.droidtop.shell.gamepad.pc.GamingHomeScreen
 import dev.droidtop.shell.gamepad.pc.GamingPcGamesScreen
 import dev.droidtop.shell.gamepad.pc.GamingPcGamesState
+import dev.droidtop.shell.gamepad.pc.GamingRetroGamesScreen
+import dev.droidtop.shell.gamepad.pc.GamingRetroGamesState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -131,6 +133,7 @@ private fun ShellBody(
     val opened = remember { now() }
     val homeCursor = remember { GamingHomeCursor() }
     val pcGames = remember { GamingPcGamesState() }
+    val retroGames = remember { GamingRetroGamesState() }
     var openId by remember { mutableStateOf(openGameAtStart) }
     var pageHints by remember { mutableStateOf<List<HintBinding>>(emptyList()) }
     val openGame = openId?.let { id -> games?.firstOrNull { it.id == id } }
@@ -165,6 +168,10 @@ private fun ShellBody(
             add(GamepadAction.X to "Play")
             if (pcGames.tab > 0) add(GamepadAction.Y to "Sort")
             if (onManageLibrary != null) add(GamepadAction.SELECT to "Add games")
+        } else if (nav.section == GamingSection.GAMES && host.systems != null) {
+            add(GamepadAction.A to "Open")
+            add(GamepadAction.X to "Play")
+            add(GamepadAction.Y to "System options")
         }
         if (nav.section == GamingSection.SETTINGS && (host.settings != null || host.settingsCatalog != null) && openGame == null) {
             add(GamepadAction.A to "Change")
@@ -240,6 +247,15 @@ private fun ShellBody(
                         onOpen = { openId = it.id },
                         onPlay = ::play,
                         onManage = onManageLibrary,
+                    )
+                } else if (section == GamingSection.GAMES && host.systems != null) {
+                    GamingRetroGamesScreen(
+                        systems = host.systems,
+                        state = retroGames,
+                        now = opened,
+                        active = !menuOpen && !quickOpen,
+                        onOpen = { openId = it.id },
+                        onPlay = ::play,
                     )
                 } else if (section == GamingSection.SETTINGS && host.settingsCatalog != null) {
                     // B on the first screen goes back to the first place of the left menu, as OniiDroid's Settings does.

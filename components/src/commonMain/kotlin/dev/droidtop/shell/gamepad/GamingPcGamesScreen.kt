@@ -49,7 +49,7 @@ class GamingPcGamesState {
 
 /**
  * PC Games (docs/SPEC.md 7i): Overview's shelves, then All games, Installed and Favourites as grids, changed with L1
- * and R1. A opens a game, X plays it, Y sorts a grid. B on a grid goes back to Overview. [onManage], when given, is
+ * and R1. Retro games are left out when the host has Retro Games ([dev.droidtop.shell.gamepad.host.GamingHost.systems]). A opens a game, X plays it, Y sorts a grid. B on a grid goes back to Overview. [onManage], when given, is
  * Select: what the host still does on screens of its own (adding games, filters).
  */
 @Composable
@@ -65,7 +65,9 @@ fun GamingPcGamesScreen(
 ) {
     val host = LocalGamingHost.current
     val games by host.library.games.collectAsState()
-    val list = games
+    // A host with Retro Games lists its retro games there, not here (mytop-project/tracker#1002 Design B).
+    val systems = host.systems
+    val list = remember(games, systems) { if (systems == null) games else games?.filterNot(systems::isRetro) }
     if (list == null) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ShellLoading() }
         return

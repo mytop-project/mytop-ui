@@ -53,6 +53,12 @@ class GamingHost(
     val device: GamingDeviceStatus? = null,
     /** What Home's activity strip shows; null draws no strip. */
     val homeFeed: GamingHomeFeed? = null,
+    /**
+     * Retro Games (API.md "Retro Games"): which games are retro games and what their systems need. When set, the
+     * shared Retro Games screen draws [GamingSection.GAMES] and PC Games leaves those games out; null leaves the
+     * section to its page slot.
+     */
+    val systems: GamingSystems? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */
