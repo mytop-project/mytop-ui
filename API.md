@@ -265,7 +265,7 @@ Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.shel
 `GamingSystems.kt`) and `dev.droidtop.shell.gamepad.pc` (`GamingRetroGamesScreen`, `GamingRetroSystemOptions`), in
 `components` (`commonMain`). mytop-project/tracker#1002 Design B. A host that sets `GamingHost.systems` gets Retro
 Games drawn by `GamingModeShell` for `GamingSection.GAMES` (list `GAMES` in `GamingHost.sections`), and PC Games leaves
-those games out; null leaves the section to the page slot (OniiDroid keeps its own Android screens for now).
+those games out; null leaves the section to the page slot (OniiDroid keeps its own ES-DE themed Android screens until themes draw in common code).
 
 **What a host answers.**
 
@@ -275,12 +275,23 @@ those games out; null leaves the section to the page slot (OniiDroid keeps its o
 | `GamingSystems.systemName(id)` | the system's name (default: the id) |
 | `GamingSystems.emulators` (null: no choice offered) | `GamingEmulators.forSystem(id)` answers `GamingSystemEmulators` (chosen id or null, whether the person chose it, ready, `GamingEmulator` choices: id, name, installed, default, install hint); `choose(id, emulatorId)`, null for the default |
 | `GamingSystems.bios` (null: not checked) | `GamingBios.forSystem(id)` answers `GamingSystemBios` (ready, `GamingBiosFile`s: file, `GamingBiosState` OK / MISSING / WRONG_CHECKSUM / UNCHECKED, where found) or null when nothing is needed; `searchFolders()` |
+| `GamingSystems.scraper` (null: none) | `GamingRetroScraper.scrapeSystem(id)` / `scrapeGames(ids)`: artwork and details as a host job; the answer says it started or why not |
+| `GamingSystems.romFolders` (null: not said) | `GamingRomFolders.folders()` (`GamingRomFolder`: path, present) and `setUp()`, which opens the host's own place for them (Ok closes the options) |
+| `GamingSystems.launchProblem(entry)` (default null) | why Play would fail now, as `GamingRetroLaunchProblem` (message, `fix` label or null); `fixLaunchProblem(entry)` does that fix (OniiDroid: the emulator's store page) |
 
-**Screen.** One tab per system with games (`gamingRetroSystems`: grouped by system, by name, games by title; games
-with no system under "Other"), changed with L1/R1; a grid of the system's games. A opens the game's page (the shared
-`GamingGameScreen`, whose Run with row is `GamingLauncher.runners`/`chooseRunner`, a game's own emulator), X plays, Y
-opens the system's options: Emulator (the choices, then Default) and BIOS (each file and its state). Each answer shows
-as one line under the options.
+**Screen.** Tabs (`gamingRetroTabs`, OniiDroid's carousel order): All games, then one per system with games
+(`gamingRetroSystems`: by name, games by title; games with no system under "Other"), then Favourites, Last played (most
+recent first, `LAST_PLAYED_RETRO_LIMIT` = 50) and each of `GamingHost.collections`' collections that has a retro game
+(its retro games only); collection tabs have `collection = true`. L1/R1 change tabs; a grid of the tab's games in its
+sort (`gamingSorted`, `GamingGridSort`; Last played defaults to newest first, the rest to A to Z; kept per tab in
+`GamingRetroGamesState.sorts`). A opens the game's page (the shared `GamingGameScreen`, whose Run with row is
+`GamingLauncher.runners`/`chooseRunner`, a game's own emulator); with no games and `romFolders` set, A runs `setUp()`.
+X asks `launchProblem` first: null plays, otherwise `GamingRetroLaunchProblemSheet` shows the message, the host's fix,
+"Choose an emulator" (the system's emulator sheet) and Close. Y opens `GamingRetroListOptions`: Sort by; on a system's
+tab Emulator (the choices, then Default) and BIOS (each file and its state); "Get artwork and details" (`scraper`) and
+"Game folders" (`romFolders`). `GamingRetroSystemOptions(systems, id, name, onDismiss)` is the system's options alone.
+Each answer shows as one line under the options. Not shared yet: ES-DE themed drawing of the systems and gamelists
+(OniiDroid's `gaming-ui` renderer is Android-only), filters and jump-to-letter.
 
 ## Home feed
 

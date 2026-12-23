@@ -65,8 +65,13 @@ fun gamingGridGames(
             GamingGridTab.FAVOURITES -> it.favorite
         }
     }
+    return gamingSorted(kept, sort)
+}
+
+/** [games] in [sort]'s order, ties by name. Pure. */
+fun gamingSorted(games: List<LibraryEntry>, sort: GamingGridSort): List<LibraryEntry> {
     val byName = compareBy<LibraryEntry> { it.title.lowercase() }
-    return kept.sortedWith(
+    return games.sortedWith(
         when (sort) {
             GamingGridSort.NAME -> byName
             GamingGridSort.PLAYED -> compareByDescending<LibraryEntry> { it.lastPlayedEpochMs ?: 0L }.then(byName)

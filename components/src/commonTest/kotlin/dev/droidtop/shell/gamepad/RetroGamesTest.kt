@@ -8,7 +8,9 @@ import dev.droidtop.shell.gamepad.host.GamingEmulator
 import dev.droidtop.shell.gamepad.host.GamingSystemBios
 import dev.droidtop.shell.gamepad.host.GamingSystemEmulators
 import dev.droidtop.shell.gamepad.host.GamingSystems
+import dev.droidtop.shell.gamepad.host.GamingCollection
 import dev.droidtop.shell.gamepad.host.gamingRetroSystems
+import dev.droidtop.shell.gamepad.host.gamingRetroTabs
 import dev.droidtop.shell.gamepad.pc.biosSummary
 import dev.droidtop.shell.gamepad.pc.emulatorDetail
 import dev.droidtop.shell.gamepad.pc.emulatorSummary
@@ -38,6 +40,27 @@ class RetroGamesTest {
         )
         assertEquals(listOf("Other", "PlayStation", "Super Nintendo"), groups.map { it.name })
         assertEquals(listOf("Chrono", "zelda"), groups.last().games.map { it.title })
+    }
+
+    @Test
+    fun allGamesLeadsThenSystemsThenTheCollectionsWithRetroGames() {
+        val games = listOf(
+            game("rom:1", "zelda", "snes").copy(favorite = true, lastPlayedEpochMs = 10),
+            game("rom:2", "Chrono", "snes").copy(lastPlayedEpochMs = 20),
+            game("rom:3", "Crash", "psx"),
+            game("steam:1", "Portal", "snes").copy(favorite = true),
+        )
+        val tabs = gamingRetroTabs(
+            games,
+            systems,
+            listOf(GamingCollection("c1", "Couch", setOf("rom:3", "steam:1")), GamingCollection("c2", "PC only", setOf("steam:1"))),
+        )
+        assertEquals(listOf("All games", "PlayStation", "Super Nintendo", "Favourites", "Last played", "Couch"), tabs.map { it.name })
+        assertEquals(listOf("Chrono", "Crash", "zelda"), tabs.first().games.map { it.title })
+        assertEquals(listOf("Chrono", "zelda"), tabs[4].games.map { it.title })
+        assertEquals(listOf("Crash"), tabs.last().games.map { it.title })
+        assertEquals(listOf(true, false, false, true, true, true), tabs.map { it.collection })
+        assertEquals(emptyList(), gamingRetroTabs(listOf(game("steam:1", "Portal", null)), systems))
     }
 
     @Test
