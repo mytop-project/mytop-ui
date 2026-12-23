@@ -296,3 +296,22 @@ activity strip; null draws no strip.
 
 `tab` is `"news"`, `"downloads"` or `"friends"`. Card ids are the host's own; the shared builders
 (`gamingHomeAdditionCard`, `gamingHomeMoreCard`) give stable ids for additions and the "+N more" card.
+
+## Quick Menu sections
+
+In `components`, package `dev.droidtop.shell.gamepad.host`. `GamingHost.quickPanels: GamingQuickPanels?` (default
+null) fills the Quick Menu's sections that read and change the machine; null keeps Apps and System only.
+
+| Member | Meaning |
+| --- | --- |
+| `sections: List<QuickSection>` | The sections the host fills besides Apps and System (Notifications, Connections, Performance, Audio, Display, Profile, ...). |
+| `panel(section): GamingSettings?` | That section's rows, as the pages of rows Settings and Downloads use (`GamingToggle`, `GamingChoice`, `GamingSlider`, `GamingSettingAction`, `GamingSettingPageLink`, `GamingSettingNote`), drawn by `GamingSettingsScreen` in the section's pane and read again every 3 s; null while the host has nothing. |
+
+`gamingQuickSections(panels)` is the rail: Apps and System, then the host's sections, in `QuickMenuSection` order.
+
+## Status cluster
+
+`GamingStatus` (package `dev.droidtop.shell.gamepad`) carries `thermal: GamingThermal?` (default null):
+`GamingThermal(level: GamingThermalLevel, celsius: Int?)`, levels `NORMAL`, `WARM`, `HOT`, `CRITICAL`, mapped by the
+host from its own readings. `GamingStatusReadout` draws `GamingThermalGlyph` (a thermometer, filled by level, in the
+danger ink from `HOT`) only from `WARM`, and says it in the cluster's spoken description.

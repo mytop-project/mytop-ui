@@ -32,7 +32,15 @@ data class GamingStatus(
     val batteryPercent: Int?,
     val charging: Boolean,
     val networkValidationKnown: Boolean = true,
+    /** How warm the machine runs; null where the host cannot read it. The readout marks it from [GamingThermalLevel.WARM]. */
+    val thermal: GamingThermal? = null,
 )
+
+/** How warm the machine is, as a level a person acts on; the host maps its own readings (trip points, Android's status). */
+enum class GamingThermalLevel { NORMAL, WARM, HOT, CRITICAL }
+
+/** The machine's warmth: its [level] and, where known, the hottest sensor in degrees Celsius. */
+data class GamingThermal(val level: GamingThermalLevel, val celsius: Int? = null)
 
 /** Draws the same device status from whichever host supplies it. */
 @Composable
@@ -71,6 +79,7 @@ fun GamingStatusReadout(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                snapshot.thermal?.takeIf { it.level >= GamingThermalLevel.WARM }?.let { GamingThermalGlyph(it, normal = ink) }
                 BatteryGlyph(battery, snapshot.charging, normal = ink)
                 if (showBatteryPercent && battery != null) {
                     // One line whatever width it is given: "100%" wrapped a character per line in a crowded Desktop bar
@@ -92,6 +101,15 @@ private fun statusDescription(clock: String, status: GamingStatus?, showNetworkS
             GamingNetwork.ETHERNET -> "Wired network connected"
             GamingNetwork.CELLULAR -> "Mobile data connected"
             GamingNetwork.NONE -> if (status.networkValidationKnown) "No network" else "No default network route"
+        }
+        status.thermal?.let { thermal ->
+            val degrees = thermal.celsius?.let { ", $it degrees" }.orEmpty()
+            when (thermal.level) {
+                GamingThermalLevel.NORMAL -> Unit
+                GamingThermalLevel.WARM -> parts += "Running warm$degrees"
+                GamingThermalLevel.HOT -> parts += "Running hot$degrees"
+                GamingThermalLevel.CRITICAL -> parts += "Overheating$degrees"
+            }
         }
         status.batteryPercent?.let { parts += "Battery $it percent" + if (status.charging) ", charging" else "" }
     }
@@ -202,3 +220,37 @@ fun BatteryGlyph(percent: Int?, charging: Boolean, normal: Color = MenuTokens.On
 }
 
 private const val LOW_BATTERY_PERCENT = 15
+
+/**
+ * A thermometer for the machine's warmth: filled a third when warm, two thirds when hot, full when critical, in the
+ * danger ink from hot. [normal] is its quiet ink and [height] its size, as [GamingNetworkGlyph].
+ */
+@Composable
+fun GamingThermalGlyph(thermal: GamingThermal, normal: Color = MenuTokens.OnSurfaceMuted, height: Dp = 14.dp) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val stroke = remember(density) { Stroke(width = with(density) { 1.4.dp.toPx() }) }
+    val tint = if (thermal.level >= GamingThermalLevel.HOT) MenuTokens.NoticeDanger else normal
+    val fill = when (thermal.level) {
+        GamingThermalLevel.NORMAL -> 0f
+        GamingThermalLevel.WARM -> 1f / 3f
+        GamingThermalLevel.HOT -> 2f / 3f
+        GamingThermalLevel.CRITICAL -> 1f
+    }
+    Canvas(Modifier.size(width = height * 8f / 14f, height = height)) {
+        val bulb = size.width / 2f
+        val cx = size.width / 2f
+        val stem = size.width * 0.45f
+        val stemTop = stroke.width
+        val stemBottom = size.height - bulb * 1.6f
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(cx - stem / 2f, stemTop),
+            size = Size(stem, stemBottom - stemTop),
+            cornerRadius = CornerRadius(stem / 2f),
+            style = stroke,
+        )
+        val level = stemBottom - (stemBottom - stemTop) * fill
+        if (fill > 0f) drawRect(tint, topLeft = Offset(cx - stem / 4f, level), size = Size(stem / 2f, stemBottom - level))
+        drawCircle(tint, radius = bulb * 0.8f, center = Offset(cx, size.height - bulb))
+    }
+}

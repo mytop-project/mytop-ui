@@ -59,6 +59,8 @@ class GamingHost(
      * section to its page slot.
      */
     val systems: GamingSystems? = null,
+    /** The Quick Menu's sound, display, performance and other sections; null shows Apps and System only. */
+    val quickPanels: GamingQuickPanels? = null,
 )
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */

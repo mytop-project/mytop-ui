@@ -12,14 +12,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.shell.gamepad.host.LocalGamingHost
+import dev.droidtop.shell.gamepad.host.gamingQuickSections
 import kotlinx.coroutines.launch
 
 private class QuickAction(val label: String, val glyph: QuickGlyph, val run: () -> Unit)
 
 /**
  * The Quick Menu over the shell (docs/SPEC.md 7f, "Quick Menu"): the games that are running, each to open or close,
- * and the way to the places the host offers. The sections that read the machine (sound, display, network, power)
- * come as the host answers for them.
+ * and the way to the places the host offers. The sections that read the machine (sound, display, performance and the
+ * rest) are the host's [dev.droidtop.shell.gamepad.host.GamingQuickPanels], each drawn as pages of rows.
  */
 @Composable
 internal fun GamingShellQuickMenu(
@@ -52,7 +53,7 @@ internal fun GamingShellQuickMenu(
         dialog = { _, panel -> panel() },
         sectionState = {
             GamingQuickMenuSections(
-                listOf(QuickSection.APPS, QuickSection.SYSTEM),
+                gamingQuickSections(host.quickPanels),
                 if (open.isEmpty()) QuickSection.SYSTEM else QuickSection.APPS,
             )
         },
@@ -74,6 +75,10 @@ internal fun GamingShellQuickMenu(
                         )
                     }
                 }
+            } else if (section != QuickSection.SYSTEM) {
+                val panel = host.quickPanels?.panel(section)
+                if (panel != null) GamingSettingsScreen(panel, refreshMs = 3_000)
+                else GamingSectionNotYetText(section.label)
             } else {
                 GamingQuickSettingsPane(
                     tiles = actions,
@@ -88,4 +93,10 @@ internal fun GamingShellQuickMenu(
             }
         }
     }
+}
+
+/** What a Quick Menu section says while its host has nothing for it. */
+@Composable
+private fun GamingSectionNotYetText(label: String) {
+    androidx.compose.material3.Text("$label has nothing to show yet.", color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
 }
