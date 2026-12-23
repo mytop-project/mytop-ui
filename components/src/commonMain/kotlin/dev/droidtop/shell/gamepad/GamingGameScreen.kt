@@ -35,7 +35,7 @@ import dev.droidtop.shell.gamepad.gamingFavouriteActionLabel
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.gamingThemeGround
 import dev.droidtop.shell.gamepad.GamingMediaViewer
-import dev.droidtop.shell.gamepad.host.GamingChoice
+import dev.droidtop.shell.gamepad.host.GamingPageChoice
 import dev.droidtop.shell.gamepad.host.GamingCollection
 import dev.droidtop.shell.gamepad.host.GamingGameAction
 import dev.droidtop.shell.gamepad.host.GamingGameCopy
@@ -107,7 +107,7 @@ fun GamingGameScreen(
     val copyKinds by produceState(defaultGamingCopyKinds, details) {
         value = details?.copyKinds() ?: defaultGamingCopyKinds
     }
-    val copyLanguages by produceState(emptyList<GamingChoice>(), details) {
+    val copyLanguages by produceState(emptyList<GamingPageChoice>(), details) {
         value = details?.copyLanguages().orEmpty()
     }
     val allCollections by (host.collections?.collections ?: noCollections).collectAsState()
@@ -169,7 +169,7 @@ fun GamingGameScreen(
     fun copyMenu(copy: GamingGameCopy) {
         val d = details ?: return
         val versions = info?.versions.orEmpty().map { it.version }.filter(String::isNotBlank)
-        fun choices(title: String, options: List<GamingChoice>, current: String?, pick: (String) -> Unit) {
+        fun choices(title: String, options: List<GamingPageChoice>, current: String?, pick: (String) -> Unit) {
             pageMenu = PageMenu(title, options.map { choice ->
                 ActionRow(choice.label, detail = "Selected".takeIf { choice.key == current.orEmpty() }) {
                     pageMenu = null
@@ -197,7 +197,7 @@ fun GamingGameScreen(
                 add(ActionRow("Game version it is for", detail = copy.baseVersion ?: "Not linked") {
                     choices(
                         "Game version it is for",
-                        versions.map { GamingChoice(it, it) } + GamingChoice("", "Not linked"),
+                        versions.map { GamingPageChoice(it, it) } + GamingPageChoice("", "Not linked"),
                         copy.baseVersion,
                     ) { version -> act { d.linkCopy(entry.id, copy.path, version) } }
                 })
@@ -438,8 +438,8 @@ internal fun gamingGamePageRows(
     entry: LibraryEntry,
     page: GamingGamePageInfo,
     details: dev.droidtop.shell.gamepad.host.GamingGameDetails,
-    copyKinds: List<GamingChoice>,
-    copyLanguages: List<GamingChoice>,
+    copyKinds: List<GamingPageChoice>,
+    copyLanguages: List<GamingPageChoice>,
     media: List<GamingMediaItem>,
     collections: List<GamingCollection>?,
     act: (String, () -> Unit, suspend () -> Answer) -> Unit,

@@ -104,7 +104,7 @@ data class GamingSaveCopy(val id: String, val label: String, val detail: String?
 data class GamingMediaItem(val source: String, val label: String = "Screenshot")
 
 /** A choice in one of the page's pickers: its key and what it is called. */
-data class GamingChoice(val key: String, val label: String)
+data class GamingPageChoice(val key: String, val label: String)
 
 /**
  * One of the host's own actions on a game (an Options row): what it is called, a line under it, whether it loses
@@ -126,9 +126,9 @@ class GamingGameAction(
 class GamingGameActionMenu(val title: String, val summary: String? = null, val actions: List<GamingGameAction>)
 
 /** The kinds of folder a game has, as the page offers them when the host gives none. */
-val defaultGamingCopyKinds: List<GamingChoice> = listOf(
-    GamingChoice("game", "Game"),
-    GamingChoice("mod", "Mod"),
-    GamingChoice("patch", "Patch"),
-    GamingChoice("translation", "Translation"),
+val defaultGamingCopyKinds: List<GamingPageChoice> = listOf(
+    GamingPageChoice("game", "Game"),
+    GamingPageChoice("mod", "Mod"),
+    GamingPageChoice("patch", "Patch"),
+    GamingPageChoice("translation", "Translation"),
 )

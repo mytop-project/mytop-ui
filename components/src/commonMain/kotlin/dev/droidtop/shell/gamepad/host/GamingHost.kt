@@ -81,10 +81,10 @@ interface GamingGameDetails {
     suspend fun preferVersion(id: String, version: String?): Answer = noSuchThing()
 
     /** The kinds a folder can be marked as. */
-    suspend fun copyKinds(): List<GamingChoice> = defaultGamingCopyKinds
+    suspend fun copyKinds(): List<GamingPageChoice> = defaultGamingCopyKinds
 
     /** The languages a folder can be marked as; empty where the host offers none. */
-    suspend fun copyLanguages(): List<GamingChoice> = emptyList()
+    suspend fun copyLanguages(): List<GamingPageChoice> = emptyList()
 
     /** Marks a folder's kind or language; a null leaves that one as it is. */
     suspend fun setCopy(id: String, path: String, kind: String?, language: String?): Answer = noSuchThing()
