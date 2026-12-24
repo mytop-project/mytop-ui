@@ -264,7 +264,8 @@ the page: a launch that answers an error or unavailable says why over the page (
 closed. `playNow = true` plays once as the page opens (or says why it can't); `optionsNow = true` opens Options once
 (`GamingGamePageFrame(openOptions = true)`). Options starts with Play (Install, Update) while it can be pressed, and
 with Quit game while the game runs. Quit game, on the button or in Options, asks first (`GamingQuitPrompt`) and then
-calls `GamingLauncher.quit(id)`.
+calls `GamingLauncher.quit(id)`. `active = false` (a shell menu drawn over the page) keeps the page from taking or
+holding the cursor; `GamingModeShell` passes it while its menus are open.
 
 **Trace.** `GamingHost.trace: ((GamingTraceEvent) -> Unit)?` (default null) is told what the page does, for a host's
 own window checks (Pythia's CI keyboard smoke); nothing on screen depends on it. `PageTab(id, tab)` on opening and

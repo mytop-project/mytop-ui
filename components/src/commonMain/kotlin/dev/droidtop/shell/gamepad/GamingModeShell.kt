@@ -228,6 +228,7 @@ private fun ShellBody(
                         onBack = { openId = null },
                         hints = { pageHints = it },
                         onManage = onManageGame?.let { manage -> { manage(openGame) } },
+                        active = !menuOpen && !quickOpen,
                     )
                 } else if (section == GamingSection.HOME) {
                     GamingHomeScreen(

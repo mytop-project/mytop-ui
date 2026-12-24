@@ -83,6 +83,7 @@ private val noCollections = MutableStateFlow(emptyList<GamingCollection>())
  * [launchGame], when given, is what Play does in place of [onPlay]: the page runs it, and a launch that fails says why over
  * the page until it is closed. [playNow] plays once, as the page opens; [optionsNow] opens Options once. Quit game, while
  * the game runs, asks first. What the page does is told to [dev.droidtop.shell.gamepad.host.GamingHost.trace].
+ * While [active] is false (a shell menu is drawn over it) the page neither takes nor holds the cursor.
  */
 @Composable
 fun GamingGameScreen(
@@ -95,6 +96,7 @@ fun GamingGameScreen(
     launchGame: (suspend () -> Answer)? = null,
     playNow: Boolean = false,
     optionsNow: Boolean = false,
+    active: Boolean = true,
 ) {
     val host = LocalGamingHost.current
     val trace = host.trace
@@ -496,7 +498,7 @@ fun GamingGameScreen(
                 }
             },
             editField = { initial, hint, title, done -> GamingInPlaceTextField(initial, hint, done, title = title) },
-            overlayOpen = pageMenu != null || viewingMedia,
+            overlayOpen = pageMenu != null || viewingMedia || !active,
             onTabShown = { tab -> trace?.invoke(GamingTraceEvent.PageTab(entry.id, tab.name)) },
             onPrimaryFocus = { focused -> primaryFocused = focused },
             openOptions = optionsNow,
