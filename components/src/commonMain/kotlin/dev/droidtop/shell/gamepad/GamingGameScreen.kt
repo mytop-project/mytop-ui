@@ -19,6 +19,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -382,7 +388,28 @@ fun GamingGameScreen(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
+    // A key pressed in a menu over the page and still held after the menu closed (B held on Cancel) must not act on the
+    // page: its repeats arrive as new presses to the page, which never saw it go down. They are dropped until it is let go.
+    val overlayUp by rememberUpdatedState(menu != null || pageMenu != null || viewingMedia)
+    val heldFromOverlay = remember { mutableSetOf<Key>() }
+    Box(
+        modifier.fillMaxSize().onPreviewKeyEvent { event ->
+            when (event.type) {
+                KeyEventType.KeyDown -> when {
+                    event.key in heldFromOverlay -> !overlayUp
+                    else -> {
+                        if (overlayUp) heldFromOverlay += event.key
+                        false
+                    }
+                }
+                KeyEventType.KeyUp -> {
+                    heldFromOverlay -= event.key
+                    false
+                }
+                else -> false
+            }
+        },
+    ) {
         GamingGamePageFrame(
             pageId = entry.id,
             primaryAction = primary,
