@@ -49,3 +49,6 @@ actual fun OwnFieldKeyboard(modifier: Modifier, active: Boolean) {
 
 @Composable
 actual fun menuRowWords(title: String): MenuRowWords = MenuRowWords.english(title)
+
+@Composable
+internal actual fun gameDetailWords(): GameDetailWords = GameDetailWords.english()

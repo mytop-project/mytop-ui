@@ -97,3 +97,9 @@ fun menuRowWords(title: String): MenuRowWords = MenuRowWords(
     decrease = stringResource(R.string.ui_shared_decrease_value, title),
     increase = stringResource(R.string.ui_shared_increase_value, title),
 )
+
+@Composable
+internal fun gameDetailWords(): GameDetailWords = GameDetailWords(
+    savesOnExit = stringResource(R.string.ui_shared_game_detail_saves_on_exit),
+    runningUnknown = stringResource(R.string.ui_shared_game_detail_running_unknown),
+)

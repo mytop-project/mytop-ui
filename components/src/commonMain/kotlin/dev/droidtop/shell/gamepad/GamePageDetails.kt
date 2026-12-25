@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
+import dev.droidtop.shell.gamepad.gameDetailWords
 import dev.droidtop.shell.gamepad.ShellChip
 import dev.droidtop.shell.gamepad.GamingInPlaceTextField
 import dev.droidtop.shell.gamepad.LocalValueColumnWidth
@@ -62,7 +63,7 @@ fun LazyListScope.gamingFocusedGameDetails(
                     onDone = onSaveTitle,
                     onFinishFromInput = { restoreFocus = true },
                 )
-                Text("Press Esc or move focus to save.", style = MaterialTheme.typography.bodySmall)
+                Text(gameDetailWords().savesOnExit, style = MaterialTheme.typography.bodySmall)
             } else {
                 titleStatus()
                 ShellChip(
@@ -110,7 +111,7 @@ private fun GamingGameNotes(
                 multiline = true,
                 onDone = onDone,
             )
-            Text("Press Esc or move focus to save.", style = MaterialTheme.typography.bodySmall)
+            Text(gameDetailWords().savesOnExit, style = MaterialTheme.typography.bodySmall)
         } else {
             if (text.isNotBlank()) Text(text)
             status()

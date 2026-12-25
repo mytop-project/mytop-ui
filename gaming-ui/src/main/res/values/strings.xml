@@ -95,7 +95,7 @@
     <string name="gamepad_open_its_page">Open its page</string>
     <string name="gamepad_source_cant_get_games_yet">%1$s can\'t get games yet</string>
     <string name="gamepad_source_allow">Allow</string>
-    <string name="gamepad_source_sign_in_on_its_page">Sign in on its page in Plugins or in its own app, then search again</string>
+    <string name="gamepad_source_sign_in_on_its_page">Open the source in Plugins or its app to sign in, then search again.</string>
     <string name="gamepad_searches_again_after">Searches again when closed</string>
     <string name="gamepad_open_plugins">Open Plugins</string>
     <string name="gamepad_launch_on_which_screen">Launch on which screen?</string>
@@ -105,10 +105,10 @@
     <string name="gamepad_for_when_the_buttons_are_named">For when the buttons are named wrong</string>
     <string name="gamepad_saves">Saves</string>
     <string name="gamepad_no_saves_found_for_this_copy">No saves found for this copy yet</string>
-    <string name="gamepad_play_it_and_save_once_so">Play and save once first</string>
+    <string name="gamepad_play_it_and_save_once_so">Play the game and save once.</string>
     <string name="gamepad_copy_saves_from_x">Copy saves from %1$s</string>
     <string name="gamepad_no_other_copy_has_saves_yet">No other copy has saves yet</string>
-    <string name="gamepad_put_back_the_saves_from_x">Put back the saves from %1$s</string>
+    <string name="gamepad_put_back_the_saves_from_x">Restore saves from %1$s</string>
     <string name="gamepad_look_for_this_game_s_saves">Look for this game\'s saves again</string>
     <string name="gamepad_don_t_look_for_this_game">Don\'t look for this game\'s saves</string>
     <string name="gamepad_for_a_game_whose_rule_is">Nothing is deleted</string>
@@ -118,7 +118,7 @@
     <string name="gamepad_your_progress_in_it_shows_on">Shows your progress here</string>
     <string name="gamepad_not_this_game">Not this game</string>
     <string name="gamepad_not_this_game_line">OniiDroid does not ask about it again</string>
-    <string name="gamepad_saves_again_line">OniiDroid goes back to working out where they are</string>
+    <string name="gamepad_saves_again_line">Turn save detection back on for this game.</string>
     <string name="gamepad_open_on_retroachievements_org">Open on retroachievements.org</string>
     <string name="gamepad_include_apps_opened_outside_droidtop">Include apps opened outside OniiDroid</string>
     <string name="gamepad_needs_usage_access">Needs usage access</string>
@@ -143,7 +143,7 @@
     <string name="gamepad_blank_uses_the_folder_s_name">Blank uses the folder\'s name</string>
     <string name="gamepad_version_x">Version %1$s</string>
     <string name="gamepad_no_cover_or_description_yet">No cover or description yet</string>
-    <string name="gamepad_the_folder_s_name_says_no">The folder\'s name says no version</string>
+    <string name="gamepad_the_folder_s_name_says_no">The folder name doesn\'t include a version.</string>
     <string name="gamepad_from_the_store_s_files_in">From the store\'s files</string>
     <string name="gamepad_played_in_the_order_the_folders">Played in the order the folders name them</string>
     <string name="gamepad_on_x">On %1$s</string>
@@ -151,7 +151,7 @@
     <string name="gamepad_copied_to_its_game_folder_as">Nothing is replaced</string>
     <string name="gamepad_its_update">Its update</string>
     <string name="gamepad_no_source_page_for_this_update">No source page for this update</string>
-    <string name="gamepad_the_source_naming_the_newer_version">The game links no source now. Link one under Sources on its page, then try again</string>
+    <string name="gamepad_the_source_naming_the_newer_version">No source is linked. Add one under Sources, then try again.</string>
     <string name="gamepad_update_library_still_read">Your library is still being read</string>
     <string name="gamepad_update_opens_once_read">This update opens once it is done</string>
     <string name="gamepad_update_library_read">Your library is read</string>
@@ -204,8 +204,8 @@
     <string name="gamepad_source_results_saved">Saved</string>
     <string name="gamepad_source_results_live">Live</string>
     <string name="gamepad_sources_unreachable_line">Needs a connection</string>
-    <string name="gamepad_bring_back_saves_from_x">Bring back saves from %1$s</string>
-    <string name="gamepad_bring_back_saves_from_x_question">Bring back the saves from %1$s?</string>
+    <string name="gamepad_bring_back_saves_from_x">Restore saves from %1$s</string>
+    <string name="gamepad_bring_back_saves_from_x_question">Restore saves from %1$s?</string>
     <string name="gamepad_bring_back_saves_detail">The current saves are kept</string>
     <string name="gamepad_bring_them_back">Bring them back</string>
     <string name="gamepad_keep_these_saves">Keep these saves</string>

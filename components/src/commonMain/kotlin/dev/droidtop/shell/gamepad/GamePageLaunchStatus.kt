@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import dev.droidtop.shell.gamepad.GamingLoadingStatus
+import dev.droidtop.shell.gamepad.gameDetailWords
 import dev.droidtop.shell.gamepad.ShellChip
 
 @Composable
@@ -22,7 +23,7 @@ fun GamingPageLaunchStatus(
 ) {
     if (checking) GamingLoadingStatus("Reading launch options…") else launchError()
     if (runningStatusUnavailable) {
-        Text("Could not check whether the game is running.")
+        Text(gameDetailWords().runningUnknown)
         runningError()
     }
     if (onRetry != null) ShellChip("Retry game controls", enabled = canRetry, onClick = onRetry)

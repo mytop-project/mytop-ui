@@ -49,3 +49,7 @@ expect fun OwnFieldKeyboard(modifier: Modifier = Modifier, active: Boolean = tru
 /** The words a [MenuRow] says to a screen reader, in the program's language (Android: its string resources). */
 @Composable
 expect fun menuRowWords(title: String): MenuRowWords
+
+/** Words shared by game detail screens (Android uses string resources). */
+@Composable
+internal expect fun gameDetailWords(): GameDetailWords

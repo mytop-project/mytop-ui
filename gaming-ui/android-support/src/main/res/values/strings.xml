@@ -10,4 +10,6 @@
     <string name="ui_shared_decrease_value">Decrease %1$s</string>
     <string name="ui_shared_increase_value">Increase %1$s</string>
     <string name="catalog_search_clear">Clear</string>
+    <string name="ui_shared_game_detail_saves_on_exit">Changes save when you leave the field.</string>
+    <string name="ui_shared_game_detail_running_unknown">Couldn\'t check whether this game is running.</string>
 </resources>
