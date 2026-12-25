@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,7 +39,11 @@ internal fun SaveConflictHost() {
         onDispose { if (StoreSaves.resolver === SaveConflictPrompts) StoreSaves.resolver = null }
     }
     val prompt by SaveConflictPrompts.pending.collectAsState()
-    prompt?.let { SaveConflictDialog(it.title, it.conflict, onAnswer = { choice -> it.settle(choice) }) }
+    prompt?.let {
+        // A queued question can follow directly without an intermediate empty composition.
+        // Its first focused row must be "Decide later", not the previous question's choice.
+        key(it) { SaveConflictDialog(it.title, it.conflict, onAnswer = { choice -> it.settle(choice) }) }
+    }
 }
 
 /**

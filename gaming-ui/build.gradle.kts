@@ -34,6 +34,7 @@ android {
     // The Android shell tests read a few Droidtop files (SteamLiteralGuardTest). This folder is the library's, so the
     // build names the Droidtop checkout that mounts it rather than the tests assuming its place.
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         unitTests.all { test -> test.systemProperty("droidtop.root", rootProject.projectDir.absolutePath) }
     }
 
@@ -119,6 +120,10 @@ dependencies {
     implementation(libs.apng.gif)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.compose.ui.test.manifest)
     // The library query model's saved-view and active-query persistence
     // runs in JVM unit tests against org.json; android.jar's org.json is
     // a throwing stub there, so the real library backs the tests (the
