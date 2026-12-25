@@ -47,6 +47,7 @@ import dev.droidtop.shell.gamepad.pc.PageKind
 import dev.droidtop.shell.gamepad.pc.PageOptionRows
 import dev.droidtop.shell.gamepad.pc.PageTab
 import dev.droidtop.shell.gamepad.pc.PcPlayState
+import dev.droidtop.shell.gamepad.pc.computerPlayState
 import dev.droidtop.shell.gamepad.pc.PluginPageScreen
 import dev.droidtop.shell.gamepad.pc.SCRAPING
 import dev.droidtop.shell.gamepad.pc.aboutFacts
@@ -190,7 +191,11 @@ internal fun EntryDetailScreen(
             value = if (isApp) withContext(Dispatchers.IO) { NativeAppLaunch.state(context, entry.id) } else null
         }.value
     }
-    val play = remember(kind, emulators, emulator, nativeLaunch) {
+    // Global search can open a computer-only game here. Use the same
+    // capability and action as the PC library page, not console readiness.
+    val play = if (entry.kind == LibraryEntryKind.COMPUTER_GAME) {
+        computerPlayState(entry)
+    } else remember(kind, emulators, emulator, nativeLaunch) {
         consolePlayState(kind = kind, emulatorsKnown = emulators != null, emulator = emulator?.name, systemName = systemName, nativeLaunch = nativeLaunch)
     }
     // An app's version, dates, last use and update, read once on IO (an app only).

@@ -215,4 +215,16 @@
     <string name="gamepad_app_update_key_differs">From %1$s, different key: Android refuses it</string>
     <string name="launch_alert_applying_fix">Working…</string>
     <string name="record_control_working">Working…</string>
+    <string name="remote_play_your_computer">your computer</string>
+    <string name="remote_play_resume">Resume</string>
+    <string name="remote_play_try">Try streaming</string>
+    <string name="remote_play_stream">Stream</string>
+    <string name="remote_play_resume_detail">Returns to the stream from %1$s.</string>
+    <string name="remote_play_supported_detail">Ask %1$s to start the game and stream it here. Availability is checked when connecting.</string>
+    <string name="remote_play_unsupported_detail">The last check found that %1$s does not offer remote play.</string>
+    <string name="remote_play_unknown_detail">Remote play on %1$s is not confirmed yet. Try connecting.</string>
+    <string name="remote_play_stream_open">Stream open</string>
+    <string name="remote_play_reported">Remote play supported at last check</string>
+    <string name="remote_play_unavailable">Remote play unavailable at last check</string>
+    <string name="remote_play_unconfirmed">Remote play not confirmed</string>
 </resources>

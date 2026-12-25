@@ -313,7 +313,7 @@ internal fun pageStatuses(
     update: String? = entry.availableUpdate,
 ): List<PageStatus> {
     val kind = PageKind.of(entry)
-    val readiness = gamingPageReadiness(
+    val readiness = play.remoteObservation?.status() ?: gamingPageReadiness(
         ready = play.ready,
         verb = kind.verb,
         runner = runsWith,

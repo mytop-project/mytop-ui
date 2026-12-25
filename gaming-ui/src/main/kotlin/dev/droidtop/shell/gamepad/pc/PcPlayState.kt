@@ -1,6 +1,8 @@
 package dev.droidtop.shell.gamepad.pc
 
 import dev.droidtop.lib.ui.format.GameAction
+import dev.droidtop.library.settings.words
+import dev.droidtop.shell.gamepad.R
 
 import dev.droidtop.library.installFolderFor
 import dev.droidtop.library.StoreInstallVolumePrefs
@@ -71,7 +73,22 @@ internal data class PcPlayState(
     /** Set when no runner offers the game: the button opens the Engine picker, the one place to say what it is. */
     val chooseEngine: Boolean = false,
     val downloadJobId: String? = null,
-)
+    /** Last reported peer capability is not a connection receipt. */
+    val remoteObservation: RemotePlayObservation? = null,
+) {
+    // An unconfirmed peer can still be deliberately asked through the
+    // existing launch path; that is not evidence that it is ready.
+    val canLaunch: Boolean get() = ready || remoteObservation == RemotePlayObservation.UNKNOWN
+}
+
+internal enum class RemotePlayObservation { RUNNING, SUPPORTED, UNSUPPORTED, UNKNOWN }
+
+internal fun RemotePlayObservation.status(): GamingPageReadiness = when (this) {
+    RemotePlayObservation.RUNNING -> GamingPageReadiness(words(R.string.remote_play_stream_open), PageStatusTone.GOOD)
+    RemotePlayObservation.SUPPORTED -> GamingPageReadiness(words(R.string.remote_play_reported), PageStatusTone.PLAIN)
+    RemotePlayObservation.UNSUPPORTED -> GamingPageReadiness(words(R.string.remote_play_unavailable), PageStatusTone.WAITING)
+    RemotePlayObservation.UNKNOWN -> GamingPageReadiness(words(R.string.remote_play_unconfirmed), PageStatusTone.WAITING)
+}
 
 /** Where a store game is in its life on this device, when that is the thing to do next. */
 internal enum class StoreStage { INSTALL, UPDATE, DOWNLOADING, WAITING, PAUSED, FAILED, WISHLIST }
@@ -240,13 +257,34 @@ internal fun playStateOf(
 /** A computer's game: "Stream" when the computer can start it and show it here. */
 internal fun computerPlayState(entry: LibraryEntry): PcPlayState {
     val computerId = entry.id.removePrefix("computer:").substringBefore(':')
-    val name = dev.droidtop.library.PcSource.computerNames[computerId] ?: "your computer"
-    if (dev.droidtop.net.peer.Computers.supportsRemotePlay(computerId) == false &&
-        !dev.droidtop.library.OwnGameScreens.isRunning(entry.id)
-    ) {
-        return PcPlayState("Stream", "$name does not offer remote play", pressable = false, ready = false)
+    val name = dev.droidtop.library.PcSource.computerNames[computerId] ?: words(R.string.remote_play_your_computer)
+    return computerPlayState(name, dev.droidtop.net.peer.Computers.supportsRemotePlay(computerId),
+        dev.droidtop.library.OwnGameScreens.isRunning(entry.id))
+}
+
+/** Capability comes from the last authenticated hello; no current liveness is asserted. */
+internal fun computerPlayState(name: String, supported: Boolean?, running: Boolean): PcPlayState {
+    val observation = when {
+        running -> RemotePlayObservation.RUNNING
+        supported == true -> RemotePlayObservation.SUPPORTED
+        supported == false -> RemotePlayObservation.UNSUPPORTED
+        else -> RemotePlayObservation.UNKNOWN
     }
-    return PcPlayState("Stream", "Starts it on $name and shows it here", pressable = true, ready = true)
+    val verb = when (observation) {
+        RemotePlayObservation.RUNNING -> words(R.string.remote_play_resume)
+        RemotePlayObservation.UNKNOWN -> words(R.string.remote_play_try)
+        else -> words(R.string.remote_play_stream)
+    }
+    val detail = when (observation) {
+        RemotePlayObservation.RUNNING -> words(R.string.remote_play_resume_detail, name)
+        RemotePlayObservation.SUPPORTED -> words(R.string.remote_play_supported_detail, name)
+        RemotePlayObservation.UNSUPPORTED -> words(R.string.remote_play_unsupported_detail, name)
+        RemotePlayObservation.UNKNOWN -> words(R.string.remote_play_unknown_detail, name)
+    }
+    return PcPlayState(verb, detail,
+        pressable = observation != RemotePlayObservation.UNSUPPORTED,
+        ready = observation == RemotePlayObservation.RUNNING || observation == RemotePlayObservation.SUPPORTED,
+        remoteObservation = observation)
 }
 
 /**
@@ -298,7 +336,7 @@ internal fun setupLine(option: dev.droidtop.library.RunnerOption, runnerLabel: S
  * Pure.
  */
 internal fun runnerSetupStep(play: PcPlayState, entry: LibraryEntry, runner: ResolvedRunner?): RunnerAction? {
-    if (!play.pressable || play.ready || play.store != null || play.chooseEngine || entry.pcInfo?.installer != null) return null
+    if (!play.pressable || play.canLaunch || play.store != null || play.chooseEngine || entry.pcInfo?.installer != null) return null
     return runner?.option?.takeIf { it.state == RunnerState.NEEDS_SETUP }?.action
 }
 

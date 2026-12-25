@@ -606,8 +606,8 @@ internal fun PcGamePage(
             }
             // The setup step runs over the page, which stays: closing it
             // hid the page behind the offer (mytop-project/tracker#293).
-            if (play.ready) playAt?.takeIf { it.isAttached }?.let { FloodOrigin.markLaunch(screenRect(it, view)) }
-            if (play.ready || play.store != null) onClose()
+            if (play.canLaunch) playAt?.takeIf { it.isAttached }?.let { FloodOrigin.markLaunch(screenRect(it, view)) }
+            if (play.canLaunch || play.store != null) onClose()
             onPlay()
         }
     }

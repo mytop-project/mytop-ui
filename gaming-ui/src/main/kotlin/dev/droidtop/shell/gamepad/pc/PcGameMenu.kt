@@ -1083,7 +1083,7 @@ private fun PcGameMenuSheet(
                                     }
                                 } else if (playState.chooseEngine) {
                                     if (engineChoice.folder != null) pickingEngine = true else status = "No game folder to pick an engine for"
-                                } else if (isReady || playState.ready) {
+                                } else if (isReady || playState.canLaunch) {
                                     onClose()
                                     onLaunch()
                                 } else if (setupAction != null) {
