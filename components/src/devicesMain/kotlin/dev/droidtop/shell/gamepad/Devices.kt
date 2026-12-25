@@ -143,8 +143,9 @@ internal fun DevicesState.rows(): List<DeviceRow> = buildList {
                     note(step.peer.label)
                     note("Compare this code on both screens. Confirm on both devices only if the codes match.")
                     note(step.code)
-                    action("Codes match", DevicesAction.Accept)
+                    // The first focused action on a security confirmation is the safe refusal.
                     action("Codes don’t match", DevicesAction.Reject)
+                    action("Codes match", DevicesAction.Accept)
                 }
                 is PairStep.Progress -> note(step.message)
             }
