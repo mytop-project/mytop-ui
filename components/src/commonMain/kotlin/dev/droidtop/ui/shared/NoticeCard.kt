@@ -3,7 +3,6 @@ package dev.droidtop.ui.shared
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,14 +41,15 @@ import dev.droidtop.library.settings.Notice
 import dev.droidtop.library.settings.NoticePlacement
 import dev.droidtop.library.settings.NoticePress
 import dev.droidtop.library.settings.NoticeTone
+import dev.droidtop.shell.gamepad.Corners
+import dev.droidtop.shell.gamepad.padRow
 
 /**
  * The one notice card (docs/SPEC.md 7k, "Notices"; mytop-project/tracker#485):
  * a plate in the tone's colour with a [EDGE] bar of its ink on the leading
  * edge, the tone's glyph, the title (and "from <plugin>" for a plugin's
  * notice), the body, and either the action as a chip or a chevron when there
- * is more to read in Info. A row and a group notice have [ROW_CORNER]
- * corners; the page banner has [PAGE_CORNER]. The card never takes focus by
+ * is more to read in Info. A row and a group notice use [Corners.Crisp]; the page banner uses [Corners.Panel]. The card never takes focus by
  * itself: the surface that draws it owns the selection and passes its frame
  * in through [modifier].
  *
@@ -72,7 +71,7 @@ fun NoticeCard(
     val ink = palette.ink(tone)
     val plate = palette.plate(tone)
     val on = palette.on(tone)
-    val shape = RoundedCornerShape(if (placement == NoticePlacement.Page) PAGE_CORNER else ROW_CORNER)
+    val shape = if (placement == NoticePlacement.Page) Corners.Panel else Corners.Crisp
     val density = LocalDensity.current
     // Motion's switch: Android's Remove animations makes it a snap (mytop-project/tracker#643). Compose scales the tween itself.
     val appear = remember { Animatable(if (Motion.enabled) 0f else 1f) }
@@ -95,7 +94,7 @@ fun NoticeCard(
             .clip(shape)
             .background(plate)
             .drawBehind { drawRect(ink, size = Size(EDGE.toPx(), size.height)) }
-            .then(if (onPress != null) Modifier.clickable(onClick = onPress) else Modifier)
+            .then(if (onPress != null) Modifier.padRow(silent = true, onClick = onPress) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = notice.spoken()
                 if (placement != NoticePlacement.Row) liveRegion = LiveRegionMode.Polite
@@ -131,9 +130,10 @@ fun NoticeCard(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .heightIn(min = CHIP_HEIGHT)
-                        .clip(RoundedCornerShape(CHIP_HEIGHT / 2))
-                        .border(1.dp, ink, RoundedCornerShape(CHIP_HEIGHT / 2))
-                        .then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier)
+                        .clip(Corners.Pill)
+                        .border(1.dp, ink, Corners.Pill)
+                        // The whole notice already runs this action. The chip is
+                        // its visual label, not another focus or tap target.
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(action.label, color = ink, style = CHIP, maxLines = 1)
@@ -147,8 +147,6 @@ fun NoticeCard(
     }
 }
 
-private val ROW_CORNER = 8.dp
-private val PAGE_CORNER = 12.dp
 private val EDGE = 4.dp
 private val GLYPH = 20.dp
 private val MIN_HEIGHT = 48.dp

@@ -3,7 +3,6 @@ package dev.droidtop.ui.shared
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -44,6 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.droidtop.lib.plugins.ui.NoticeDialogs
 import dev.droidtop.library.settings.NoticeTone
+import dev.droidtop.shell.gamepad.Corners
+import dev.droidtop.shell.gamepad.Measure
+import dev.droidtop.shell.gamepad.padRow
 
 /**
  * The danger dialog's card, and the plain confirm's (docs/SPEC.md 7k, "Notices"; Steam's shape): a centred dark
@@ -86,7 +87,7 @@ fun ConfirmDialogCard(
                 }
                 .widthIn(max = width)
                 .heightIn(max = maxHeight * 0.9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(Corners.Panel)
                 .background(surface)
                 .semantics { paneTitle = notice.title }
                 .padding(20.dp),
@@ -115,7 +116,8 @@ fun ConfirmDialogCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(focusModifier(focused == 2))
-                            .clickable(onClick = onToggleDetails)
+                            .heightIn(min = Measure.padTarget)
+                            .padRow(onClick = onToggleDetails)
                             .semantics { role = Role.Button }
                             .padding(vertical = 8.dp),
                     ) {
@@ -139,16 +141,16 @@ fun ConfirmDialogCard(
 
 @Composable
 private fun DialogButton(label: String, fill: Color, text: Color, outline: Color?, ring: Modifier, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = Corners.Crisp
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = Measure.padTarget)
             .then(ring)
             .clip(shape)
             .background(fill)
             .then(if (outline != null) Modifier.border(1.dp, outline, shape) else Modifier)
-            .clickable(onClick = onClick)
+            .padRow(onClick = onClick)
             .semantics {
                 role = Role.Button
                 contentDescription = label
@@ -184,10 +186,10 @@ fun FlashCard(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .widthIn(max = 320.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(Corners.Panel)
             .background(surface)
-            .border(1.dp, palette.ink(tone).copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-            .let { if (onPress != null) it.clickable(onClick = onPress) else it }
+            .border(1.dp, palette.ink(tone).copy(alpha = 0.6f), Corners.Panel)
+            .let { if (onPress != null) it.padRow(onClick = onPress) else it }
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         if (mark != null) {

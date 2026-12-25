@@ -9,6 +9,11 @@
     <string name="gaming_reading_library">Reading your library…</string>
     <string name="gaming_reading_apps">Reading your apps…</string>
     <string name="collection_name">Collection name</string>
+    <string name="collections_load_failed">Couldn’t load collections.</string>
+    <string name="collections_save_failed">Couldn’t update the collection. Try again.</string>
+    <string name="collections_retry">Retry</string>
+    <string name="collections_saving">Saving collection membership…</string>
+    <string name="collections_copy_own">Copy %1$s as my collection</string>
     <string name="emulator_for_game">Emulator for this game</string>
     <string name="edit_metadata">Edit metadata</string>
     <string name="controller_title">Controller</string>

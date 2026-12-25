@@ -104,12 +104,12 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
         status = {
             when {
                 loadFailed -> {
-                    Text("Couldn’t load collections.")
-                    ShellChip("Retry", onClick = { reloadToken++ })
+                    Text(stringResource(R.string.collections_load_failed))
+                    ShellChip(stringResource(R.string.collections_retry), onClick = { reloadToken++ })
                 }
                 !loaded -> GamingLoadingStatus(stringResource(R.string.loading))
-                saving -> GamingLoadingStatus("Saving collection membership…")
-                saveFailed -> Text("Couldn’t update the collection. Try again.")
+                saving -> GamingLoadingStatus(stringResource(R.string.collections_saving))
+                saveFailed -> Text(stringResource(R.string.collections_save_failed))
             }
         },
         createCollection = { name, created ->
@@ -143,7 +143,7 @@ internal fun CollectionMembershipEditor(entry: LibraryEntry, library: Library, o
         if (!loaded) return@GamingCollectionMembershipEditor
         // A store's collection is rewritten at the store's next sync; a copy is the person's own.
         items(collections.filter { StoreCollections.isImported(it.id) }) { imported ->
-            CollectionActionRow("Copy ${imported.name} as my collection", enabled = !saving) {
+            CollectionActionRow(stringResource(R.string.collections_copy_own, imported.name), enabled = !saving) {
                 save {
                     if (library.copyCollection(imported.id) == null) return@save false
                     loaded = false

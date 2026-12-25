@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +31,7 @@ fun InPlaceHint(text: String, onDismiss: () -> Unit, modifier: Modifier = Modifi
     Row(
         modifier = modifier
             .widthIn(max = 520.dp)
-            .background(MenuTokens.Card, HintShape)
+            .background(MenuTokens.Card, Corners.Pill)
             .padding(start = 16.dp, end = 4.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
@@ -67,5 +66,3 @@ fun Modifier.hintRing(shown: Boolean): Modifier = if (!shown) this else drawWith
         style = Stroke(stroke),
     )
 }
-
-private val HintShape = RoundedCornerShape(24.dp)

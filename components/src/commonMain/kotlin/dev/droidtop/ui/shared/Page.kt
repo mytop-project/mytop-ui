@@ -2,7 +2,6 @@ package dev.droidtop.ui.shared
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.droidtop.shell.gamepad.Corners
+import dev.droidtop.shell.gamepad.padRow
 import dev.droidtop.library.settings.ButtonBarItem
 import dev.droidtop.library.settings.ButtonRole
 import dev.droidtop.library.settings.CatalogChip
@@ -140,7 +140,7 @@ private fun FactChip(chip: CatalogChip, colors: PageColors) {
         maxLines = 1,
         modifier = Modifier
             .heightIn(min = 24.dp)
-            .border(1.dp, colors.outline, RoundedCornerShape(50))
+            .border(1.dp, colors.outline, Corners.Pill)
             .padding(horizontal = 10.dp, vertical = 2.dp),
     )
 }
@@ -205,7 +205,7 @@ fun PageButtonView(
         ButtonRole.SECONDARY -> colors.secondary to colors.onSecondary
         ButtonRole.DANGER -> colors.danger to colors.onDanger
     }
-    val shape = RoundedCornerShape(PageMetrics.ButtonCorner)
+    val shape = Corners.Crisp
     Row(
         modifier = modifier
             .then(ring)
@@ -219,7 +219,7 @@ fun PageButtonView(
                 contentDescription = label
                 if (!enabled) disabled()
             }
-            .clickable(onClick = onClick)
+            .padRow(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -320,7 +320,7 @@ object PageMetrics {
     val ButtonMinWidth = 120.dp
     val PrimaryMinWidth = 160.dp
     val ButtonGap = 12.dp
-    val ButtonCorner = 8.dp
+    val ButtonCorner = Corners.CrispRadius
     val FocusLineMin = 32.dp
 }
 

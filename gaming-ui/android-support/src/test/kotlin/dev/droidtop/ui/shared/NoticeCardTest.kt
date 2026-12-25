@@ -5,6 +5,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.onNodeWithContentDescription
 import dev.droidtop.library.settings.Notice
 import dev.droidtop.library.settings.NoticeAction
@@ -50,6 +55,21 @@ class NoticeCardTest {
         actions.forEach { it.action() }
         assertEquals(1, acted)
         assertEquals(1, info)
+    }
+
+    @Test
+    fun `a notice has one pressable action even at its action chip`() {
+        var acted = 0
+        val notice = Notice(NoticeTone.Info, "Update available", action = NoticeAction("Update") {})
+        rule.setContent { NoticeCard(notice, NoticePlacement.Row, onAction = { acted++ }) }
+        rule.onAllNodes(hasClickAction(), useUnmergedTree = true).assertCountEquals(1)
+        val card = rule.onNodeWithContentDescription(notice.spoken())
+        card.performTouchInput { click(center) }
+        assertEquals(1, acted)
+        // The action label is on the trailing edge. It uses the row's actual press,
+        // so a touch there must never invoke a separate nested click.
+        card.performTouchInput { click(Offset(width * 0.9f, center.y)) }
+        assertEquals(2, acted)
     }
 
     @Test
