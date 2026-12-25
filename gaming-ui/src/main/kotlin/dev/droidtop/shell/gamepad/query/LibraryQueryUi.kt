@@ -271,8 +271,10 @@ internal fun LibraryFilterSheet(
         onActivate = { rows.getOrNull(it)?.onClick?.invoke() },
         onClear = { if (!query.isEmpty) onQueryChange(query.cleared) },
         onDismiss = onDismiss,
-        dialog = { _, content ->
-            ShellDialog(onDismissRequest = onDismiss) {
+        dialog = { goBack, content ->
+            // A system Back (or the overlay's Back) follows the same nested
+            // path as B instead of closing both levels at once.
+            ShellDialog(onDismissRequest = goBack) {
                 GatePadInThisDialog()
                 content()
             }
@@ -315,15 +317,21 @@ internal fun LibraryFilterSheet(
                         },
                     )
                 } else {
+                    val position = rows.indexOf(entry)
                     GamingLibraryChoiceRow(
                         title = entry.title,
                         value = entry.value,
                         subtitle = entry.subtitle,
                         chevron = entry.chevron,
                         danger = entry.danger,
-                        selected = rows.indexOf(entry) == selected,
+                        selected = position == selected,
                         onLongClick = entry.onLongClick,
-                        onClick = entry.onClick ?: {},
+                        onClick = {
+                            // A touch chooses the same row as a pad press,
+                            // including the parent's return position.
+                            navigation.index = position
+                            entry.onClick?.invoke()
+                        },
                     )
                 }
             }
