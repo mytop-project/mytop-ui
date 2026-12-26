@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -234,8 +235,8 @@ fun CatalogNavigator(
     // The button under the cursor on a page's bar (docs/SPEC.md 7k, "Page anatomy"), per depth like the row.
     val barSlotByDepth = remember { mutableStateMapOf<Int, Int>() }
     // A page's "More": its overflow buttons as a picker; and a button that asks first, as Cancel-first choices.
-    var moreBar by remember { mutableStateOf<ButtonBarItem?>(null) }
-    var confirmingButton by remember { mutableStateOf<PageButton?>(null) }
+    var moreBar by remember { mutableStateOf<CatalogConfirmation<ButtonBarItem>?>(null) }
+    var confirmingButton by remember { mutableStateOf<CatalogConfirmation<PageButton>?>(null) }
     // Read-gates (TextBlockItem.gate): true once the text was scrolled to its end or READ_GATE_MS after it was first shown.
     val readGates = remember { mutableStateMapOf<String, Boolean>() }
     val gateTimers = remember { mutableSetOf<String>() }
@@ -247,7 +248,7 @@ fun CatalogNavigator(
     var poppingChoice by remember { mutableStateOf<ChoiceItem?>(null) }
     // A row that asks first (its confirmTitle), waiting in the one confirmation, Cancel first (mytop-project/tracker#835): it
     // replaced the second A on the row, where only pressing again or leaving the page ended the question.
-    var confirming by remember { mutableStateOf<CatalogItem?>(null) }
+    var confirming by remember { mutableStateOf<CatalogConfirmation<CatalogItem>?>(null) }
     // Y's Info sheet: the selected row's whole text. Rows show their
     // name and value; this is where the rest of it is.
     var infoRow by remember { mutableStateOf<CatalogItem?>(null) }
@@ -416,6 +417,24 @@ fun CatalogNavigator(
             built
         }
     }
+    // A live refresh can withdraw the exact action behind a modal, even if the
+    // replacement uses the same row ID but shows a different question. Keep the currently composed targets
+    // visible to callbacks that were installed before that refresh.
+    val confirmationScope = Triple(screen, depth, category?.key to shownViewId)
+    val latestConfirmationScope by rememberUpdatedState(confirmationScope)
+    val currentItems = remember(rows) { rows.map { it.item } }
+    val latestItems by rememberUpdatedState(currentItems)
+    fun currentBars() = latestItems.filterIsInstance<ButtonBarItem>()
+    fun currentButtons() = currentBars().flatMap { it.buttons + it.more }.filter { it.enabled }
+    fun currentConfirmableItems() = latestItems.filter { item ->
+        when (item) {
+            is ActionItem -> !item.inert
+            is AsyncActionItem -> item.id !in runningAsyncActions && (item.gate == null || readGates[item.gate] == true)
+            is DocumentPickItem -> true
+            else -> false
+        }
+    }
+
     // A notice with nothing to press or read is passed over (docs/SPEC.md 7k, "Notices"), so the cursor
     // never rests where A does nothing.
     // A page's header is never a stop: the cursor opens on its button bar (docs/SPEC.md 7k, "Page anatomy").
@@ -591,7 +610,7 @@ fun CatalogNavigator(
         }
         confirmArmedId = null
         if (button.confirmTitle != null) {
-            confirmingButton = button
+            confirmingButton = CatalogConfirmation(confirmationScope, button, ::catalogButtonSignature)
             return
         }
         button.run(context)
@@ -600,7 +619,7 @@ fun CatalogNavigator(
 
     fun pressBar(bar: ButtonBarItem, slot: Int) {
         val button = bar.slots.getOrNull(slot)
-        if (button != null) pressButton(button) else if (bar.more.isNotEmpty()) moreBar = bar
+        if (button != null) pressButton(button) else if (bar.more.isNotEmpty()) moreBar = CatalogConfirmation(confirmationScope, bar, ::catalogBarSignature)
     }
 
     fun moveBar(direction: Int, repeat: Boolean) {
@@ -637,7 +656,7 @@ fun CatalogNavigator(
             is FolderPickItem -> pickers.pickFolder(item)
             is DocumentPickItem -> {
                 if (item.confirmTitle != null && confirmArmedId != item.id) {
-                    confirming = item
+                    confirming = CatalogConfirmation(confirmationScope, item, ::catalogItemConfirmationSignature)
                     return
                 }
                 confirmArmedId = null
@@ -666,7 +685,7 @@ fun CatalogNavigator(
                 // A fact or a state: A promises nothing on it, and does nothing (mytop-project/tracker#587).
                 if (item.inert) return
                 if (item.confirmTitle != null && confirmArmedId != item.id) {
-                    confirming = item
+                    confirming = CatalogConfirmation(confirmationScope, item, ::catalogItemConfirmationSignature)
                     return
                 }
                 confirmArmedId = null
@@ -682,7 +701,7 @@ fun CatalogNavigator(
                     return
                 }
                 if (item.confirmTitle != null && confirmArmedId != item.id) {
-                    confirming = item
+                    confirming = CatalogConfirmation(confirmationScope, item, ::catalogItemConfirmationSignature)
                     return
                 }
                 confirmArmedId = null
@@ -721,6 +740,8 @@ fun CatalogNavigator(
             is SubScreenItem -> host.openSubScreen(context, item)
         }
     }
+
+    val latestActivate by rememberUpdatedState<(CatalogItem) -> Unit>(::activate)
 
     // A picked search result: with a column, a result on a category's own
     // screen opens that category (its rows are the pane's first level);
@@ -842,59 +863,91 @@ fun CatalogNavigator(
         return
     }
 
-    moreBar?.let { bar ->
-        CatalogChoicePicker(
-            item = ChoiceItem(
-                id = "${ButtonBarItem.ID}_more",
-                title = ButtonBarItem.MORE_LABEL,
-                options = bar.more.map { ChoiceOption(it.id, it.shownLabel) },
-                current = null,
-                onSelect = { _, _ -> },
-            ),
-            onPick = { id ->
-                moreBar = null
-                bar.more.firstOrNull { it.id == id }?.let { pressButton(it) }
-            },
-            onDismiss = { moreBar = null },
-        )
-        return
+    moreBar?.let { pending ->
+        if (pending.resolve(confirmationScope, currentItems.filterIsInstance<ButtonBarItem>()) == null) {
+            LaunchedEffect(pending) { if (moreBar === pending) moreBar = null }
+        } else {
+            val bar = pending.target
+            CatalogChoicePicker(
+                item = ChoiceItem(
+                    id = "${ButtonBarItem.ID}_more",
+                    title = ButtonBarItem.MORE_LABEL,
+                    options = bar.more.map { ChoiceOption(it.id, it.shownLabel) },
+                    current = null,
+                    onSelect = { _, _ -> },
+                ),
+                onPick = { id ->
+                    if (moreBar === pending) {
+                        moreBar = null
+                        pending.resolve(latestConfirmationScope, currentBars())
+                            ?.more?.firstOrNull { it.id == id }?.let { current -> pressButton(current) }
+                    }
+                },
+                onDismiss = { if (moreBar === pending) moreBar = null },
+            )
+            return
+        }
     }
-    // A button that asks first: its question, Cancel first and under the cursor, then the button (docs/SPEC.md 7k,
-    // copy rule 9: in a modal the safe choice comes first).
-    confirmingButton?.let { button ->
-        CatalogChoicePicker(
-            item = ChoiceItem(
-                id = "${ButtonBarItem.ID}_confirm",
-                title = button.confirmTitle.orEmpty(),
-                options = listOf(ChoiceOption(CONFIRM_CANCEL, safeChoice(null, button.label)), ChoiceOption(button.id, button.label)),
-                current = CONFIRM_CANCEL,
-                onSelect = { _, _ -> },
-            ),
-            onPick = { picked ->
-                confirmingButton = null
-                if (picked == button.id) {
-                    button.run(context)
-                    refresh()
-                }
-            },
-            onDismiss = { confirmingButton = null },
-        )
-        return
+    // Ask against the exact button that was visible, not another action
+    // with the same ID after a live refresh or screen transition.
+    confirmingButton?.let { pending ->
+        if (pending.resolve(confirmationScope, currentButtons()) == null) {
+            LaunchedEffect(pending) { if (confirmingButton === pending) confirmingButton = null }
+        } else {
+            val button = pending.target
+            CatalogChoicePicker(
+                item = ChoiceItem(
+                    id = "${ButtonBarItem.ID}_confirm",
+                    title = button.confirmTitle.orEmpty(),
+                    options = listOf(ChoiceOption(CONFIRM_CANCEL, safeChoice(null, button.label)), ChoiceOption(button.id, button.label)),
+                    current = CONFIRM_CANCEL,
+                    onSelect = { _, _ -> },
+                ),
+                onPick = { picked ->
+                    if (confirmingButton === pending) {
+                        confirmingButton = null
+                        if (picked == button.id) {
+                            pending.resolve(latestConfirmationScope, currentButtons())?.let { current ->
+                                current.run(context)
+                                refresh()
+                            }
+                        }
+                    }
+                },
+                onDismiss = { if (confirmingButton === pending) confirmingButton = null },
+            )
+            return
+        }
     }
 
-    confirming?.let { item ->
-        ConfirmDialog(
-            question = item.confirmText ?: item.title,
-            action = item.title,
-            keep = item.confirmKeep,
-            onConfirm = {
-                confirming = null
-                // Marked as the yes, then pressed: the row's own path runs it as it always did.
-                confirmArmedId = item.id
-                activate(item)
-            },
-            onCancel = { confirming = null },
-        )
+    confirming?.let { pending ->
+        if (pending.resolve(confirmationScope, currentConfirmableItems()) == null) {
+            LaunchedEffect(pending) {
+                if (confirming === pending) {
+                    confirming = null
+                    confirmArmedId = null
+                }
+            }
+        } else {
+            val item = pending.target
+            ConfirmDialog(
+                question = item.confirmText ?: item.title,
+                action = item.title,
+                keep = item.confirmKeep,
+                onConfirm = {
+                    if (confirming === pending) {
+                        confirming = null
+                        // A stale modal callback must not arm a new or removed row.
+                        val current = pending.resolve(latestConfirmationScope, currentConfirmableItems())
+                        if (current != null) {
+                            confirmArmedId = current.id
+                            latestActivate(current)
+                        } else confirmArmedId = null
+                    }
+                },
+                onCancel = { if (confirming === pending) confirming = null },
+            )
+        }
     }
     infoRow?.let { item ->
         CatalogInfoSheet(host = host, item = item, status = statusById[item.id], onDismiss = { infoRow = null })
@@ -1398,6 +1451,22 @@ private fun CatalogPane(
 
 /** Whether a row has Info: a sentence beyond its title (the glyph, the Y Info hint, "More info available"). */
 internal fun hasInfo(item: CatalogItem): Boolean = !item.subtitle.isNullOrBlank()
+
+/** A page button's reviewed visible action; disabled or changed actions never transfer consent. */
+private fun catalogButtonSignature(button: PageButton): List<Any?> =
+    listOf(button.id, button.label, button.role, button.enabled, button.confirmTitle)
+
+private fun catalogBarSignature(bar: ButtonBarItem): List<Any?> =
+    listOf(bar.buttons.map(::catalogButtonSignature), bar.more.map(::catalogButtonSignature))
+
+/** Row IDs identify the logical action, not its transient status or progress. */
+private fun catalogItemConfirmationSignature(item: CatalogItem): List<Any?> =
+    listOf(item::class, item.id, item.title, item.confirmText, item.confirmKeep) + when (item) {
+        is ActionItem -> listOf(item.inert, item.leaves)
+        is AsyncActionItem -> listOf(item.gate)
+        is DocumentPickItem -> listOf(item.mimeType, item.createName, item.startIn)
+        else -> emptyList()
+    }
 
 /** What a row says about itself: the armed confirmation, else its live status and its explanation. */
 private fun catalogTip(item: CatalogItem, status: String?, confirmArmed: Boolean, explanation: Boolean = true): String? =
