@@ -151,6 +151,12 @@
     <string name="gamepad_copied_to_its_game_folder_as">Nothing is replaced</string>
     <string name="gamepad_its_update">Its update</string>
     <string name="gamepad_no_source_page_for_this_update">No source page for this update</string>
+    <string name="gamepad_update_source_unavailable">%1$s is unavailable</string>
+    <string name="gamepad_update_reported_version">Reported: %1$s</string>
+    <string name="gamepad_update_release_unconfirmed">Update version is no longer confirmed</string>
+    <string name="gamepad_update_release_unconfirmed_detail">The source reports a different version or no version. Check again before choosing a download.</string>
+    <string name="gamepad_update_check_source">Check source now</string>
+    <string name="gamepad_update_return_to_list">Return to Updates to review the latest offer.</string>
     <string name="gamepad_the_source_naming_the_newer_version">No source is linked. Add one under Sources, then try again.</string>
     <string name="gamepad_update_library_still_read">Your library is still being read</string>
     <string name="gamepad_update_opens_once_read">This update opens once it is done</string>

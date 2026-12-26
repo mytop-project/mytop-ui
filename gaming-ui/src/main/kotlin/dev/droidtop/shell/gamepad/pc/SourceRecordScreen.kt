@@ -3,7 +3,7 @@ package dev.droidtop.shell.gamepad.pc
 import dev.droidtop.library.settings.words
 import dev.droidtop.shell.gamepad.R
 import android.content.Context
-import dev.droidtop.library.GameLinks
+import dev.droidtop.library.SourceKey
 import dev.droidtop.library.GameNaming
 import dev.droidtop.library.GameUpdates
 import dev.droidtop.library.Library
@@ -53,22 +53,53 @@ object SourceRecordScreen {
      * The update of [entryId]'s game: its Downloads first, then its changelog, overview and details. [library] is asked
      * for only when the screen is opened.
      */
-    fun forUpdate(library: (Context) -> Library, entryId: String, title: String): CatalogScreen = CatalogScreen(
+    fun forUpdate(
+        library: (Context) -> Library,
+        entryId: String,
+        title: String,
+        offeredVersion: String? = null,
+        sourceKey: SourceKey? = null,
+    ): CatalogScreen = CatalogScreen(
         id = ID,
         title = title,
         subtitle = words(R.string.gamepad_its_update),
-        groups = { context -> groups(context, library(context), entryId) },
+        groups = { context -> groups(context, library(context), entryId, offeredVersion, sourceKey) },
         indexGroups = { _ -> emptyList() },
     )
 
-    private suspend fun groups(context: Context, library: Library, entryId: String): List<CatalogGroup> {
+    private suspend fun groups(
+        context: Context, library: Library, entryId: String, offeredVersion: String?, sourceKey: SourceKey?,
+    ): List<CatalogGroup> {
         // Waiting for the library to be read is the page's loading state (the host shows a loading row meanwhile).
-        val facet = when (val found = withContext(Dispatchers.IO) { lookUp(library, entryId) }) {
+        val facet = when (val found = withContext(Dispatchers.IO) { lookUp(library, entryId, offeredVersion, sourceKey) }) {
             is FacetLookup.Found -> found.facet
             else -> return listOf(CatalogGroup(id = "update_record_none", title = null, items = missingItems(found, library)))
         }
         val answer = library.sourceRecord(facet.source.key, facet.externalId)
         val record = answer.record
+        // A cached check is not permission to install a different release. The current record must confirm the exact
+        // offered version before the page exposes its download controls; ask the provider to refresh otherwise.
+        if (record != null && (record.externalId != facet.externalId ||
+                record.version?.let { GameUpdates.sameReportedVersion(it, facet.offeredVersion) } != true)) {
+            return listOf(
+                CatalogGroup(
+                    id = "update_record_changed", title = null,
+                    items = listOf(
+                        ActionItem(
+                            id = "update_record_changed_notice",
+                            title = words(R.string.gamepad_update_release_unconfirmed),
+                            subtitle = words(R.string.gamepad_update_release_unconfirmed_detail),
+                        ),
+                        AsyncActionItem(
+                            id = "update_record_recheck_source",
+                            title = words(R.string.gamepad_update_check_source),
+                            run = { _, _ -> library.checkSourceNow(SourceKey(facet.source.key, facet.externalId))
+                                ?: words(R.string.gamepad_update_return_to_list) },
+                        ),
+                    ),
+                ),
+            )
+        }
         val retry = answer.failure?.takeUnless { answer.unsupported }?.let { failure ->
             // Asks the source again and says what it answered; the catalog host rebuilds these groups after the action,
             // so the page then shows the new answer.
@@ -91,7 +122,9 @@ object SourceRecordScreen {
             items = listOf(
                 ActionItem(
                     id = "update_record_available",
-                    title = GameUpdates.availableLabel(record?.version ?: facet.entry.availableUpdate ?: "a newer version"),
+                    title = if (GameUpdates.relation(facet.offeredVersion, facet.installed) == GameUpdates.Relation.UNORDERED) {
+                        words(R.string.gamepad_update_reported_version, facet.offeredVersion)
+                    } else GameUpdates.availableLabel(facet.offeredVersion),
                     subtitle = GameUpdates.installedLabel(facet.installed),
                 ),
             ),
@@ -296,9 +329,12 @@ object SourceRecordScreen {
             ActionItem(id = "update_record_gone", title = words(R.string.gamepad_update_game_gone), subtitle = words(R.string.gamepad_update_game_gone_line)),
             NestedScreenItem(id = "update_record_folders", title = words(R.string.gamepad_game_folders), registryId = dev.droidtop.library.settings.GamingSettingsCatalog.GAME_FOLDERS_SCREEN),
         )
-        FacetLookup.SourceGone -> listOf(
-            ActionItem(id = "update_record_no_page", title = words(R.string.gamepad_no_source_page_for_this_update), subtitle = words(R.string.gamepad_update_source_gone)),
+        is FacetLookup.SourceGone -> listOf(
+            ActionItem(id = "update_record_no_page", title = words(R.string.gamepad_update_source_unavailable, found.source), subtitle = words(R.string.gamepad_update_source_gone)),
             NestedScreenItem(id = "update_record_plugins", title = words(R.string.gamepad_open_plugins), registryId = dev.droidtop.library.integrations.AcquireContentSources.PLUGINS_SCREEN_ID),
+        )
+        FacetLookup.OfferChanged -> listOf(
+            ActionItem(id = "update_record_changed_notice", title = words(R.string.gamepad_update_release_unconfirmed), subtitle = words(R.string.gamepad_update_return_to_list)),
         )
         FacetLookup.NoLink -> listOf(
             ActionItem(id = "update_record_no_page", title = words(R.string.gamepad_no_source_page_for_this_update), subtitle = words(R.string.gamepad_the_source_naming_the_newer_version)),
@@ -329,6 +365,7 @@ internal class UpdateFacet(
     val source: UpdateSources.Source,
     val externalId: String,
     val installed: String?,
+    val offeredVersion: String,
 )
 
 /** What [lookUp] found for an update's page: the page's facts, or why there is none. */
@@ -345,7 +382,10 @@ internal sealed interface FacetLookup {
     data object NoLink : FacetLookup
 
     /** The source the game links is not installed or not on. */
-    data object SourceGone : FacetLookup
+    data class SourceGone(val source: String) : FacetLookup
+
+    /** The list's selected offer changed before it was opened. */
+    data object OfferChanged : FacetLookup
 }
 
 /** How long the update page waits for the library to be read before it says so. */
@@ -365,14 +405,20 @@ private suspend fun waitForLibrary(library: Library): List<LibraryEntry>? {
  * library when it is still being read, as Computers does: an update opened before the read finished said "No source
  * page for this update" (the UI review, 2026-12-11). IO.
  */
-internal suspend fun lookUp(library: Library, entryId: String): FacetLookup {
+internal suspend fun lookUp(
+    library: Library, entryId: String, offeredVersion: String? = null, sourceKey: SourceKey? = null,
+): FacetLookup {
     val entries = waitForLibrary(library) ?: return FacetLookup.StillReading
     val group = LibraryGrouping.group(entries).firstOrNull { group -> group.displayEntry.id == entryId || entryId in group.entriesByPath }
         ?: return FacetLookup.NotInLibrary
-    val links: GameLinks = library.gameLinks(group.entriesByPath.keys) ?: return FacetLookup.NoLink
-    val link = links.updateLink ?: return FacetLookup.NoLink
-    val source = library.updateSources().firstOrNull { it.key == link.source } ?: return FacetLookup.SourceGone
+    val current = group.game.availableUpdate ?: return FacetLookup.OfferChanged
+    if (offeredVersion != null && !GameUpdates.sameReportedVersion(current, offeredVersion)) return FacetLookup.OfferChanged
+    val links = library.gameUpdateLinks(group.entriesByPath.keys).values.flatten()
+    val sources = library.updateSources().associateBy { it.key }
+    val link = GameUpdates.sourceLinkFor(current, links, sources.keys, sourceKey)
+        ?: return if (sourceKey != null) FacetLookup.OfferChanged else FacetLookup.NoLink
+    val source = sources[link.source] ?: return FacetLookup.SourceGone(link.source)
     return FacetLookup.Found(
-        UpdateFacet(group.displayEntry, GameNaming.displayName(group.game.name), source, link.externalId, group.game.defaultVersion?.version),
+        UpdateFacet(group.displayEntry, GameNaming.displayName(group.game.name), source, link.externalId, group.game.defaultVersion?.version, current),
     )
 }
