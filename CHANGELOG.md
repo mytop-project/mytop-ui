@@ -3,6 +3,14 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.7.0]
+
+### Added
+- Shared status-grouped update dashboard model for host-supplied offers and jobs.
+
+### Fixed
+- The catalog cursor keeps its item identity when a live list changes.
+
 ## [0.6.3]
 
 Home fits at large interface sizes, from the OniiDroid plan of 2026-12-11. The public API is unchanged.

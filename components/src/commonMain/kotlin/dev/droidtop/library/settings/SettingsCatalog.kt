@@ -481,6 +481,8 @@ class CatalogScreen(
      * main thread; it only records the id. A renderer that draws every view at once never calls it.
      */
     val onStripView: ((String) -> Unit)? = null,
+    /** Task lists such as Updates must expose their actual state and source on every row, independent of Info preferences. */
+    val showRowSummaries: Boolean = false,
 )
 
 /**

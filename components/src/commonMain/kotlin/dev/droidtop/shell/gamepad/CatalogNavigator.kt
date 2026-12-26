@@ -217,6 +217,8 @@ fun CatalogNavigator(
     val stack = rememberSaveable(saver = catalogStackSaver(root)) { mutableStateListOf(root) }
     // Selection is per-depth so popping restores where the user was.
     val selectionByDepth = rememberSaveable(saver = selectionByDepthSaver) { mutableStateMapOf<Int, Int>() }
+    // The stable item, not its position, survives inserts, removals and moves between status sections.
+    val selectedIdByDepth = rememberSaveable(saver = selectionIdsByDepthSaver) { mutableStateMapOf<Int, String>() }
     // And so is the scroll: one list shows every depth, so coming back
     // from a sub-screen found the list where the sub-screen had left it
     // and scrolled the restored row to the top, and the row under the
@@ -429,8 +431,23 @@ fun CatalogNavigator(
         }
         return null
     }
-    val selected = (selectionByDepth[depth] ?: 0).coerceIn(0, (rows.lastIndex).coerceAtLeast(0))
-        .let { if (isStop(it)) it else nextStop(it, +1) ?: nextStop(it, -1) ?: it }
+    val anchor = selectedIdByDepth[depth]
+    val priorIndex = selectionByDepth[depth] ?: 0
+    val rowIds = remember(rows) { rows.map { it.item.id } }
+    val selected = catalogFocusIndex(rowIds, anchor, priorIndex, ::isStop)
+    LaunchedEffect(screen.id, depth, rows, selected, loadingPending, anchor, priorIndex) {
+        // A deliberate press after composition beats a deferred refresh's anchor.
+        if (!loadingPending && rows.isNotEmpty() && selectedIdByDepth[depth] == anchor &&
+            (selectionByDepth[depth] ?: 0) == priorIndex) {
+            val current = rows[selected].item.id
+            if (anchor != null && anchor != current) {
+                confirmArmedId = null
+                barSlotByDepth.remove(depth)
+            }
+            selectedIdByDepth[depth] = current
+            selectionByDepth[depth] = selected
+        }
+    }
 
     fun refresh() {
         version++
@@ -458,8 +475,10 @@ fun CatalogNavigator(
     // then activate" -- if that cleared the arm, touch could never confirm
     // (it could not remove a games root without a controller, 2026-09-11).
     fun setSelected(index: Int) {
-        if (selectionByDepth[depth] != index) confirmArmedId = null
+        val id = rows.getOrNull(index)?.item?.id
+        if (selectedIdByDepth[depth] != id) confirmArmedId = null
         selectionByDepth[depth] = index
+        if (id != null) selectedIdByDepth[depth] = id else selectedIdByDepth.remove(depth)
     }
 
     // The system's pickers, shared with the companion's catalog host (CatalogPickers).
@@ -508,6 +527,7 @@ fun CatalogNavigator(
         categoryKey = target.key
         confirmArmedId = null
         selectionByDepth[0] = 0
+        selectedIdByDepth.remove(0)
         scrollByDepth.clear()
         scope.launch { listState.scrollToItem(0) }
     }
@@ -630,6 +650,7 @@ fun CatalogNavigator(
                     scrollByDepth[stack.lastIndex] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
                     stack.add(item.opens ?: return)
                     selectionByDepth[stack.lastIndex] = 0
+                    selectedIdByDepth.remove(stack.lastIndex)
                     refresh()
                 } else item.notice.action?.let { action ->
                     scope.launch {
@@ -690,6 +711,7 @@ fun CatalogNavigator(
                     scrollByDepth[stack.lastIndex] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
                     stack.add(child)
                     selectionByDepth[stack.lastIndex] = 0
+                    selectedIdByDepth.remove(stack.lastIndex)
                     refresh()
                 } else {
                     statusById[item.id] = "Screen unavailable"
@@ -725,6 +747,7 @@ fun CatalogNavigator(
                 pushes.forEach { (_, pushed) ->
                     stack.add(pushed)
                     selectionByDepth[stack.lastIndex] = 0
+                    selectedIdByDepth.remove(stack.lastIndex)
                 }
                 if (pushes.isNotEmpty()) refresh()
                 return
@@ -758,12 +781,14 @@ fun CatalogNavigator(
             pages.forEach { page ->
                 stack.add(page)
                 selectionByDepth[stack.lastIndex] = 0
+                selectedIdByDepth.remove(stack.lastIndex)
             }
             refresh()
         } else if (categoryMode && result.target.id != screen.id) {
             scrollByDepth[stack.lastIndex] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
             stack.add(result.target)
             selectionByDepth[stack.lastIndex] = 0
+            selectedIdByDepth.remove(stack.lastIndex)
             refresh()
         }
         // else: same screen, already showing -- the effect below moves the
@@ -1088,6 +1113,7 @@ fun CatalogNavigator(
                 // A plugin's panel: its icon before its title, its rows' subtitles one line each (tracker#515).
                 titleIcon = screen.iconFile.takeIf { paneTitle != null },
                 panel = screen.panel,
+                showRowSummaries = screen.showRowSummaries,
                 hint = screen.subtitle,
                 rows = rows,
                 selected = selected,
@@ -1213,6 +1239,7 @@ private fun CatalogPane(
     title: String?,
     titleIcon: String? = null,
     panel: Boolean = false,
+    showRowSummaries: Boolean = false,
     hint: String?,
     rows: List<CatalogRow>,
     selected: Int,
@@ -1243,7 +1270,8 @@ private fun CatalogPane(
     // With "Info text: Under each row" a row's sentence is on the row itself, and the focus line keeps only
     // what changes (a status, an armed confirmation); the screen's own explanation is the line's fallback.
     val context = host.rememberContext()
-    val underRows = remember(rows) { host.infoUnderRows(context) }
+    val preferredUnderRows = remember(rows) { host.infoUnderRows(context) }
+    val underRows = showRowSummaries || preferredUnderRows
     // In a narrow pane (the Quick Menu) the focused row's sentence opens under that row, and the strip at the foot
     // keeps only what changes, so the footer is the pane's hints, not a paragraph (mytop-project/tracker#739).
     val narrow = LocalNarrowPane.current
@@ -1349,6 +1377,7 @@ private fun CatalogPane(
                             row = row,
                             infoUnderRow = underRows || (narrow && isSelected),
                             oneLineSummary = panel,
+                            compactSummaries = showRowSummaries,
                             locked = (row.item as? AsyncActionItem)?.gate?.let { readGates[it] != true } ?: false,
                             isSelected = isSelected,
                             confirmArmed = confirmArmedId == row.item.id,
@@ -1601,6 +1630,21 @@ fun catalogStackSaver(root: CatalogScreen): Saver<SnapshotStateList<CatalogScree
 )
 
 /** Each depth's selected row, flattened into one savable list. */
+private val selectionIdsByDepthSaver: Saver<SnapshotStateMap<Int, String>, Any> = listSaver(
+    save = { byDepth -> byDepth.flatMap { (depth, id) -> listOf(depth, id) } },
+    restore = { values ->
+        mutableStateMapOf<Int, String>().apply {
+            var i = 0
+            while (i + 1 < values.size) {
+                val depth = values[i] as? Int ?: break
+                val id = values[i + 1] as? String ?: break
+                put(depth, id)
+                i += 2
+            }
+        }
+    },
+)
+
 val selectionByDepthSaver: Saver<SnapshotStateMap<Int, Int>, Any> = listSaver(
     save = { byDepth -> byDepth.flatMap { (depth, row) -> listOf(depth, row) } },
     restore = { values ->
@@ -1693,6 +1737,7 @@ private fun CatalogRowView(
     locked: Boolean,
     // Every subtitle shown as one line, as [CatalogItem.summaryShown] asks for one row (a plugin's panel, tracker#515).
     oneLineSummary: Boolean = false,
+    compactSummaries: Boolean = false,
     isSelected: Boolean,
     confirmArmed: Boolean,
     status: String?,
@@ -1728,12 +1773,12 @@ private fun CatalogRowView(
     val sample = (item as? ChoiceItem)?.sampleScale?.takeIf { isSelected }
     if (sample != null) {
         Column(Modifier.fillMaxWidth()) {
-            CatalogMenuRow(item, value, status, locked, placeholder, chevron, isSelected, confirmArmed, infoUnderRow, oneLineSummary, toggle, slider, onClick, onLongClick, onAdjust)
+            CatalogMenuRow(item, value, status, locked, placeholder, chevron, isSelected, confirmArmed, infoUnderRow, oneLineSummary, compactSummaries, toggle, slider, onClick, onLongClick, onAdjust)
             Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { ChoiceSample(1f, TypeRole.body) }
         }
         return
     }
-    CatalogMenuRow(item, value, status, locked, placeholder, chevron, isSelected, confirmArmed, infoUnderRow, oneLineSummary, toggle, slider, onClick, onLongClick, onAdjust)
+    CatalogMenuRow(item, value, status, locked, placeholder, chevron, isSelected, confirmArmed, infoUnderRow, oneLineSummary, compactSummaries, toggle, slider, onClick, onLongClick, onAdjust)
 }
 
 @Composable
@@ -1748,6 +1793,7 @@ private fun CatalogMenuRow(
     confirmArmed: Boolean,
     infoUnderRow: Boolean,
     oneLineSummary: Boolean,
+    compactSummaries: Boolean,
     toggle: ToggleItem?,
     slider: SliderItem?,
     onClick: () -> Unit,
@@ -1781,7 +1827,8 @@ private fun CatalogMenuRow(
         // MenuRow's own `ownScrollKeeping` doc comment for why a second,
         // independent scroll animation here was the real jank.
         ownScrollKeeping = true,
-        uniformHeight = true,
+        uniformHeight = !compactSummaries,
+        subtitleLines = 2,
         // The row's sentence: under the row when the person chose that (Info text), else on the focus line,
         // with the info glyph saying there is one (docs/SPEC.md 7k, "Explanations").
         // A summary row (a plugin card, a catalog row: tracker#514) always shows its one line, whatever the choice.

@@ -342,3 +342,22 @@ null) fills the Quick Menu's sections that read and change the machine; null kee
 `GamingThermal(level: GamingThermalLevel, celsius: Int?)`, levels `NORMAL`, `WARM`, `HOT`, `CRITICAL`, mapped by the
 host from its own readings. `GamingStatusReadout` draws `GamingThermalGlyph` (a thermometer, filled by level, in the
 danger ink from `HOT`) only from `WARM`, and says it in the cluster's spoken description.
+
+## Update dashboard
+
+The common settings package provides `UpdateDashboardEntry<T>`,
+`UpdatePhase` and `UpdateDashboard<T>` for one status-grouped Updates
+page. Supply one stable ID per actual offer or job. Available, in-progress,
+needs-attention and current rows are exclusive. Mark only directly executable
+ready offers `batchReady`; never mark the host application's own update or
+manual source review. `groups(category, title, item)` produces ordinary
+CatalogGroups, with localized titles provided by the host, so Gaming, desktop,
+mobile and companion render the same page. Job state, update checks, launch
+permissions, revalidating batches and installing updates remain host-owned.
+
+Hosts that build task-oriented catalog screens set
+`CatalogScreen.showRowSummaries = true` to show the state and source beneath
+every row even when the person normally keeps Settings explanations in Info.
+Gaming uses the natural row height (at least the standard touch/selection
+target) rather than reserving unused summary space. This adds a constructor
+parameter in the 0.7 API; rebuild consuming hosts.
