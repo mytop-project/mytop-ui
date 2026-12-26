@@ -639,6 +639,33 @@ internal fun LibrarySearchDialog(
             dev.droidtop.library.integrations.IntegrationStore.available(context, dev.droidtop.library.integrations.IntegrationCapability.ACQUIRE_CONTENT)
         }
     }
+    // Snapshot destination metadata once per view/explicit refresh, not per typed character.
+    // The real pick is still revalidated by openHit when a Get card is selected.
+    val discoveryDestinations by produceState<DiscoveryDestinations?>(null, getGames, systemId, systemFolder, searchTick) {
+        if (getGames) {
+            value = null
+            value = try {
+                withContext(Dispatchers.IO) {
+                    val systems = dev.droidtop.library.consoles.ConsoleSystemsRepository.allSystems(context)
+                    DiscoveryDestinations(
+                        systems,
+                        dev.droidtop.library.consoles.SystemFolders.all(context, systems.associateBy { it.id }),
+                        dev.droidtop.library.GamesRoots.configured(context),
+                        dev.droidtop.library.GamesRoots.current(context).firstOrNull(),
+                    )
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("droidtop.search", "source destination preview failed", e)
+                null
+            }
+        }
+    }
+    fun canGetDiscovery(hit: SourceHit): Boolean = hit.source.canGet(hit.result) &&
+        (systemFolder != null || discoveryDestinations?.let { snapshot ->
+            SourceDestinations.pick(systemId, null, hit.result.platform, snapshot.systems, snapshot.folders, snapshot.roots, snapshot.firstRoot).folder != null
+        } == true)
     val scopedToSystem = GetGamesEntry.searchSystem(systemId) != null && sourcePlatform == null
     fun handoffRows(q: String): List<LocalSearchRow> =
         handoffs.filter { dev.droidtop.library.integrations.IntegrationHandoff.covers(it.argumentsTemplate, scopedToSystem) }.map { integration ->
@@ -682,11 +709,11 @@ internal fun LibrarySearchDialog(
     // never a dead end: a result with no folder to go to opens a page that says which one is missing.
     // A result that carries `get` is fetched from its row as a job (docs/SPEC.md 13, "Get from the row"); the search stays
     // open and says so. Without `get`, or with no folder to put it in, the result's page opens (it says what is missing).
-    fun openHit(hit: SourceHit) {
+    fun openHit(hit: SourceHit, direct: Boolean = true) {
         coroutineScope.launch {
             val pick = SourceDestinations.resolve(context, systemId, systemFolder, hit.result.platform)
             val folder = pick.folder
-            if (folder != null && hit.source.canGet(hit.result)) {
+            if (direct && folder != null && hit.source.canGet(hit.result)) {
                 statusLine = SourceGets.startedLine(hit.result.title)
                 SourceGets.start(context, hit, pick.systemId, pick.systemName, folder) { statusLine = it }
             } else {
@@ -738,6 +765,10 @@ internal fun LibrarySearchDialog(
         // Discovery uses the same search and explicit live request, but exposes the scope before results.
         val onlineAction = if (text.isBlank()) words(R.string.gamepad_sources_featured_now)
             else words(R.string.gamepad_search_the_sources_for, text.trim())
+        if (getGames && text.isBlank() && !live) {
+            add(SearchLine.Header(words(R.string.gamepad_discovery_explore)))
+            add(SearchLine.Note(words(R.string.gamepad_discovery_explore_hint)))
+        }
         if (getGames && mayRequestDiscoveryLive(live, offline, state.sources.size)) {
             add(SearchLine.Entry("search_sources", onlineAction, subtitle = words(R.string.gamepad_discovery_saved_hint)) {
                 approvedSourceLabel = null
@@ -783,60 +814,71 @@ internal fun LibrarySearchDialog(
         }
         // One result as one line. A source's row says what pressing it does: Get when it can be fetched from here, else
         // it opens; a game from several places asks where from.
-        fun rowLine(row: SearchRow): SearchLine = SearchLine.Entry(
-            "row:${row.kind}:${row.key}",
-            row.title,
-            // One game from several sources names them all (mytop-project/tracker#825: "from F95zone · LewdCorner").
-            subtitle = sourcesLine(row.choices.map { UnifiedSearch.placeOf(it) }) ?: row.detail,
-            art = row.hit?.result?.artUrl?.takeIf { it.isNotBlank() },
-            value = when {
-                row.others.isNotEmpty() -> "${row.choices.size} places"
-                else -> row.hit?.let { if (it.source.canGet(it.result)) "Get" else null }
-            },
-            icon = row.icon,
-            discovery = if (getGames) row.hit?.let { hit ->
-                fun evidenceOf(sourceHit: SourceHit): DiscoveryEvidence {
-                    val evidence = state.sources.firstOrNull { it.source.id == sourceHit.source.id }
-                    return discoveryEvidence(live, evidence == null || evidence.pending, evidence?.failure != null)
-                }
-                val provenance = row.choices.mapNotNull { choice ->
-                    choice.hit?.let { sourceHit ->
-                        val freshness = when (evidenceOf(sourceHit)) {
-                            DiscoveryEvidence.SAVED -> words(R.string.gamepad_source_results_saved)
-                            DiscoveryEvidence.LIVE -> words(R.string.gamepad_source_results_live)
-                            DiscoveryEvidence.LIVE_PENDING -> words(R.string.gamepad_discovery_checking_saved)
-                            DiscoveryEvidence.LIVE_FAILED -> words(R.string.gamepad_discovery_saved_unavailable)
-                        }
-                        "${sourceHit.source.label} · $freshness"
+        fun rowLine(row: SearchRow): SearchLine {
+            val rowHit = row.hit
+            val advertisedDirect = getGames && rowHit?.let(::canGetDiscovery) == true
+            return SearchLine.Entry(
+                "row:${row.kind}:${row.key}",
+                row.title,
+                // One game from several sources names them all (mytop-project/tracker#825: "from F95zone · LewdCorner").
+                subtitle = sourcesLine(row.choices.map { UnifiedSearch.placeOf(it) }) ?: row.detail,
+                art = row.hit?.result?.artUrl?.takeIf { it.isNotBlank() },
+                value = when {
+                    row.others.isNotEmpty() -> "${row.choices.size} places"
+                    else -> row.hit?.let { if (it.source.canGet(it.result)) "Get" else null }
+                },
+                icon = row.icon,
+                discovery = if (getGames) row.hit?.let { hit ->
+                    fun evidenceOf(sourceHit: SourceHit): DiscoveryEvidence {
+                        val evidence = state.sources.firstOrNull { it.source.id == sourceHit.source.id }
+                        return discoveryEvidence(live, evidence == null || evidence.pending, evidence?.failure != null)
                     }
-                }.distinct().joinToString(" / ")
-                DiscoveryCardInfo(
-                    provenance = provenance,
-                    networkArt = !offline && evidenceOf(hit) == DiscoveryEvidence.LIVE,
-                    detail = listOfNotNull(hit.result.subtitle, hit.result.version, hit.result.sizeLabel)
-                        .filter(String::isNotBlank).distinct().joinToString(" · ").ifBlank { null },
-                    action = if (row.others.isNotEmpty()) words(R.string.gamepad_discovery_choose_source)
-                        else if (hit.source.canGet(hit.result)) words(R.string.gamepad_discovery_get_or_details)
-                        else words(R.string.gamepad_discovery_view_details),
-                )
-            } else null,
-        ) {
-            if (row.others.isNotEmpty()) choosing = row.key else pick(row)
+                    val provenance = row.choices.mapNotNull { choice ->
+                        choice.hit?.let { sourceHit ->
+                            val freshness = when (evidenceOf(sourceHit)) {
+                                DiscoveryEvidence.SAVED -> words(R.string.gamepad_source_results_saved)
+                                DiscoveryEvidence.LIVE -> words(R.string.gamepad_source_results_live)
+                                DiscoveryEvidence.LIVE_PENDING -> words(R.string.gamepad_discovery_checking_saved)
+                                DiscoveryEvidence.LIVE_FAILED -> words(R.string.gamepad_discovery_saved_unavailable)
+                            }
+                            "${sourceHit.source.label} · $freshness"
+                        }
+                    }.distinct().joinToString(" / ")
+                    DiscoveryCardInfo(
+                        provenance = provenance,
+                        networkArt = !offline && evidenceOf(hit) == DiscoveryEvidence.LIVE,
+                        detail = listOfNotNull(hit.result.subtitle, hit.result.version, hit.result.sizeLabel)
+                            .filter(String::isNotBlank).distinct().joinToString(" · ").ifBlank { null },
+                        action = if (row.others.isNotEmpty()) words(R.string.gamepad_discovery_choose_source)
+                            else if (advertisedDirect) words(R.string.gamepad_discovery_get)
+                            else words(R.string.gamepad_discovery_view_details),
+                    )
+                } else null,
+            ) {
+                if (row.others.isNotEmpty()) choosing = row.key
+                else if (getGames && rowHit != null) openHit(rowHit, direct = advertisedDirect)
+                else pick(row)
+            }
         }
         val choosingRow = choosing?.let { picked -> state.rows.firstOrNull { it.key == picked } }
         if (choosingRow != null) {
             // The same game from several places: where from, then that one's page (owner, 2026-10-16). B goes back.
             add(SearchLine.Header("${choosingRow.title}: where from"))
             choosingRow.choices.forEach { choice ->
+                val choiceHit = choice.hit
+                val choiceDirect = getGames && choiceHit?.let(::canGetDiscovery) == true
                 add(
                     SearchLine.Entry(
                         "choice:${choice.kind}:${choice.key}",
                         UnifiedSearch.placeOf(choice),
                         subtitle = listOfNotNull(choice.title.takeIf { it != choosingRow.title }, choice.hit?.result?.columns?.joinToString(" · ")).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null },
-                        value = choice.hit?.let { if (it.source.canGet(it.result)) "Get" else null },
+                        value = choiceHit?.let {
+                            if (getGames) words(if (choiceDirect) R.string.gamepad_discovery_get else R.string.gamepad_discovery_view_details)
+                            else if (it.source.canGet(it.result)) "Get" else null
+                        },
                     ) {
                         choosing = null
-                        pick(choice)
+                        if (getGames && choiceHit != null) openHit(choiceHit, direct = choiceDirect) else pick(choice)
                     },
                 )
             }
@@ -850,7 +892,7 @@ internal fun LibrarySearchDialog(
                 // Which answer these are, in one word (mytop-project/tracker#937): the sources' saved lists until the press,
                 // then what they answered live.
                 val kind = words(if (live) R.string.gamepad_source_results_live else R.string.gamepad_source_results_saved)
-                val heading = if (state.featured) FEATURED else dev.droidtop.library.integrations.GetGamesEntry.NEW_GAMES
+                val heading = if (state.featured && getGames) words(R.string.gamepad_discovery_featured_sources) else if (state.featured) FEATURED else dev.droidtop.library.integrations.GetGamesEntry.NEW_GAMES
                 add(SearchLine.Header(if (getGames) heading else "$heading · $kind"))
                 new.forEach { row -> add(rowLine(row)) }
             }
@@ -1318,6 +1360,13 @@ private sealed interface SearchLine {
         override val onPick: () -> Unit,
     ) : Stop
 }
+
+private data class DiscoveryDestinations(
+    val systems: List<dev.droidtop.library.consoles.ConsoleSystemDef>,
+    val folders: List<Pair<File, dev.droidtop.library.consoles.ConsoleSystemDef>>,
+    val roots: List<File>,
+    val firstRoot: File?,
+)
 
 private data class DiscoveryCardInfo(val provenance: String, val detail: String?, val action: String, val networkArt: Boolean)
 

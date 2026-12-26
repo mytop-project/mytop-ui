@@ -213,7 +213,10 @@
     <string name="gamepad_discovery_checking_saved">Saved · checking source</string>
     <string name="gamepad_discovery_saved_unavailable">Saved · source unavailable</string>
     <string name="gamepad_discovery_choose_source">Choose source</string>
-    <string name="gamepad_discovery_get_or_details">Get / details</string>
+    <string name="gamepad_discovery_get">Get</string>
+    <string name="gamepad_discovery_explore">Explore your sources</string>
+    <string name="gamepad_discovery_explore_hint">Find featured games from the sources you enable, or search for a title.</string>
+    <string name="gamepad_discovery_featured_sources">Featured by your sources</string>
     <string name="gamepad_discovery_view_details">View details</string>
     <string name="gamepad_discovery_scope_pc">PC games</string>
     <string name="gamepad_discovery_scope_system">Selected game system</string>
