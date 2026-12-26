@@ -79,8 +79,7 @@ object SourceRecordScreen {
         val record = answer.record
         // A cached check is not permission to install a different release. The current record must confirm the exact
         // offered version before the page exposes its download controls; ask the provider to refresh otherwise.
-        if (record != null && (record.externalId != facet.externalId ||
-                record.version?.let { GameUpdates.sameReportedVersion(it, facet.offeredVersion) } != true)) {
+        if (record != null && !record.confirmsRelease(facet.externalId, facet.offeredVersion)) {
             return listOf(
                 CatalogGroup(
                     id = "update_record_changed", title = null,

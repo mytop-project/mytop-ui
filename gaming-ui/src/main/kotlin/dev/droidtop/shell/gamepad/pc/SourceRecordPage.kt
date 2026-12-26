@@ -122,7 +122,16 @@ internal suspend fun getDownload(
             say("${source.label} checks the browser first")
             if (!library.passSourceCheck(source.key)) return "${source.label}'s check was not passed, so nothing was downloaded"
         }
-        return library.downloadUpdateParts(source.key, externalId, picked.parts, record.version, gameName, newest) { status -> say(status) }
+        val parts = if (picked.parts.any { it.url == null }) {
+            if (library.sourceSignedOut(source.key)) {
+                say("Sign in to ${source.label} to get download links")
+                if (!library.signInToSource(source.key)) return "Not signed in to ${source.label}, so nothing was downloaded"
+            }
+            library.freshDownload(source.key, externalId, picked, record.downloads, record.version)
+                ?.parts?.takeIf { it.isNotEmpty() }
+                ?: return "The selected release could not be confirmed. Open its update page again."
+        } else picked.parts
+        return library.downloadUpdateParts(source.key, externalId, parts, record.version, gameName, newest) { status -> say(status) }
     }
     if (picked.url == null && sitePage != null && library.sourceNeedsCheck(source.key)) {
         return if (pageFallback) pickOnSitePage() else DownloadPick.NOTHING_STARTED
@@ -138,13 +147,15 @@ internal suspend fun getDownload(
     // over (mytop-project/tracker#599). A mirror with no link is looked up in the record asked again first: the token of a
     // saved record goes stale when the source's page changes. Only a mirror that still has no link goes to the source's
     // job, with the fresh token.
-    var use = if (picked.url != null) picked else library.freshDownload(source.key, externalId, picked, record.downloads) ?: picked
+    var refreshed = if (picked.url != null) picked else library.freshDownload(source.key, externalId, picked, record.downloads, record.version)
     // Still no address, and the source's links are for signed-in people: its sign-in, not "no link now".
-    if (use.url == null && library.sourceSignedOut(source.key)) {
+    if (refreshed?.url == null && library.sourceSignedOut(source.key)) {
         say("Sign in to ${source.label} to get download links")
         if (!library.signInToSource(source.key)) return "Not signed in to ${source.label}, so nothing was downloaded"
-        use = library.freshDownload(source.key, externalId, picked, record.downloads) ?: use
+        refreshed = library.freshDownload(source.key, externalId, picked, record.downloads, record.version)
     }
+    // A token without a confirming fresh record is stale. Do not reuse it or switch to a different release.
+    val use = refreshed ?: return "The selected release could not be confirmed. Open its update page again."
     val url = use.url
     val outcome = if (url != null) {
         library.openUpdateLink(source.key, externalId, url, record.url.takeIf { pageFallback }, record.version, gameName, newest) { status -> say(status) }
