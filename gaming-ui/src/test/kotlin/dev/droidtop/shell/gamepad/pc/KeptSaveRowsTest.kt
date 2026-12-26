@@ -21,10 +21,10 @@ class KeptSaveRowsTest {
     private val fromHere = ComputerSaves.KeptCopy(pc, "Legion Go", files = 1, newestMs = 9 * day)
 
     @Test
-    fun `each kept copy is a Details row that asks to bring it back`() {
+    fun `each kept copy is a Details row that asks to restore it`() {
         var asked: ComputerSaves.KeptCopy? = null
         val rows = keptSaveRows(listOf(fromPc, fromHere), restoring = null, now = 12 * day) { asked = it }
-        assertEquals(listOf("Bring back saves from PC", "Bring back saves from Legion Go"), rows.map { it.title })
+        assertEquals(listOf("Restore saves from PC", "Restore saves from Legion Go"), rows.map { it.title })
         assertEquals("2 days ago", rows[0].value)
         assertTrue(rows[0].subtitle!!.startsWith("3 files"))
         assertTrue(rows.all { it.tab == PageTab.DETAILS })
