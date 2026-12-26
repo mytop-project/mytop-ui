@@ -795,16 +795,24 @@ internal fun LibrarySearchDialog(
             },
             icon = row.icon,
             discovery = if (getGames) row.hit?.let { hit ->
-                val evidence = state.sources.firstOrNull { it.source.id == hit.source.id }
-                val provenance = when (discoveryEvidence(live, evidence == null || evidence.pending, evidence?.failure != null)) {
-                    DiscoveryEvidence.SAVED -> words(R.string.gamepad_source_results_saved)
-                    DiscoveryEvidence.LIVE -> words(R.string.gamepad_source_results_live)
-                    DiscoveryEvidence.LIVE_PENDING -> words(R.string.gamepad_discovery_checking_saved)
-                    DiscoveryEvidence.LIVE_FAILED -> words(R.string.gamepad_discovery_saved_unavailable)
+                fun evidenceOf(sourceHit: SourceHit): DiscoveryEvidence {
+                    val evidence = state.sources.firstOrNull { it.source.id == sourceHit.source.id }
+                    return discoveryEvidence(live, evidence == null || evidence.pending, evidence?.failure != null)
                 }
-                val places = row.choices.map { UnifiedSearch.placeOf(it) }.distinct().joinToString(" · ")
+                val provenance = row.choices.mapNotNull { choice ->
+                    choice.hit?.let { sourceHit ->
+                        val freshness = when (evidenceOf(sourceHit)) {
+                            DiscoveryEvidence.SAVED -> words(R.string.gamepad_source_results_saved)
+                            DiscoveryEvidence.LIVE -> words(R.string.gamepad_source_results_live)
+                            DiscoveryEvidence.LIVE_PENDING -> words(R.string.gamepad_discovery_checking_saved)
+                            DiscoveryEvidence.LIVE_FAILED -> words(R.string.gamepad_discovery_saved_unavailable)
+                        }
+                        "${sourceHit.source.label} · $freshness"
+                    }
+                }.distinct().joinToString(" / ")
                 DiscoveryCardInfo(
-                    provenance = "$places · $provenance",
+                    provenance = provenance,
+                    networkArt = !offline && evidenceOf(hit) == DiscoveryEvidence.LIVE,
                     detail = listOfNotNull(hit.result.subtitle, hit.result.version, hit.result.sizeLabel)
                         .filter(String::isNotBlank).distinct().joinToString(" · ").ifBlank { null },
                     action = if (row.others.isNotEmpty()) words(R.string.gamepad_discovery_choose_source)
@@ -1311,7 +1319,7 @@ private sealed interface SearchLine {
     ) : Stop
 }
 
-private data class DiscoveryCardInfo(val provenance: String, val detail: String?, val action: String)
+private data class DiscoveryCardInfo(val provenance: String, val detail: String?, val action: String, val networkArt: Boolean)
 
 /** One source in Get games' filter: on or off, still being asked, or failed (its short reason). */
 internal data class SourceChip(val id: String, val label: String, val on: Boolean, val busy: Boolean, val failed: Boolean)
@@ -1373,8 +1381,15 @@ private fun SearchEntryRow(entry: SearchLine.Entry, selected: Boolean, onPick: (
             onSelect = onPick,
             cover = entry.art?.let { art ->
                 { modifier ->
+                    val imageContext = LocalContext.current
+                    val request = remember(art, discovery.networkArt, imageContext) {
+                        coil3.request.ImageRequest.Builder(imageContext)
+                            .data(if (art.startsWith("https://") || art.startsWith("http://")) art else java.io.File(art))
+                            .networkCachePolicy(if (discovery.networkArt) coil3.request.CachePolicy.ENABLED else coil3.request.CachePolicy.DISABLED)
+                            .build()
+                    }
                     coil3.compose.AsyncImage(
-                        model = if (art.startsWith("https://") || art.startsWith("http://")) art else java.io.File(art),
+                        model = request,
                         contentDescription = null,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = modifier,
