@@ -7,6 +7,7 @@ All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://s
 
 ### Added
 - Shared status-grouped update dashboard model for host-supplied offers and jobs.
+- A shared Downloads dashboard with truthful transfer totals and a more prominent header.
 
 ### Fixed
 - The catalog cursor keeps its item identity when a live list changes.

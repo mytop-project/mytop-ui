@@ -44,7 +44,32 @@ class PageHeader(
     val chips: List<CatalogChip> = emptyList(),
     val icon: CatalogIcon? = null,
     val imagePath: String? = null,
-)
+) {
+    /** Optional rich Downloads summary; old headers retain their original layout and constructor. */
+    var downloads: DownloadsHeader? = null
+        private set
+
+    constructor(
+        title: String,
+        byline: String? = null,
+        chips: List<CatalogChip> = emptyList(),
+        icon: CatalogIcon? = null,
+        imagePath: String? = null,
+        downloads: DownloadsHeader,
+    ) : this(title, byline, chips, icon, imagePath) {
+        this.downloads = downloads
+    }
+}
+
+/** A truthful transfer aggregate (or none), with the host's formatted amount. */
+data class DownloadsHeader(
+    val transferBytes: DownloadTransferBytes?,
+    val transferLabel: String? = null,
+) {
+    init {
+        require(transferLabel == null || transferBytes != null)
+    }
+}
 
 /** A button's weight on the bar: one primary at most (the page's job), secondaries, and danger (only in More or after a rule). */
 enum class ButtonRole { PRIMARY, SECONDARY, DANGER }

@@ -17,6 +17,8 @@ import dev.droidtop.library.settings.ButtonRole
 import dev.droidtop.library.settings.CatalogChip
 import dev.droidtop.library.settings.PageButton
 import dev.droidtop.library.settings.PageHeader
+import dev.droidtop.library.settings.DownloadsHeader
+import dev.droidtop.library.settings.DownloadTransferBytes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -76,6 +78,24 @@ class A11ySemanticsTest {
         // The header merges its title, byline and chips into one node, and that node is the heading.
         val node = rule.onNodeWithText("F95zone").fetchSemanticsNode()
         assertNotNull(node.config.getOrNull(SemanticsProperties.Heading))
+    }
+
+    @Test
+    fun `downloads heading includes the known transfer amount and progress`() {
+        rule.setContent {
+            PageHeaderView(PageHeader("Downloads", "2 active transfers", downloads = DownloadsHeader(DownloadTransferBytes(25, 100), "25 B of 100 B")))
+        }
+        val header = rule.onNodeWithText("Downloads").fetchSemanticsNode()
+        assertNotNull(header.config.getOrNull(SemanticsProperties.Heading))
+        rule.onNodeWithText("25 B of 100 B").assertExists()
+        rule.onNodeWithContentDescription("In progress, 25 percent").assertExists()
+    }
+
+    @Test
+    fun `downloads heading does not advertise percent for unknown aggregate`() {
+        rule.setContent { PageHeaderView(PageHeader("Downloads", "1 active transfer", downloads = DownloadsHeader(null))) }
+        assertNotNull(rule.onNodeWithText("Downloads").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Heading))
+        rule.onNodeWithContentDescription("In progress", substring = true).assertDoesNotExist()
     }
 
     @Test

@@ -361,3 +361,20 @@ every row even when the person normally keeps Settings explanations in Info.
 Gaming uses the natural row height (at least the standard touch/selection
 target) rather than reserving unused summary space. This adds a constructor
 parameter in the 0.7 API; rebuild consuming hosts.
+
+
+## Downloads dashboard
+
+Hosts map the existing job system to `DownloadDashboardEntry<T>` with stable IDs
+and `DownloadPhase`. `DownloadsDashboard` exposes grouped live rows (active
+transfers first, preserving the host's supplied order inside each category),
+finished rows and aggregate active transfer bytes only if every active transfer
+has known, valid byte figures. This is presentation order, never a scheduler or
+queue. The host continues to own history, job details and all job controls.
+`groups` uses the existing catalog renderer and an optional history navigation
+item; the finished projection is never emitted as another live section.
+
+The optional `PageHeader(..., downloads = DownloadsHeader(bytes, label))`
+constructor draws the richer, non-focusable Downloads heading and a shared job
+progress track only when the aggregate is known. Existing PageHeader
+constructors and ordinary header presentation are unchanged.

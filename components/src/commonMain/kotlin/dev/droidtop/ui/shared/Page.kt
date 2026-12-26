@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +51,7 @@ import dev.droidtop.library.settings.ButtonRole
 import dev.droidtop.library.settings.CatalogChip
 import dev.droidtop.library.settings.PageButton
 import dev.droidtop.library.settings.PageHeader
+import dev.droidtop.library.settings.JobLook
 
 /*
  * The page pieces every surface draws alike (docs/SPEC.md 7k, "Page anatomy"; mytop-project/tracker#485 F2a):
@@ -101,12 +104,20 @@ fun PageHeaderView(
     glyph: ImageVector? = null,
     colors: PageColors = defaultPageColors(),
 ) {
+    val downloads = header.downloads
+    val plate = if (downloads == null) Modifier.padding(vertical = 8.dp) else Modifier
+        .background(
+            Brush.horizontalGradient(listOf(lerp(colors.secondary, colors.primary, 0.13f), colors.secondary)),
+            Corners.Crisp,
+        )
+        .border(1.dp, colors.outline.copy(alpha = 0.6f), Corners.Crisp)
+        .padding(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .focusProperties { canFocus = false }
             .semantics(mergeDescendants = true) { heading() }
-            .padding(vertical = 8.dp),
+            .then(plate),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -120,12 +131,34 @@ fun PageHeaderView(
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(header.title, color = colors.text, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                header.title,
+                color = colors.text,
+                fontSize = if (downloads == null) 22.sp else 26.sp,
+                lineHeight = if (downloads == null) 26.sp else 30.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
             header.byline?.let { Text(it, color = colors.muted, fontSize = 14.sp, lineHeight = 18.sp) }
             if (header.chips.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     header.chips.forEach { FactChip(it, colors) }
                 }
+            }
+            downloads?.transferBytes?.let { bytes ->
+                Spacer(Modifier.height(4.dp))
+                downloads.transferLabel?.let { Text(it, color = colors.text, fontSize = 16.sp, lineHeight = 20.sp) }
+                JobProgress(
+                    fraction = bytes.fraction,
+                    look = JobLook.ACTIVE,
+                    colors = JobProgressColors(
+                        track = colors.outline.copy(alpha = 0.5f),
+                        fill = colors.primary,
+                        done = colors.primary,
+                        failed = colors.danger,
+                    ),
+                    height = 8.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
