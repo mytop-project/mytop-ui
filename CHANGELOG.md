@@ -6,6 +6,7 @@ All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://s
 ## [0.7.0]
 
 ### Added
+- Get games uses a wider, themed discovery view with artwork-first results, per-source freshness and explicit store handoffs.
 - Shared status-grouped update dashboard model for host-supplied offers and jobs.
 - A shared Downloads dashboard with truthful transfer totals and a more prominent header.
 
