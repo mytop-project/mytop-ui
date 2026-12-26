@@ -71,6 +71,10 @@ interface CatalogRendererHost {
     /** The label of the search field's clear button. */
     @Composable
     fun clearSearchLabel(): String
+
+    /** Visible action that commits the in-row edit. */
+    @Composable
+    fun commitTextLabel(): String
 }
 
 /**

@@ -76,6 +76,9 @@ class AndroidCatalogRendererHost : CatalogRendererHost {
 
     @Composable
     override fun clearSearchLabel(): String = stringResource(R.string.catalog_search_clear)
+
+    @Composable
+    override fun commitTextLabel(): String = stringResource(R.string.catalog_text_done)
 }
 
 /** The host for the activity this is composed in, built once per activity. */

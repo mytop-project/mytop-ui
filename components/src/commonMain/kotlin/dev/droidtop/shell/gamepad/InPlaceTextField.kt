@@ -14,6 +14,7 @@ fun InPlaceTextField(
     secret: Boolean = false,
     multiline: Boolean = false,
     search: Boolean = false,
+    commitLabel: String? = null,
 ) {
     GamingInPlaceTextField(
         initial = initial,
@@ -28,5 +29,6 @@ fun InPlaceTextField(
         useSystemKeyboard = usesSystemKeyboard(),
         systemBackHandler = { finish -> HostBackHandler(onBack = finish) },
         keyboardContent = { OwnFieldKeyboard() },
+        commitLabel = commitLabel,
     )
 }

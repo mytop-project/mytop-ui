@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +26,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -51,6 +57,7 @@ fun GamingInPlaceTextField(
     systemBackHandler: @Composable (() -> Unit) -> Unit = {},
     onFinishFromInput: () -> Unit = {},
     keyboardContent: @Composable () -> Unit = {},
+    commitLabel: String? = null,
 ) {
     var text by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     val focus = remember { FocusRequester() }
@@ -119,6 +126,12 @@ fun GamingInPlaceTextField(
                     .fillMaxWidth()
                     .semantics { contentDescription = title ?: hint }
                     .focusRequester(focus)
+                    .onPreviewKeyEvent { event ->
+                        if (!multiline && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
+                            if (event.type == KeyEventType.KeyUp) finish(fromInput = true)
+                            true
+                        } else false
+                    }
                     .onFocusChanged { state ->
                         if (state.isFocused) hadFocus = true else if (hadFocus) finish()
                     }
@@ -142,6 +155,9 @@ fun GamingInPlaceTextField(
                         }
                     },
             )
+        }
+        if (commitLabel != null) {
+            TextButton(onClick = { finish(fromInput = true) }) { Text(commitLabel) }
         }
         keyboardContent()
     }

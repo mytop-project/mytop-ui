@@ -81,6 +81,9 @@ open class BasicCatalogRendererHost(
     @Composable
     override fun clearSearchLabel(): String = "Clear"
 
+    @Composable
+    override fun commitTextLabel(): String = "Done"
+
     private companion object {
         const val WORKING_LINE = "Working…"
     }

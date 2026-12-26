@@ -119,6 +119,7 @@ import dev.droidtop.shell.gamepad.input.declaresHints
 import dev.droidtop.shell.gamepad.theme.UiSound
 import dev.droidtop.ui.shared.Motion
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import dev.droidtop.library.settings.CatalogContext
 import dev.droidtop.library.settings.catalogIoDispatcher
 import kotlinx.coroutines.delay
@@ -1188,12 +1189,13 @@ fun CatalogNavigator(
         // The text row being typed in (A or a tap on it): it edits in its own place, never in a panel or a page of
         // its own (owner, 2026-11-19, mytop-project/tracker#954 item 12). Done hands the pad back to the list.
         val textEdit = editingText?.let { item ->
-            CatalogTextEdit(item.id) { newValue ->
+            CatalogTextEdit(item.id, host.commitTextLabel()) { newValue ->
                 editingText = null
                 runCatching { navFocus.requestFocus() }
                 if (newValue != null && newValue != item.value) {
                     // Refresh after the write returns, so the re-read sees it.
-                    scope.launch {
+                    // A plain draft callback must take effect before another row can run.
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
                         item.onChange(context, newValue)
                         refresh()
                     }
@@ -1893,7 +1895,7 @@ private fun CatalogInputBox(
 }
 
 /** The text row being typed in ([id]), and what takes its text when the person is done: null leaves it as it was. */
-private class CatalogTextEdit(val id: String, val done: (String?) -> Unit)
+private class CatalogTextEdit(val id: String, val commitLabel: String, val done: (String?) -> Unit)
 
 private val LocalCatalogTextEdit = androidx.compose.runtime.compositionLocalOf<CatalogTextEdit?> { null }
 
@@ -1908,6 +1910,7 @@ private fun CatalogInputEditing(title: String, hint: String, edit: CatalogTextEd
         secret = item.secret,
         multiline = item.multiline,
         search = item.search,
+        commitLabel = edit.commitLabel,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
     )
 }
