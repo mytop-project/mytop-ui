@@ -4,14 +4,20 @@ import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.LibraryEntryKind
 import dev.droidtop.library.PcInfo
 import dev.droidtop.library.PcSource
+import dev.droidtop.library.settings.WordsForTests
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Before
+import org.junit.After
 
 /** A game only on one of the person's computers: its page streams it (docs/SPEC.md 7o). */
 class PcComputerGameStateTest {
+    @Before fun installWords() = WordsForTests.install()
+    @After fun clearName() { PcSource.computerNames.remove("abc123") }
+
     private val steamOnPc = LibraryEntry(
         id = "computer:abc123:steam:400",
         title = "Portal",
@@ -20,12 +26,14 @@ class PcComputerGameStateTest {
     )
 
     @Test
-    fun `its button streams from the computer, not a runner picker`() {
+    fun `an unconfirmed computer game offers a deliberate connection attempt without a runner picker`() {
         PcSource.computerNames["abc123"] = "DESKTOP-PC"
         val state = playStateOf(null, steamOnPc)
-        assertEquals("Stream", state.verb)
-        assertEquals("Starts it on DESKTOP-PC and shows it here", state.detail)
-        assertTrue(state.pressable && state.ready)
+        assertEquals("Try streaming", state.verb)
+        assertEquals("Remote play on DESKTOP-PC is not confirmed yet. Try connecting.", state.detail)
+        assertEquals(RemotePlayObservation.UNKNOWN, state.remoteObservation)
+        assertTrue(state.pressable && state.canLaunch)
+        assertFalse(state.ready)
         assertFalse(state.chooseEngine)
     }
 
