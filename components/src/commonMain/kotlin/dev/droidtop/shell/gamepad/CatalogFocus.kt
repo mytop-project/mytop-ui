@@ -18,3 +18,18 @@ internal fun catalogFocusIndex(
         ?: (previous downTo 0).firstOrNull(isStop)
         ?: previous
 }
+
+/**
+ * The logical catalog action reviewed by the user. Resolve its current
+ * implementation rather than retain a stale callback. Readers can update
+ * progress while retaining the same ID and confirmation description.
+ */
+internal class CatalogConfirmation<T : Any>(
+    private val scope: Any,
+    val target: T,
+    private val signature: (T) -> Any,
+) {
+    private val reviewed = signature(target)
+    fun resolve(scope: Any, targets: Iterable<T>): T? =
+        if (this.scope == scope) targets.singleOrNull { signature(it) == reviewed } else null
+}

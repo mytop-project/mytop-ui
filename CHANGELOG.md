@@ -10,6 +10,8 @@ All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://s
 
 ### Fixed
 - The catalog cursor keeps its item identity when a live list changes.
+- Withdrawn or replaced catalog actions can no longer be confirmed from an old dialog.
+- The library sort sheet exposes the chosen order separately from controller focus.
 
 ## [0.6.3]
 

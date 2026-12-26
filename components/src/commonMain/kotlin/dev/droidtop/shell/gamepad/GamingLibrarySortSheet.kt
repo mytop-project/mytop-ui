@@ -16,6 +16,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.PadPress
@@ -72,10 +76,14 @@ fun GamingLibrarySortSheet(
         true
     }) {
         choices.forEachIndexed { position, choice ->
-            GamingLibraryChoiceRow(
+            GamingLibraryChoiceRowContent(
                 title = choice.title,
                 value = if (position == current) "✓ ${choice.order}" else choice.order,
                 selected = index == position,
+                modifier = Modifier.semantics {
+                    role = Role.RadioButton
+                    selected = position == current
+                },
                 onClick = { choose(position) },
             )
         }
@@ -94,9 +102,24 @@ fun GamingLibraryChoiceRow(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    GamingLibraryChoiceRowContent(title, value, selected, subtitle, chevron, danger, onLongClick, onClick = onClick)
+}
+
+@Composable
+private fun GamingLibraryChoiceRowContent(
+    title: String,
+    value: String?,
+    selected: Boolean,
+    subtitle: String? = null,
+    chevron: Boolean = false,
+    danger: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val window = LocalShellWindow.current
     Row(
-        modifier = Modifier.gamingMenuRowFrame(selected)
+        modifier = modifier.gamingMenuRowFrame(selected)
             .padRow(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
