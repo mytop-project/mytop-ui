@@ -1,6 +1,8 @@
 package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -53,6 +55,7 @@ fun <Shelf, Entry> GamingShelves(
     homeStrip: (@Composable () -> Unit)?,
     destinations: (@Composable (Modifier) -> Unit)?,
     emptyMessage: String? = null,
+    canOpenShelf: (Shelf) -> Boolean = { false },
     capsule: @Composable (Int, Int, Entry, Boolean, Dp, Float, Boolean) -> Unit,
 ) {
     val window = LocalShellWindow.current
@@ -82,24 +85,29 @@ fun <Shelf, Entry> GamingShelves(
         ) {
             // Home with nothing played or added yet: the strip and Your library still hold the cursor.
             if (homeStrip != null && shelves.isEmpty()) {
-                item(key = "home-strip") { homeStrip() }
-            }
-            if (shelves.isEmpty() && emptyMessage != null) {
-                item(key = "home-empty") {
-                    Text(
-                        emptyMessage,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = window.edgePadding),
-                        color = MenuTokens.OnSurfaceMuted,
-                        style = TypeRole.body,
-                        textAlign = TextAlign.Center,
-                    )
+                item(key = "home-strip") {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.Md)) {
+                        if (emptyMessage != null) GamingShelfEmptyMessage(emptyMessage)
+                        homeStrip()
+                    }
                 }
+            }
+            if (shelves.isEmpty() && emptyMessage != null && homeStrip == null && destinations == null) {
+                item(key = "home-empty") { GamingShelfEmptyMessage(emptyMessage) }
             }
             shelves.forEachIndexed { shelfIndex, shelf ->
                 val id = shelfId(shelf)
                 item(key = id) {
                     val onThisShelf = cursorShelf == shelfIndex
-                    Column(if (entered) Modifier else Modifier.rise(shelfIndex)) {
+                    // The feature shelf has its own theme-derived wash, not a new palette or a
+                    // full-screen image decode. Artwork remains the focal point and the other
+                    // shelves remain visually quiet. This is shared by Android and desktop.
+                    val featureWash = if (shelfIndex == 0) {
+                        Modifier.fillMaxWidth().background(
+                            Brush.verticalGradient(listOf(MenuTokens.Card.copy(alpha = 0.72f), MenuTokens.Ground.copy(alpha = 0f))),
+                        ).padding(vertical = Space.Md)
+                    } else Modifier
+                    Column((if (entered) Modifier else Modifier.rise(shelfIndex)).then(featureWash)) {
                         // The hero row of what was being played carries no heading,
                         // as the Deck's recent row has none: the hero card's own
                         // caption ("Played today · 2 h") says what the row is.
@@ -119,7 +127,7 @@ fun <Shelf, Entry> GamingShelves(
                                     bottom = Space.Sm,
                                 )
                                 .focusRing(onThisShelf && headingFocused, dev.droidtop.shell.gamepad.Corners.Crisp)
-                                .padRow { onOpenShelf(shelf) },
+                                .then(if (canOpenShelf(shelf)) Modifier.padRow { onOpenShelf(shelf) } else Modifier),
                         )
                         val heroAt = heroItem(onThisShelf, cursorItem, rememberedItem(id))
                         LazyRow(
@@ -150,10 +158,24 @@ fun <Shelf, Entry> GamingShelves(
             // Home's way to the libraries: the Retro and PC menus, the last stop of
             // the one list rather than a bar above it.
             if (destinations != null) item(key = "home-destinations") {
-                destinations(if (entered) Modifier else Modifier.rise(shelves.size))
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Md)) {
+                    if (shelves.isEmpty() && homeStrip == null && emptyMessage != null) GamingShelfEmptyMessage(emptyMessage)
+                    destinations(if (entered) Modifier else Modifier.rise(shelves.size))
+                }
             }
         }
     }
+}
+
+@Composable
+private fun GamingShelfEmptyMessage(message: String) {
+    Text(
+        message,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = LocalShellWindow.current.edgePadding),
+        color = MenuTokens.OnSurfaceMuted,
+        style = TypeRole.body,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /**
@@ -169,20 +191,27 @@ fun GamingHomeDestinations(
     modifier: Modifier = Modifier,
     selected: Int? = null,
     tileModifier: (Int) -> Modifier = { Modifier },
+    heading: String = "Browse",
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Space.Md),
-        verticalArrangement = Arrangement.spacedBy(Space.Md),
+    Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = LocalShellWindow.current.edgePadding),
+        verticalArrangement = Arrangement.spacedBy(Space.Sm),
     ) {
-        labels.forEachIndexed { index, label ->
-            ShellChip(
-                label,
-                modifier = tileModifier(index),
-                large = true,
-                selected = selected == index,
-                onClick = { onOpen(index) },
-            )
+        Text(heading, style = TypeRole.screenTitle, color = MenuTokens.OnSurface)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Space.Md),
+            verticalArrangement = Arrangement.spacedBy(Space.Md),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            labels.forEachIndexed { index, label ->
+                ShellChip(
+                    label,
+                    modifier = tileModifier(index),
+                    large = true,
+                    selected = selected == index,
+                    onClick = { onOpen(index) },
+                )
+            }
         }
     }
 }

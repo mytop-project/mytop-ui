@@ -41,6 +41,9 @@ class GamingHomeCursor {
     /** Where the cursor is on Home's column: a games shelf, the activity strip, or the destinations row. */
     var zone by androidx.compose.runtime.mutableStateOf(HomeZone.SHELF)
     var destination by mutableIntStateOf(0)
+    var shelfId: String? by androidx.compose.runtime.mutableStateOf(null)
+    var gameId: String? by androidx.compose.runtime.mutableStateOf(null)
+    val remembered = androidx.compose.runtime.mutableStateMapOf<String, ShelfItemFocus>()
     val strip = GamingHomeStripCursor()
 }
 
@@ -72,9 +75,22 @@ fun GamingHomeScreen(
     }
     val feed = host.homeFeed
     val shelves = remember(list, now) { gamingHomeShelves(list, emptyList(), now) }
-    val shelf = cursor.shelf.coerceIn(0, shelves.lastIndex.coerceAtLeast(0))
+    val (shelf, item) = shelfFocusAfter(
+        shelves, cursor.shelfId, cursor.gameId, cursor.shelf, cursor.item,
+        { it.id }, { it.games }, LibraryEntry::id,
+    )
     val games0 = shelves.getOrNull(shelf)?.games.orEmpty()
-    val item = cursor.item.coerceIn(0, games0.lastIndex.coerceAtLeast(0))
+    fun selectGame(row: Int, index: Int) {
+        val selectedShelf = shelves.getOrNull(row) ?: return
+        cursor.shelf = row
+        cursor.item = index.coerceIn(0, selectedShelf.games.lastIndex.coerceAtLeast(0))
+        cursor.shelfId = selectedShelf.id
+        cursor.gameId = selectedShelf.games.getOrNull(cursor.item)?.id
+        cursor.gameId?.let { cursor.remembered[selectedShelf.id] = ShelfItemFocus(it, cursor.item) }
+    }
+    LaunchedEffect(shelves.map { it.id to it.games.map(LibraryEntry::id) }) {
+        if (shelves.isNotEmpty()) selectGame(shelf, item)
+    }
 
     val news = feed?.news?.collectAsState()?.value.orEmpty()
     val downloads = feed?.downloads?.collectAsState()?.value.orEmpty()
@@ -106,7 +122,7 @@ fun GamingHomeScreen(
         if (hasStrip) add(minOf(shelves.size, 1), HomeZone.STRIP to 0)
         if (hasDestinations) add(HomeZone.DESTINATIONS to 0)
     }
-    val zone = if (order.none { it.first == cursor.zone }) HomeZone.SHELF else cursor.zone
+    val zone = if (order.none { it.first == cursor.zone }) order.firstOrNull()?.first ?: HomeZone.SHELF else cursor.zone
 
     val columnState = rememberLazyListState()
     val rows = remember { mutableMapOf<String, LazyListState>() }
@@ -132,7 +148,10 @@ fun GamingHomeScreen(
         val at = order.indexOfFirst { it.first == zone && (zone != HomeZone.SHELF || it.second == shelf) }
         val next = order.getOrNull(at + if (down) 1 else -1) ?: return
         cursor.zone = next.first
-        if (next.first == HomeZone.SHELF) cursor.shelf = next.second
+        if (next.first == HomeZone.SHELF) {
+            val target = shelves[next.second]
+            selectGame(next.second, cursor.remembered[target.id]?.resolve(target.games, LibraryEntry::id) ?: 0)
+        }
     }
 
     Column(
@@ -144,7 +163,7 @@ fun GamingHomeScreen(
                 GamepadAction.LEFT, GamepadAction.RIGHT -> {
                     val step = if (press.action == GamepadAction.LEFT) -1 else 1
                     when (zone) {
-                        HomeZone.SHELF -> cursor.item = (item + step).coerceIn(0, games0.lastIndex.coerceAtLeast(0))
+                        HomeZone.SHELF -> selectGame(shelf, item + step)
                         HomeZone.STRIP -> stripCursor.stepCard(step, activeCards.size)
                         HomeZone.DESTINATIONS -> cursor.destination = (cursor.destination + step).coerceIn(0, destinations.lastIndex)
                     }
@@ -180,7 +199,7 @@ fun GamingHomeScreen(
                 cursorShelf = if (zone == HomeZone.SHELF && shelves.isNotEmpty()) shelf else null,
                 cursorItem = item,
                 headingFocused = false,
-                rememberedItem = { null },
+                rememberedItem = { id -> shelves.firstOrNull { it.id == id }?.let { cursor.remembered[id]?.resolve(it.games, LibraryEntry::id) } },
                 columnState = columnState,
                 rowState = { id -> rows.getOrPut(id) { LazyListState() } },
                 onOpenShelf = {},
@@ -207,13 +226,13 @@ fun GamingHomeScreen(
                         selected = if (zone == HomeZone.DESTINATIONS) cursor.destination else null,
                     )
                 }),
+                emptyMessage = "Play or add a game to see it here.",
                 capsule = { shelfIndex, itemIndex, entry, selected, width, aspect, hero ->
                     GamingEntryCapsule(
                         entry, now, selected, width, aspect, hero,
                         onTap = {
                             cursor.zone = HomeZone.SHELF
-                            cursor.shelf = shelfIndex
-                            cursor.item = itemIndex
+                            selectGame(shelfIndex, itemIndex)
                             onOpen(entry)
                         },
                     )
@@ -243,6 +262,7 @@ internal fun GamingEntryCapsule(
         art = artwork?.let { wide ?: entry.artworkUri.takeUnless { hero } },
         boxOverBlur = artwork?.let { entry.artworkUri },
         caption = gamingHeroCaption(now, entry.lastPlayedEpochMs, entry.playtimeSeconds),
+        heroFacts = gamingLibraryEntryFacts(entry),
         selected = selected,
         ring = selected,
         width = width,

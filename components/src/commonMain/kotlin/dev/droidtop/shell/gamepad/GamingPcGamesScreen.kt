@@ -43,6 +43,10 @@ class GamingPcGamesState {
     var shelf by mutableIntStateOf(0)
     var item by mutableIntStateOf(0)
     var card by mutableIntStateOf(0)
+    var shelfId: String? by mutableStateOf(null)
+    var gameId: String? by mutableStateOf(null)
+    val remembered = androidx.compose.runtime.mutableStateMapOf<String, ShelfItemFocus>()
+    var cardFocus: ShelfItemFocus? by mutableStateOf(null)
     var sort by mutableStateOf(GamingGridSort.NAME)
     var sorting by mutableStateOf(false)
 }
@@ -77,10 +81,35 @@ fun GamingPcGamesScreen(
     val tab = state.tab.coerceIn(0, GamingGridTab.entries.size)
     val gridTab = GamingGridTab.entries.getOrNull(tab - 1)
     val gridGames = if (gridTab == null) emptyList() else grids[tab - 1]
-    val card = state.card.coerceIn(0, gridGames.lastIndex.coerceAtLeast(0))
-    val shelf = state.shelf.coerceIn(0, shelves.lastIndex.coerceAtLeast(0))
+    val card = state.cardFocus?.resolve(gridGames, LibraryEntry::id)
+        ?: state.card.coerceIn(0, gridGames.lastIndex.coerceAtLeast(0))
+    val (shelf, item) = shelfFocusAfter(
+        shelves, state.shelfId, state.gameId, state.shelf, state.item,
+        { it.id }, { it.games }, LibraryEntry::id,
+    )
     val shelfGames = shelves.getOrNull(shelf)?.games.orEmpty()
-    val item = state.item.coerceIn(0, shelfGames.lastIndex.coerceAtLeast(0))
+    fun selectGame(row: Int, index: Int) {
+        val selectedShelf = shelves.getOrNull(row) ?: return
+        state.shelf = row
+        state.item = index.coerceIn(0, selectedShelf.games.lastIndex.coerceAtLeast(0))
+        state.shelfId = selectedShelf.id
+        state.gameId = selectedShelf.games.getOrNull(state.item)?.id
+        state.gameId?.let { state.remembered[selectedShelf.id] = ShelfItemFocus(it, state.item) }
+    }
+    fun selectRow(row: Int) {
+        val target = shelves.getOrNull(row) ?: return
+        selectGame(row, state.remembered[target.id]?.resolve(target.games, LibraryEntry::id) ?: 0)
+    }
+    fun selectCard(index: Int) {
+        state.card = index.coerceIn(0, gridGames.lastIndex.coerceAtLeast(0))
+        state.cardFocus = gridGames.getOrNull(state.card)?.let { ShelfItemFocus(it.id, state.card) }
+    }
+    LaunchedEffect(shelves.map { it.id to it.games.map(LibraryEntry::id) }) {
+        if (shelves.isNotEmpty()) selectGame(shelf, item)
+    }
+    LaunchedEffect(tab, gridGames.map(LibraryEntry::id)) {
+        if (gridTab != null) selectCard(card)
+    }
 
     val columnState = rememberLazyListState()
     val rows = remember { mutableMapOf<String, LazyListState>() }
@@ -100,6 +129,7 @@ fun GamingPcGamesScreen(
         if (to != state.tab) {
             state.tab = to
             state.card = 0
+            state.cardFocus = null
         }
     }
 
@@ -118,15 +148,15 @@ fun GamingPcGamesScreen(
                     GamepadAction.UP, GamepadAction.DOWN, GamepadAction.LEFT, GamepadAction.RIGHT -> {
                         if (gridTab == null) {
                             when (press.action) {
-                                GamepadAction.LEFT -> state.item = (item - 1).coerceAtLeast(0)
-                                GamepadAction.RIGHT -> state.item = (item + 1).coerceAtMost(shelfGames.lastIndex.coerceAtLeast(0))
-                                GamepadAction.UP -> state.shelf = (shelf - 1).coerceAtLeast(0)
-                                else -> state.shelf = (shelf + 1).coerceAtMost(shelves.lastIndex.coerceAtLeast(0))
+                                GamepadAction.LEFT -> selectGame(shelf, item - 1)
+                                GamepadAction.RIGHT -> selectGame(shelf, item + 1)
+                                GamepadAction.UP -> if (shelf > 0) selectRow(shelf - 1)
+                                else -> if (shelf < shelves.lastIndex) selectRow(shelf + 1)
                             }
                         } else {
                             val direction = gridDirection(press.action) ?: return@onPad false
                             val columns = gridState.layoutInfo.gamingGridColumns(gridGames.size)
-                            gridPadTarget(card, gridGames.size, columns, direction)?.let { state.card = it }
+                            gridPadTarget(card, gridGames.size, columns, direction)?.let(::selectCard)
                         }
                     }
                     else -> return@onPad false
@@ -154,7 +184,7 @@ fun GamingPcGamesScreen(
                     cursorShelf = shelf,
                     cursorItem = item,
                     headingFocused = false,
-                    rememberedItem = { null },
+                    rememberedItem = { id -> shelves.firstOrNull { it.id == id }?.let { state.remembered[id]?.resolve(it.games, LibraryEntry::id) } },
                     columnState = columnState,
                     rowState = { id -> rows.getOrPut(id) { LazyListState() } },
                     onOpenShelf = {},
@@ -163,8 +193,7 @@ fun GamingPcGamesScreen(
                     destinations = null,
                     capsule = { shelfIndex, itemIndex, entry, selected, width, aspect, hero ->
                         GamingEntryCapsule(entry, now, selected, width, aspect, hero) {
-                            state.shelf = shelfIndex
-                            state.item = itemIndex
+                            selectGame(shelfIndex, itemIndex)
                             onOpen(entry)
                         }
                     },
@@ -177,6 +206,7 @@ fun GamingPcGamesScreen(
                     },
                 )
                 else -> GamingLibraryGrid(
+                    modifier = Modifier.weight(1f),
                     entries = gridGames,
                     state = gridState,
                     cardSize = cardSize,
@@ -184,10 +214,17 @@ fun GamingPcGamesScreen(
                     entryKey = LibraryEntry::id,
                 ) { index, entry, width ->
                     GamingEntryCapsule(entry, now, index == card, width, CAPSULE_ASPECT, hero = false) {
-                        state.card = index
+                        selectCard(index)
                         onOpen(entry)
                     }
                 }
+            }
+            if (gridTab != null) gridGames.getOrNull(card)?.let { entry ->
+                GamingGameContext(
+                    title = entry.title,
+                    facts = gamingLibraryEntryFacts(entry),
+                    focused = true,
+                )
             }
         }
         if (state.sorting) {
@@ -196,7 +233,6 @@ fun GamingPcGamesScreen(
                 current = state.sort.ordinal,
                 onChoose = {
                     state.sort = GamingGridSort.entries[it]
-                    state.card = 0
                     state.sorting = false
                 },
                 onDismiss = { state.sorting = false },

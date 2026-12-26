@@ -1387,6 +1387,7 @@ internal fun PcGamesSection(
                     badgeOf = ::badgeOf,
                     mixed = state.home,
                     onOpenShelf = ::openShelf,
+                    canOpenShelf = ::headingReached,
                     computers = remember(homeComputers) { computerLabels(homeComputers) },
                     onComputers = onComputers,
                     computersRowState = computersRowState,
@@ -1446,12 +1447,10 @@ internal fun PcGamesSection(
         // The focused game's name and facts, said once (docs/SPEC.md 7i)
         // instead of on every capsule.
         focusedEntry?.takeIf { !state.home }?.let { entry ->
-            Text(
-                focusLine(entry, focusedPlay?.first, partsOf(entry), pcRoots.orEmpty(), viaByEntry[entry.id]),
-                color = MenuTokens.OnSurfaceMuted,
-                style = TypeRole.supporting,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            GamingGameContext(
+                title = GameNaming.displayName(entry.title),
+                facts = focusFacts(entry, focusedPlay?.first, partsOf(entry), pcRoots.orEmpty(), viaByEntry[entry.id]),
+                focused = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = window.edgePadding, vertical = Space.Xs),
             )
         }
@@ -1890,6 +1889,7 @@ private fun PcShelvesHome(
     mixed: Boolean,
     // A tap on a shelf's heading (Update available's opens the Updates tab).
     onOpenShelf: (PcShelf) -> Unit = {},
+    canOpenShelf: (PcShelf) -> Boolean = { false },
     // Home's band and strip (docs/SPEC.md 7i, "Home"); null on PC Games' Overview.
     home: HomeParts? = null,
     // Home's Computers row: one label per paired computer, none when nothing is paired.
@@ -1948,10 +1948,11 @@ private fun PcShelvesHome(
         columnState = columnState,
         rowState = rowState,
         onOpenShelf = onOpenShelf,
+        canOpenShelf = canOpenShelf,
         homeBand = homeBand,
         homeStrip = homeStrip,
         destinations = destinations,
-        emptyMessage = stringResource(R.string.shelves_empty),
+        emptyMessage = stringResource(if (mixed) R.string.home_recent_empty else R.string.shelves_empty),
         capsule = { shelf, item, entry, selected, width, aspect, hero ->
             PcCapsule(
                 entry = entry,
@@ -2061,6 +2062,7 @@ internal val HOME_DESTINATIONS = listOf(
 private fun HomeDestinations(selected: Int?, onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
     GamingHomeDestinations(
         labels = HOME_DESTINATIONS.map(HomeDestination::label),
+        heading = stringResource(R.string.home_your_library),
         onOpen = onOpen,
         modifier = modifier,
         selected = selected,

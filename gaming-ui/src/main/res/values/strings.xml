@@ -39,6 +39,8 @@
     <string name="run_with_wine_instead">Run with Wine instead</string>
     <string name="run_with_wine_instead_detail">Play it as a Windows game</string>
     <string name="shelves_empty">Nothing on the shelves yet</string>
+    <string name="home_recent_empty">Play or add a game to see it here.</string>
+    <string name="home_your_library">Your library</string>
     <string name="browse_themes">Browse themes</string>
     <string name="theme_deprecated">DEPRECATED</string>
     <string name="matches_read_as">Read as %1$s</string>

@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -142,6 +141,7 @@ fun GamingPcCapsule(
     portraitArt: @Composable (String, Modifier) -> Unit,
     badges: @Composable BoxScope.() -> Unit,
     alternateArt: String? = null,
+    heroFacts: String? = null,
 ) {
     val tap by rememberUpdatedState(onTap)
     val longPress by rememberUpdatedState(onLongPress)
@@ -292,22 +292,13 @@ fun GamingPcCapsule(
         )
     }
     if (hero) {
-        // Steam's featured card: the name in bold under the card, and under
-        // the name one small uppercase line of when it was played.
-        Text(
-            title,
-            color = if (selected) MenuTokens.OnSurface else MenuTokens.Value,
-            style = TypeRole.rowTitle,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            caption.uppercase(),
-            color = MenuTokens.OnSurfaceMuted,
-            style = TypeRole.eyebrow,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        GamingGameContext(
+            title = title,
+            facts = listOfNotNull(caption.takeIf { it.isNotBlank() }, heroFacts?.takeIf { it.isNotBlank() })
+                .distinct().joinToString(" · "),
+            focused = selected,
+            modifier = Modifier.fillMaxWidth(),
+            compact = true,
         )
     }
     }

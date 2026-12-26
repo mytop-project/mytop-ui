@@ -159,6 +159,10 @@ internal fun PcCapsule(
         hero = hero,
         aspect = aspect,
         nameUnder = nameUnder,
+        heroFacts = if (hero) listOfNotNull(
+            badge?.text,
+            capsuleStatusOf(entry, download)?.let(::capsuleStatusWord),
+        ).distinct().joinToString(" · ") else null,
         onSelectedBounds = { FloodOrigin.trackCapsule(entry.id, it, view) },
         capsuleArt = { art, title, wholeIfWide, onError -> CapsuleArt(art, title, wholeIfWide, onError) },
         softArt = { SoftArt(it) },
@@ -340,8 +344,15 @@ internal fun focusLine(
     parts: Int,
     roots: List<String> = emptyList(),
     via: String? = null,
+): String = GameNaming.displayName(entry.title) + " · " + focusFacts(entry, play, parts, roots, via)
+
+internal fun focusFacts(
+    entry: LibraryEntry,
+    play: PcPlayState?,
+    parts: Int,
+    roots: List<String> = emptyList(),
+    via: String? = null,
 ): String = buildList {
-    add(GameNaming.displayName(entry.title))
     add(dev.droidtop.library.originLabel(entry, 1, roots = roots, via = via).full)
     play?.takeIf { it.store != null }?.let { add(if (it.progress != null) "${it.verb} ${(it.progress * 100).toInt()}%" else it.verb) }
     entry.pcInfo?.installedVersion?.let { add(it) }

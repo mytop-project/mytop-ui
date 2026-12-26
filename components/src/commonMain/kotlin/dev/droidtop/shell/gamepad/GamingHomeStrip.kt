@@ -197,11 +197,13 @@ private fun HomeCardView(card: GamingHomeStripCard, selected: Boolean, onClick: 
             .padding(Space.Md),
     ) {
         val name = rememberCardTitle(card.title)
-        Text(name.text, color = MenuTokens.OnSurface, style = TypeRole.body, maxLines = 2, softWrap = name.softWrap, overflow = TextOverflow.Ellipsis)
+        Text(name.text, color = MenuTokens.OnSurface, style = TypeRole.rowTitle, maxLines = 2, softWrap = name.softWrap, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f, fill = false))
         Text(card.line, color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        card.progress?.let {
-            ShellProgressBar(it, Modifier.fillMaxWidth(), card.look ?: JobLook.of(it)!!)
+        // Missing/out-of-range telemetry is not completion. Keep the real line and no made-up bar.
+        card.progress?.takeIf { it.isFinite() && it in 0f..1f }?.let {
+            val look = card.look ?: JobLook.of(it)
+            if (look != null) ShellProgressBar(it, Modifier.fillMaxWidth(), look)
         }
     }
 }
