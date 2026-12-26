@@ -97,6 +97,7 @@ internal fun GamePageFrame(
     onPlayPlaced: (LayoutCoordinates) -> Unit = {},
     // Whenever the cursor moves: a row armed for a second press disarms.
     onCursorMoved: () -> Unit = {},
+    artLed: Boolean = false,
 ) {
     val kind = PageKind.of(entry)
     GamingGamePageFrame(
@@ -108,7 +109,8 @@ internal fun GamePageFrame(
         rowsByTab = rowsByTab,
         doneLabel = kind.done,
         optionsHint = kind.optionsHint,
-        hero = { PageHero(entry, statuses) },
+        hero = { PageHero(entry, statuses, artLed) },
+        artLed = artLed,
         editMetadataRows = editMetadataRows,
         optionsRows = optionsRows,
         runWithRows = runWithRows,
@@ -252,13 +254,14 @@ internal object PageOptionRows {
  * Steam's page; under it only the status row ([PageStatusRow]).
  */
 @Composable
-private fun PageHero(entry: LibraryEntry, statuses: List<PageStatus>) {
+private fun PageHero(entry: LibraryEntry, statuses: List<PageStatus>, artLed: Boolean) {
     GamingPageHero(
         title = GameNaming.displayName(entry.title),
         heroCandidates = listOfNotNull(entry.heroArt().landscape),
         cover = entry.artworkUri,
         logo = entry.logoUri,
         statuses = statuses.map { it.toGamingPageStatus() },
+        artLed = artLed,
     ) { model, label, scale, alignment, modifier, onWidth, onUnavailable ->
         AsyncImage(
             model = model,
@@ -290,6 +293,7 @@ internal data class PageStatus(
     val tone: PageStatusTone,
     /** Drawn as the shared state glyph (synced, offline, failed, syncing) instead of the kind's own. */
     val mark: dev.droidtop.library.settings.StatusMark? = null,
+    val visibleLabel: String? = null,
 )
 
 /**
@@ -320,7 +324,21 @@ internal fun pageStatuses(
         reason = play.detail.ifBlank { play.verb },
     )
     return listOfNotNull(
-        PageStatus(PageStatusKind.READY, readiness.label, readiness.tone),
+        PageStatus(
+            PageStatusKind.READY, readiness.label, readiness.tone,
+            visibleLabel = when {
+                play.remoteObservation != null -> readiness.label
+                play.ready -> "Ready to ${kind.verb}"
+                play.store != null && !play.pressable -> play.verb
+                play.store == StoreStage.INSTALL -> "Not installed"
+                play.store == StoreStage.UPDATE -> "Update available"
+                play.store == StoreStage.WISHLIST -> "Not owned"
+                play.store != null && play.look != null ->
+                    "Download: ${dev.droidtop.library.settings.JobLook.words(play.look)}"
+                play == PcPlayStateLoading -> "Checking game status"
+                else -> "Not ready to ${kind.verb}"
+            },
+        ),
         update?.let { PageStatus(PageStatusKind.UPDATE, "Update: " + GameUpdates.line(it), PageStatusTone.GOOD) },
         cloudSaves?.let { (line, mark) ->
             PageStatus(
@@ -341,7 +359,7 @@ internal fun pageStatuses(
 }
 
 private fun PageStatus.toGamingPageStatus(): GamingPageStatus = when (kind) {
-    PageStatusKind.READY -> gamingPageStatus(label, tone, QuickGlyph.GAMEPAD)
+    PageStatusKind.READY -> gamingPageStatus(label, tone, QuickGlyph.GAMEPAD, visibleLabel)
     PageStatusKind.UPDATE -> gamingPageStatus(label, tone, QuickGlyph.UPDATE)
     else -> GamingPageStatus(label, tone) { tint, glyphSize ->
         val stateMark = mark

@@ -248,6 +248,17 @@ class PcPageAboutTest {
     }
 
     @Test
+    fun factsStripKeepsKnownSourceAndNamesMeasuredSizeWithoutInventingFacts() {
+        assertEquals(
+            listOf(StripFact("Source", "Steam"), StripFact("Download size", "2 KB")),
+            factsStrip(entry(), folderSizeBytes = 2048, installedVersion = null, runsWith = null,
+                source = "Steam", sizeLabel = "Download size"),
+        )
+        assertEquals(emptyList<StripFact>(),
+            factsStrip(entry(), folderSizeBytes = null, installedVersion = null, runsWith = null, source = " "))
+    }
+
+    @Test
     fun activityListsWhenHowLongAndHowOftenOnlyOnceItWasPlayed() {
         val now = 100 * day
         val played = entry().copy(lastPlayedEpochMs = now - 2 * day - 1000, playtimeSeconds = 3600, playCount = 14)
@@ -295,6 +306,7 @@ class PcPageAboutTest {
             statuses.map { it.kind },
         )
         assertEquals("Ready to play with Wine", statuses[0].label)
+        assertEquals("Ready to play", statuses[0].visibleLabel)
         assertEquals("Update: v0.9.6 is available", statuses[1].label)
         assertEquals("Cloud saves: Synced 2 days ago", statuses[2].label)
         assertEquals(PageStatusTone.GOOD, statuses[2].tone)

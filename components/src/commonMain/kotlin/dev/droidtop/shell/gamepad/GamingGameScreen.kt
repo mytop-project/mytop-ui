@@ -105,6 +105,7 @@ fun GamingGameScreen(
     active: Boolean = true,
 ) {
     val host = LocalGamingHost.current
+    val artLed = host.systems?.isRetro(entry) != true
     val trace = host.trace
     val details = host.details
     val scope = rememberCoroutineScope()
@@ -325,7 +326,8 @@ fun GamingGameScreen(
     val statuses = listOfNotNull(
         state?.let {
             val readiness = gamingPageReadiness(ready = it.ready, runner = it.runner, reason = it.reason, running = isRunning)
-            gamingPageStatus(readiness.label, readiness.tone, QuickGlyph.GAMEPAD)
+            gamingPageStatus(readiness.label, readiness.tone, QuickGlyph.GAMEPAD,
+                visibleLabel = if (isRunning) "Running" else if (it.ready) "Ready to play" else "Not ready to play")
         },
     ) + page?.statuses.orEmpty().map { gamingPageStatus(it, PageStatusTone.PLAIN, QuickGlyph.UPDATE) }
     fun toggleFavourite() {
@@ -413,6 +415,7 @@ fun GamingGameScreen(
         GamingGamePageFrame(
             pageId = entry.id,
             primaryAction = primary,
+            artLed = artLed,
             primaryShortcutAvailable = false,
             favourite = entry.favorite,
             strip = listOfNotNull(state?.runner?.let { StripFact("Runs with", it) }),
@@ -427,6 +430,7 @@ fun GamingGameScreen(
                     cover = (page?.coverArt ?: entry.artworkUri).takeIf { artwork != null },
                     logo = (page?.logoArt ?: entry.logoUri).takeIf { artwork != null },
                     statuses = statuses,
+                    artLed = artLed,
                 ) { source, _, scale, _, art, _, failed -> artwork?.Art(source, scale, art, failed) }
             },
             editMetadataRows = null,

@@ -39,10 +39,10 @@ fun <Art : Any> GamingPageHero(
     cover: Art? = null,
     logo: Art? = null,
     statuses: List<GamingPageStatus> = emptyList(),
+    artLed: Boolean = false,
     artwork: @Composable (Art, String?, ContentScale, Alignment, Modifier, ((Float) -> Unit)?, () -> Unit) -> Unit,
 ) {
     val window = LocalShellWindow.current
-    val height = (window.heightDp * if (window.portrait) 0.30f else 0.46f).dp
     var unavailable by remember(title, heroCandidates, cover, logo) { mutableStateOf(emptySet<Art>()) }
     val hero = heroCandidates.firstOrNull { it !in unavailable }
     val usableLogo = logo?.takeUnless { it in unavailable }
@@ -53,9 +53,11 @@ fun <Art : Any> GamingPageHero(
     // (mytop-project/tracker#666).
     val coverArt = cover?.takeIf { hero == null && it !in unavailable }
     val sideHero = hero.takeIf { heroNarrow }
+    val visual = hero != null || coverArt != null
+    val height = gamingGameHeroHeight(window.heightDp, window.portrait, visual, artLed)
     // With no art at all the band keeps its full height on a plain plate and the name stands where the logo goes, as
     // Steam's page does (owner, 2026-11-05, mytop-project/tracker#666).
-    Box(modifier = Modifier.fillMaxWidth().height(height).background(MenuTokens.Card)) {
+    Box(modifier = Modifier.fillMaxWidth().height(height.dp).background(MenuTokens.Card)) {
         if (hero != null && !heroNarrow) {
             artwork(
                 hero,
@@ -76,19 +78,14 @@ fun <Art : Any> GamingPageHero(
             modifier = Modifier.fillMaxSize().padding(horizontal = window.edgePadding),
             horizontalArrangement = Arrangement.spacedBy(Space.Lg),
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .align(Alignment.Bottom)
-                    .padding(vertical = Space.Md),
-            ) {
+            val titleContent: @Composable () -> Unit = {
                 if (usableLogo != null) {
                     artwork(
                         usableLogo,
                         title,
                         ContentScale.Fit,
                         Alignment.CenterStart,
-                        Modifier.height(96.dp).widthIn(max = 360.dp),
+                        Modifier.height(gamingGameLogoHeight(height, artLed).dp).widthIn(max = 360.dp),
                         null,
                         { unavailable = unavailable + usableLogo },
                     )
@@ -96,13 +93,27 @@ fun <Art : Any> GamingPageHero(
                     Text(
                         title,
                         color = MenuTokens.OnSurface,
-                        style = TypeRole.screenTitle,
+                        style = if (artLed) TypeRole.heroTitle else TypeRole.screenTitle,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 3,
+                        maxLines = if (artLed) 2 else 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (statuses.isNotEmpty()) GamingPageStatusRow(statuses, Modifier.padding(top = Space.Sm))
+                if (statuses.isNotEmpty()) GamingPageStatusRow(statuses, Modifier.padding(top = Space.Sm), showReadiness = artLed)
+            }
+            if (artLed) {
+                Box(Modifier.weight(1f).align(Alignment.Bottom)) {
+                    // A title-width palette plate, not a full-width slab over the hero's art.
+                    Column(
+                        Modifier.widthIn(max = (window.widthDp * 0.65f).dp)
+                            .background(
+                                Brush.horizontalGradient(listOf(MenuTokens.Ground, MenuTokens.Card)),
+                                dev.droidtop.shell.gamepad.Corners.Tile,
+                            ).padding(Space.Sm),
+                    ) { titleContent() }
+                }
+            } else {
+                Column(Modifier.weight(1f).align(Alignment.Bottom).padding(vertical = Space.Md)) { titleContent() }
             }
             if (coverArt != null) {
                 artwork(

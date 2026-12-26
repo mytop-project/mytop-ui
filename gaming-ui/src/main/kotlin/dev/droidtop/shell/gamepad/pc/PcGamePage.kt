@@ -545,13 +545,20 @@ internal fun PcGamePage(
             achievementsSignIn = signInInfo != null,
         )
     }
-    val strip = remember(entry, runner, folderSize, siblings, setVersion) {
+    val strip = remember(entry, runner, folderSize, siblings, setVersion, originText) {
         factsStrip(
             entry = entry,
             folderSizeBytes = folderSize,
             installedVersion = installedVersions(entry, siblings, setVersion).firstOrNull(),
             runsWith = runner?.label,
             runsWithReason = runner?.reason,
+            source = originText,
+            sizeLabel = when {
+                (folderSize ?: 0L) > 0L -> "Size on disk"
+                entry.isStoreRow() && entry.pcInfo?.installed == false -> "Download size"
+                entry.isStoreRow() && entry.pcInfo?.installed == true -> "Installed size"
+                else -> "Size"
+            },
         )
     }
 
@@ -633,6 +640,7 @@ internal fun PcGamePage(
                 entry = entry,
                 play = play,
                 statuses = statuses,
+                artLed = true,
                 strip = strip,
                 rowsByTab = rowsByTab,
                 // Scrape first (owner, mytop-project/tracker#845), then the game's own title.
@@ -1362,9 +1370,12 @@ internal fun factsStrip(
     installedVersion: String?,
     runsWith: String?,
     runsWithReason: String? = null,
+    source: String? = null,
+    sizeLabel: String = "Size",
 ): List<StripFact> = listOfNotNull(
+    source?.takeIf(String::isNotBlank)?.let { StripFact("Source", it) },
     versionFact(installedVersion, entry.availableUpdate)?.let { StripFact("Version", it) },
-    (folderSizeBytes ?: entry.pcInfo?.sizeBytes)?.takeIf { it > 0 }?.let { StripFact("Size", dev.droidtop.lib.ui.format.ValueFormat.size(it)) },
+    (folderSizeBytes ?: entry.pcInfo?.sizeBytes)?.takeIf { it > 0 }?.let { StripFact(sizeLabel, dev.droidtop.lib.ui.format.ValueFormat.size(it)) },
     runsWith?.takeIf { it.isNotBlank() }?.let { StripFact("Runs with", it, runsWithReason?.takeIf { r -> r.isNotBlank() }) },
 )
 

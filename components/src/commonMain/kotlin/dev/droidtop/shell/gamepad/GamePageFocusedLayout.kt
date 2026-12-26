@@ -50,6 +50,7 @@ fun GamingFocusedGamePage(
     actionStatus: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     unavailable: @Composable () -> Unit,
+    artLed: Boolean = false,
     tabContent: LazyListScope.(PageTab) -> Unit,
 ) {
     fun shortcut(action: GamepadAction): Boolean = actions?.shortcut(
@@ -103,6 +104,7 @@ fun GamingFocusedGamePage(
                         useComposeFocus = true,
                         strip = strip,
                         portrait = LocalShellWindow.current.portrait,
+                        artLed = artLed,
                         secondaryEnabled = actions?.secondaryAvailable == true,
                         primaryModifier = focus.primaryModifier,
                         runWithModifier = focus.runWithModifier,

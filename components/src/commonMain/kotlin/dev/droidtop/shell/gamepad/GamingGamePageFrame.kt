@@ -73,6 +73,7 @@ fun <Mark> GamingGamePageFrame(
     onPrimaryFocus: (Boolean) -> Unit = {},
     /** Opens the Options menu once, as the page opens (a "Game options" shortcut taken from a list). */
     openOptions: Boolean = false,
+    artLed: Boolean = false,
 ) {
     val window = LocalShellWindow.current
     val tabs = PageTab.entries
@@ -132,7 +133,10 @@ fun <Mark> GamingGamePageFrame(
     LaunchedEffect(zone, row, tab, current.size) {
         when (zone) {
             // The top of the page: the hero and the play row in full.
-            PageZone.ACTIONS -> listState.keepInView(DefaultGamingPagePositions.hero, animate = !heldStep)
+            PageZone.ACTIONS -> listState.keepInView(
+                if (artLed) DefaultGamingPagePositions.actions else DefaultGamingPagePositions.hero,
+                animate = !heldStep,
+            )
             PageZone.TABS -> listState.keepInView(DefaultGamingPagePositions.tabs, animate = !heldStep)
             PageZone.CONTENT -> if (current.isNotEmpty()) {
                 listState.keepInView(
@@ -276,6 +280,7 @@ fun <Mark> GamingGamePageFrame(
                         selectedButton = if (zone == PageZone.ACTIONS) selectedButton else null,
                         strip = strip,
                         portrait = window.portrait,
+                        artLed = artLed,
                         onPlayPlaced = onPlayPlaced,
                         editModifier = anchorFor(editAnchor),
                         optionsModifier = anchorFor(optionsAnchor),

@@ -2,6 +2,10 @@ package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
+import dev.droidtop.shell.gamepad.TypeRole
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -42,28 +46,47 @@ fun gamingPageReadiness(
 data class GamingPageStatus(
     val label: String,
     val tone: PageStatusTone,
+    val visibleLabel: String? = null,
     val glyph: @Composable (Color, Dp) -> Unit,
 )
 
-fun gamingPageStatus(label: String, tone: PageStatusTone, glyph: QuickGlyph): GamingPageStatus =
-    GamingPageStatus(label, tone) { tint, size ->
+fun gamingPageStatus(label: String, tone: PageStatusTone, glyph: QuickGlyph, visibleLabel: String? = null): GamingPageStatus =
+    GamingPageStatus(label, tone, visibleLabel) { tint, size ->
         QuickGlyphIcon(glyph, tint, Modifier.size(size))
     }
 
+/**
+ * The first readiness statement is visible on the art-led page. Preserve the owner's compact status
+ * icons for the remaining known states; their spoken labels are unchanged. The actual launcher
+ * action and reason still live in the action band; this is not an alternate launch decision.
+ */
 @Composable
-fun GamingPageStatusRow(statuses: List<GamingPageStatus>, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.CenterVertically) {
-        statuses.forEach { status ->
-            val tint = when (status.tone) {
-                PageStatusTone.GOOD -> MenuTokens.Accent
-                PageStatusTone.PLAIN -> MenuTokens.OnSurface
-                PageStatusTone.WAITING -> MenuTokens.OnSurfaceMuted
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(18.dp).clearAndSetSemantics { contentDescription = status.label },
-            ) {
-                status.glyph(tint, 18.dp)
+fun GamingPageStatusRow(statuses: List<GamingPageStatus>, modifier: Modifier = Modifier, showReadiness: Boolean = false) {
+    if (statuses.isEmpty()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Xs)) {
+        if (showReadiness) {
+            Text(
+                statuses.first().visibleLabel ?: statuses.first().label,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = statuses.first().label },
+                color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.CenterVertically) {
+            statuses.forEachIndexed { index, status ->
+                val tint = when (status.tone) {
+                    PageStatusTone.GOOD -> MenuTokens.Accent
+                    PageStatusTone.PLAIN -> MenuTokens.OnSurface
+                    PageStatusTone.WAITING -> MenuTokens.OnSurfaceMuted
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(18.dp).clearAndSetSemantics {
+                        if (!showReadiness || index != 0) contentDescription = status.label
+                    },
+                ) {
+                    status.glyph(tint, 18.dp)
+                }
             }
         }
     }

@@ -1,6 +1,12 @@
 package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.horizontalScroll
@@ -106,6 +112,7 @@ fun GamingPageActionBand(
     optionsMenu: @Composable () -> Unit = {},
     runWithMenu: @Composable () -> Unit = {},
     useComposeFocus: Boolean = false,
+    artLed: Boolean = false,
 ) {
     val (verb, detailText, pressable, progress, look) = primaryAction
     fun selectionFor(button: PageButton): Boolean? =
@@ -113,10 +120,10 @@ fun GamingPageActionBand(
 
     val actionVisibility = remember { BringIntoViewRequester() }
     fun Modifier.revealAction(action: PageButton): Modifier =
-        if (portrait && action == selectedButton) bringIntoViewRequester(actionVisibility) else this
+        if ((portrait || artLed) && action == selectedButton) bringIntoViewRequester(actionVisibility) else this
 
-    LaunchedEffect(portrait, selectedButton, buttons, verb) {
-        if (portrait && selectedButton != null) {
+    LaunchedEffect(portrait, artLed, selectedButton, buttons, verb) {
+        if ((portrait || artLed) && selectedButton != null) {
             androidx.compose.runtime.withFrameNanos { }
             actionVisibility.bringIntoView()
         }
@@ -192,6 +199,39 @@ fun GamingPageActionBand(
                 modifier = Modifier.padding(top = Space.Sm),
             )
         }
+    }
+    if (artLed) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = Space.Sm).clip(Corners.Tile)
+                .background(MenuTokens.Card).padding(Space.Md),
+            verticalArrangement = Arrangement.spacedBy(Space.Sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Space.Sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                primary()
+                rest()
+            }
+            // The actual job's progress and explanation belong together, above factual metadata.
+            val known = gamingGameProgress(progress)
+            (look ?: dev.droidtop.library.settings.JobLook.of(known))?.let { state ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.Md), verticalAlignment = Alignment.CenterVertically) {
+                    dev.droidtop.shell.gamepad.ShellProgressBar(
+                        known ?: -1f,
+                        Modifier.weight(1f),
+                        state,
+                    )
+                    known?.let {
+                        Text("${(it * 100).toInt()}%", style = TypeRole.value, color = MenuTokens.OnSurface)
+                    }
+                }
+            }
+            detail()
+            if (strip.isNotEmpty()) GamePageFactsPanel(strip)
+        }
+        return
     }
     Column(modifier = Modifier.padding(top = Space.Sm)) {
         if (portrait) {
@@ -297,6 +337,32 @@ private fun PageFactsStrip(facts: List<StripFact>, modifier: Modifier = Modifier
                 Text(label.labelCase(), color = MenuTokens.OnSurfaceMuted, style = TypeRole.eyebrow, maxLines = 1)
                 Text(value, color = MenuTokens.OnSurface, style = TypeRole.value, maxLines = 1)
                 if (note != null) Text(note, color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Theme-owned supporting facts; each label wraps as a unit instead of hiding between buttons. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GamePageFactsPanel(facts: List<StripFact>) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Space.Xl),
+        verticalArrangement = Arrangement.spacedBy(Space.Sm),
+        maxItemsInEachRow = 4,
+    ) {
+        facts.forEach { (label, value, note) ->
+            Column(
+                modifier = Modifier.widthIn(min = 96.dp, max = 280.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.Hair),
+            ) {
+                Text(label, color = MenuTokens.OnSurfaceMuted, style = TypeRole.eyebrow)
+                Text(value, color = MenuTokens.OnSurface, style = TypeRole.value)
+                note?.takeIf(String::isNotBlank)?.let {
+                    Text(it, color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
