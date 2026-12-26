@@ -19,7 +19,8 @@ class DevicesTest {
             val compare = pairing(PairStep.Compare(peer, "0312"))
             assertTrue("${peer.name} · ${peer.kind}" in compare.notes())
             assertTrue("0312" in compare.notes())
-            assertEquals(listOf<DevicesAction>(DevicesAction.Accept, DevicesAction.Reject, DevicesAction.Cancel), compare.events())
+            // The first focused action must be refusal, not acceptance.
+            assertEquals(listOf<DevicesAction>(DevicesAction.Reject, DevicesAction.Accept, DevicesAction.Cancel), compare.events())
         }
     }
 
