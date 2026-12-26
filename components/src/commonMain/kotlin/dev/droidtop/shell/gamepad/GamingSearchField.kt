@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,9 +65,19 @@ fun GamingSearchPanel(
     modifier: Modifier = Modifier,
     viewport: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
+) = GamingSearchPanel(title, modifier, viewport, wideDiscovery = false, content = content)
+
+/** Wider discovery presentation in the original search host, capped by its actual window. */
+@Composable
+fun GamingSearchPanel(
+    title: String,
+    modifier: Modifier = Modifier,
+    viewport: Modifier = Modifier,
+    wideDiscovery: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        Modifier.width(LocalShellWindow.current.panelWidth(560.dp))
+        Modifier.width(LocalShellWindow.current.panelWidth(if (wideDiscovery) 960.dp else 560.dp))
             .then(modifier)
             .clip(MenuTokens.OverlayShape)
             .background(MenuTokens.OverlaySurface)
@@ -111,6 +124,57 @@ fun GamingSearchResultRow(
             leading = leading,
             titleAdornment = titleAdornment,
         )
+    }
+}
+
+/** Artwork-first acquisition card. One existing action and one stable cursor stop, not a new route. */
+@Composable
+fun GamingDiscoveryCard(
+    title: String,
+    provenance: String,
+    detail: String?,
+    availability: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    cover: (@Composable (Modifier) -> Unit)? = null,
+) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) { if (selected) requester.bringIntoView() }
+    val cardSelected = selected
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+            .bringIntoViewRequester(requester)
+            .heightIn(min = 112.dp)
+            .clip(Corners.Tile)
+            .selectionFrame(
+                selected, Corners.Tile, rest = MenuTokens.Card,
+                selectedFill = MenuTokens.CardFocused, restOutline = MenuTokens.CardOutline,
+            )
+            .semantics { this.selected = cardSelected }
+            .padRow(onClick = onSelect)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(76.dp, 104.dp).clip(Corners.Tile).background(MenuTokens.CardInset),
+            contentAlignment = Alignment.Center,
+        ) {
+            // An initial is a neutral placeholder, not invented game artwork.
+            Text(title.take(1), style = MaterialTheme.typography.headlineMedium, color = MenuTokens.OnSurfaceMuted)
+            cover?.invoke(Modifier.matchParentSize())
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(provenance, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.labelMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, color = MenuTokens.OnSurface, style = MaterialTheme.typography.titleLarge,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            detail?.takeIf(String::isNotBlank)?.let {
+                Text(it, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Text(availability, color = MenuTokens.OnSurface, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

@@ -32,6 +32,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.text.TextRange
 import dev.droidtop.shell.gamepad.GamingSearchPanel
 import dev.droidtop.shell.gamepad.GamingSearchResultRow
+import dev.droidtop.shell.gamepad.GamingDiscoveryCard
+import dev.droidtop.ui.shared.DiscoveryEvidence
+import dev.droidtop.ui.shared.discoveryEvidence
+import dev.droidtop.ui.shared.mayRequestDiscoveryLive
 import dev.droidtop.shell.gamepad.ActionRow
 import dev.droidtop.shell.gamepad.CatalogGlyph
 import dev.droidtop.shell.gamepad.gamingSearchMove
@@ -596,6 +600,7 @@ internal fun LibrarySearchDialog(
     var technicalDetails by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     // Whether the folded "N sources need attention" row was opened; a new search folds them again.
     var failuresOpen by remember(text) { mutableStateOf(false) }
+    var storesOpen by remember { mutableStateOf(false) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     // The row under the pad's cursor, by key so a source answering above it does not move it; null is the field.
     var focusKey by remember { mutableStateOf<String?>(null) }
@@ -730,6 +735,16 @@ internal fun LibrarySearchDialog(
                 ) { searchTick++ },
             )
         }
+        // Discovery uses the same search and explicit live request, but exposes the scope before results.
+        val onlineAction = if (text.isBlank()) words(R.string.gamepad_sources_featured_now)
+            else words(R.string.gamepad_search_the_sources_for, text.trim())
+        if (getGames && mayRequestDiscoveryLive(live, offline, state.sources.size)) {
+            add(SearchLine.Entry("search_sources", onlineAction, subtitle = words(R.string.gamepad_discovery_saved_hint)) {
+                approvedSourceLabel = null
+                live = true
+                searchTick++
+            })
+        }
         if (local == null) {
             add(
                 SearchLine.Note(
@@ -779,6 +794,24 @@ internal fun LibrarySearchDialog(
                 else -> row.hit?.let { if (it.source.canGet(it.result)) "Get" else null }
             },
             icon = row.icon,
+            discovery = if (getGames) row.hit?.let { hit ->
+                val evidence = state.sources.firstOrNull { it.source.id == hit.source.id }
+                val provenance = when (discoveryEvidence(live, evidence == null || evidence.pending, evidence?.failure != null)) {
+                    DiscoveryEvidence.SAVED -> words(R.string.gamepad_source_results_saved)
+                    DiscoveryEvidence.LIVE -> words(R.string.gamepad_source_results_live)
+                    DiscoveryEvidence.LIVE_PENDING -> words(R.string.gamepad_discovery_checking_saved)
+                    DiscoveryEvidence.LIVE_FAILED -> words(R.string.gamepad_discovery_saved_unavailable)
+                }
+                val places = row.choices.map { UnifiedSearch.placeOf(it) }.distinct().joinToString(" · ")
+                DiscoveryCardInfo(
+                    provenance = "$places · $provenance",
+                    detail = listOfNotNull(hit.result.subtitle, hit.result.version, hit.result.sizeLabel)
+                        .filter(String::isNotBlank).distinct().joinToString(" · ").ifBlank { null },
+                    action = if (row.others.isNotEmpty()) words(R.string.gamepad_discovery_choose_source)
+                        else if (hit.source.canGet(hit.result)) words(R.string.gamepad_discovery_get_or_details)
+                        else words(R.string.gamepad_discovery_view_details),
+                )
+            } else null,
         ) {
             if (row.others.isNotEmpty()) choosing = row.key else pick(row)
         }
@@ -810,8 +843,37 @@ internal fun LibrarySearchDialog(
                 // then what they answered live.
                 val kind = words(if (live) R.string.gamepad_source_results_live else R.string.gamepad_source_results_saved)
                 val heading = if (state.featured) FEATURED else dev.droidtop.library.integrations.GetGamesEntry.NEW_GAMES
-                add(SearchLine.Header("$heading · $kind"))
+                add(SearchLine.Header(if (getGames) heading else "$heading · $kind"))
                 new.forEach { row -> add(rowLine(row)) }
+            }
+            // Store libraries are not remote catalog search APIs. Offer only explicit, registered web handoffs
+            // in the PC/all scope; browsing or checkout stays in the existing store view.
+            if (getGames && !scopedToSystem) {
+                val stores = dev.droidtop.library.stores.StoreLibraries.all().filter { it.webPages != null }
+                if (stores.isNotEmpty()) {
+                    add(SearchLine.Entry(
+                        "discovery-stores",
+                        words(R.string.gamepad_discovery_browse_stores),
+                        subtitle = words(R.string.gamepad_discovery_store_handoff),
+                        value = words(if (storesOpen) R.string.gamepad_discovery_collapse else R.string.gamepad_discovery_expand),
+                    ) { storesOpen = !storesOpen })
+                    if (storesOpen) stores.forEach { store ->
+                        add(SearchLine.Entry(
+                            "discovery-store:${store.id}",
+                            if (text.isBlank()) words(R.string.gamepad_discovery_open_store, store.label)
+                            else words(R.string.gamepad_discovery_search_store, store.label),
+                            subtitle = words(R.string.gamepad_discovery_store_handoff),
+                        ) {
+                            if (offline) {
+                                statusLine = words(R.string.gamepad_sources_unreachable)
+                            } else {
+                                val opened = if (text.isBlank()) dev.droidtop.library.stores.StoreWeb.open(context, store)
+                                    else dev.droidtop.library.stores.StoreWeb.search(context, store, text)
+                                if (opened) onDismiss() else statusLine = words(R.string.gamepad_discovery_store_unavailable)
+                            }
+                        })
+                    }
+                }
             }
             // Settings are a different thing being searched (docs/SPEC.md 7k), so they are a section of their own after the
             // rows, a few at most; the full list is the Settings page's own search.
@@ -827,9 +889,7 @@ internal fun LibrarySearchDialog(
             }
             // The live sources, on a press (owner, 2026-11-12, mytop-project/tracker#937): what is above is the library and
             // each source's own index; this asks the sources that are on, over the network, and adds what they answer.
-            val onlineAction = if (text.isBlank()) words(R.string.gamepad_sources_featured_now)
-                else words(R.string.gamepad_search_the_sources_for, text.trim())
-            if (!live) {
+            if (!getGames && !live) {
                 add(
                     SearchLine.Entry(
                         "search_sources",
@@ -1005,8 +1065,12 @@ internal fun LibrarySearchDialog(
                 }
                 // No source could be asked at all: one line that leads to Plugins (docs/SPEC.md 13, "There is no Get games
                 // sheet"). A source waiting or turned off already has its own row above.
-                GetGamesEntry.noSourceLine(state.sources.size, state.unavailable.size, scoped = systemId != null || sourcePlatform != null)?.let { line ->
-                    add(SearchLine.Entry("no_source", line, subtitle = words(R.string.gamepad_open_plugins)) { openPlugin(null) })
+                if (getGames && state.sources.isEmpty() && state.off.isNotEmpty()) {
+                    add(SearchLine.Note(words(R.string.gamepad_discovery_sources_off)))
+                } else {
+                    GetGamesEntry.noSourceLine(state.sources.size, state.unavailable.size, scoped = systemId != null || sourcePlatform != null)?.let { line ->
+                        add(SearchLine.Entry("no_source", line, subtitle = words(R.string.gamepad_open_plugins)) { openPlugin(null) })
+                    }
                 }
             }
             if (!live) approvedSourceLabel?.let { add(SearchLine.Note("$it is allowed. Select \"$onlineAction\" to look online.")) }
@@ -1039,6 +1103,7 @@ internal fun LibrarySearchDialog(
         )
         GamingSearchPanel(
             title = if (getGames) GetGamesEntry.LABEL else "Search",
+            wideDiscovery = getGames,
             modifier = Modifier
                 // The pad's own B (and a keyboard's Escape) is not the system back key, so the Dialog's
                 // dismiss-on-back does not see it; the field does not type it either. Up, Down and A move
@@ -1154,6 +1219,14 @@ internal fun LibrarySearchDialog(
                     .focusRequester(fieldFocus)
                     .onFocusChanged { fieldFocused = it.isFocused },
             )
+            if (getGames) {
+                val scopeLabel = when {
+                    sourcePlatform != null -> R.string.gamepad_discovery_scope_pc
+                    systemId != null -> R.string.gamepad_discovery_scope_system
+                    else -> R.string.gamepad_discovery_scope_all
+                }
+                SourceNote(words(scopeLabel))
+            }
             // droidtop's own keyboard where it serves the field (the companion's Keys, or a screen Android draws none
             // on; SPEC 4c), once the person chose to type and while the cursor is in the field: on the rows it closes,
             // the companion's included (#485 rig step 1).
@@ -1233,9 +1306,12 @@ private sealed interface SearchLine {
         val mark: StatusMark? = null,
         /** A source result's box art, a file or a web address, drawn before the row (mytop-project/tracker#825). */
         val art: String? = null,
+        val discovery: DiscoveryCardInfo? = null,
         override val onPick: () -> Unit,
     ) : Stop
 }
+
+private data class DiscoveryCardInfo(val provenance: String, val detail: String?, val action: String)
 
 /** One source in Get games' filter: on or off, still being asked, or failed (its short reason). */
 internal data class SourceChip(val id: String, val label: String, val on: Boolean, val busy: Boolean, val failed: Boolean)
@@ -1287,6 +1363,27 @@ private fun SourceChipRow(line: SearchLine.Chips, cursorAt: Int?, onPick: (Int) 
 /** One row of the one list: an app with its icon, a library game, a source's result, or a follow-up action. */
 @Composable
 private fun SearchEntryRow(entry: SearchLine.Entry, selected: Boolean, onPick: () -> Unit) {
+    entry.discovery?.let { discovery ->
+        GamingDiscoveryCard(
+            title = entry.title,
+            provenance = discovery.provenance,
+            detail = discovery.detail,
+            availability = discovery.action,
+            selected = selected,
+            onSelect = onPick,
+            cover = entry.art?.let { art ->
+                { modifier ->
+                    coil3.compose.AsyncImage(
+                        model = if (art.startsWith("https://") || art.startsWith("http://")) art else java.io.File(art),
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = modifier,
+                    )
+                }
+            },
+        )
+        return
+    }
     val switchModifier = entry.on?.let { on ->
         val spoken = stringResource(if (on) SharedR.string.ui_shared_on else SharedR.string.ui_shared_off)
         Modifier.semantics {

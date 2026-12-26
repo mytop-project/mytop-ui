@@ -68,3 +68,18 @@ public final class dev/droidtop/library/integrations/SearchRank {
 	public final fun score (Ljava/lang/String;Ljava/lang/String;)I
 }
 
+public final class dev/droidtop/ui/shared/DiscoveryEvidence : java/lang/Enum {
+	public static final field LIVE Ldev/droidtop/ui/shared/DiscoveryEvidence;
+	public static final field LIVE_FAILED Ldev/droidtop/ui/shared/DiscoveryEvidence;
+	public static final field LIVE_PENDING Ldev/droidtop/ui/shared/DiscoveryEvidence;
+	public static final field SAVED Ldev/droidtop/ui/shared/DiscoveryEvidence;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/droidtop/ui/shared/DiscoveryEvidence;
+	public static fun values ()[Ldev/droidtop/ui/shared/DiscoveryEvidence;
+}
+
+public final class dev/droidtop/ui/shared/DiscoveryEvidenceKt {
+	public static final fun discoveryEvidence (ZZZ)Ldev/droidtop/ui/shared/DiscoveryEvidence;
+	public static final fun mayRequestDiscoveryLive (ZZI)Z
+}
+
