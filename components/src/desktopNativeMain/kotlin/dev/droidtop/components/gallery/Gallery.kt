@@ -53,6 +53,7 @@ import dev.droidtop.shell.gamepad.TabRail
 import dev.droidtop.shell.gamepad.input.PadModality
 import dev.droidtop.shell.gamepad.rowFocus
 import dev.droidtop.shell.gamepad.selectionFrame
+import dev.droidtop.ui.shared.desktop.TaskbarControl
 import dev.droidtop.shell.gamepad.shine
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.delay
@@ -148,6 +149,17 @@ private fun Gallery() {
         verticalArrangement = Arrangement.spacedBy(Space.Xl),
     ) {
         Text("mytop-ui components", style = MaterialTheme.typography.headlineMedium, color = MenuTokens.OnSurface)
+
+        Section("Desktop panel (touch and controller targets)") {
+            for (target in listOf(48.dp, 32.dp)) {
+                Row(Modifier.fillMaxWidth().background(MenuTokens.Ground), verticalAlignment = Alignment.CenterVertically) {
+                    TaskbarControl(target, onClick = {}) { Text("Start") }
+                    Text("Terminal", Modifier.weight(1f).padding(horizontal = 8.dp), color = MenuTokens.OnSurface)
+                    TaskbarControl(target, onClick = {}) { Text("Keyboard") }
+                    TaskbarControl(target, onClick = {}) { Text("12:34") }
+                }
+            }
+        }
 
         Section("Colours (MenuTokens, from the tokens module's palette)") {
             val swatches = listOf(
