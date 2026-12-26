@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -57,7 +58,28 @@ import dev.droidtop.library.theme.esDeHorizontalScrollSpeedPxPerSec
 import dev.droidtop.library.theme.esDeHorizontalScrollState
 import dev.droidtop.library.theme.layoutEsDeCarousel
 import dev.droidtop.library.theme.strOrNull
+import dev.droidtop.notices.ColorMath
+import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.padRow
+
+internal data class EsDeCarouselBaseColors(val ink: Color, val plate: Color)
+
+/** Only our unthemed fallback follows shell colours. A real theme owns its declared colours and ES-DE defaults. */
+internal fun esDeCarouselBaseColors(
+    element: EsDeThemeElement?,
+    fallbackGround: Color,
+    fallbackInk: Color,
+): EsDeCarouselBaseColors {
+    if (element == null) {
+        val plate = fallbackGround.copy(alpha = 1f)
+        val ink = Color(ColorMath.ensure(fallbackInk.toArgb(), listOf(plate.toArgb()), ColorMath.TEXT_FLOOR))
+        return EsDeCarouselBaseColors(ink, plate)
+    }
+    return EsDeCarouselBaseColors(
+        element.valueOrNull<EsDeThemeValue.Color>("textColor")?.let(::colorOf) ?: Color.Black,
+        element.valueOrNull<EsDeThemeValue.Color>("color")?.let(::colorOf) ?: Color(0xFF, 0xFF, 0xFF, 0xD8),
+    )
+}
 
 /**
  * Real ES-DE carousel rendering. All FOUR carousel types (`horizontal`,
@@ -129,11 +151,11 @@ internal fun EsDeCarousel(
     spokenList: (Int) -> Modifier = { Modifier },
     image: @Composable (EsDePrimaryImage) -> Unit,
 ) {
-    // Real default text color/background (CarouselComponent's own real
-    // constructor defaults, distinct from a generic "text" element's own
-    // defaults): 0x000000FF (black) text, fully transparent background --
-    // NOT droidtop's own previous white-on-dark-card guess.
-    val textColor = element?.valueOrNull<EsDeThemeValue.Color>("textColor")?.let { colorOf(it) } ?: Color.Black
+    // The null-element carousel is our own fallback on the Gaming shell's
+    // ground, not an ES-DE-themed element. Its ink and plate must be readable
+    // in either shell appearance. Real theme elements keep ES-DE defaults.
+    val colors = esDeCarouselBaseColors(element, MenuTokens.Ground, MenuTokens.OnSurface)
+    val textColor = colors.ink
     val textBackgroundColor = element?.valueOrNull<EsDeThemeValue.Color>("textBackgroundColor")?.let { colorOf(it) } ?: Color.Transparent
     val textSelectedColor = element?.valueOrNull<EsDeThemeValue.Color>("textSelectedColor")?.let { colorOf(it) } ?: textColor
     val textSelectedBackgroundColor = element?.valueOrNull<EsDeThemeValue.Color>("textSelectedBackgroundColor")?.let { colorOf(it) } ?: textBackgroundColor
@@ -149,7 +171,7 @@ internal fun EsDeCarousel(
     // Real carousel-wide background bar (CarouselComponent::render's own
     // single drawRect call, behind every item) -- real default 0xFFFFFFD8
     // (translucent white), confirmed against the real constructor default.
-    val carouselColor = element?.valueOrNull<EsDeThemeValue.Color>("color")?.let { colorOf(it) } ?: Color(0xFF, 0xFF, 0xFF, 0xD8)
+    val carouselColor = colors.plate
     val carouselColorEnd = element?.valueOrNull<EsDeThemeValue.Color>("colorEnd")?.let { colorOf(it) } ?: carouselColor
     // Real `gradientType` (CarouselComponent.h:1414-1429), which is what
     // the schema calls this property.

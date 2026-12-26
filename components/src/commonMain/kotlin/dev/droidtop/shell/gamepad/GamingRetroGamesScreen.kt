@@ -24,7 +24,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import dev.droidtop.lib.ui.contract.Answer
 import dev.droidtop.library.LibraryEntry
+import dev.droidtop.shell.gamepad.GamingDetailFactRow
 import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
+import dev.droidtop.shell.gamepad.GamingPageFact
+import dev.droidtop.shell.gamepad.PageTab
 import dev.droidtop.shell.gamepad.GamingMenuPanel
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
@@ -471,16 +474,30 @@ private class RetroRow(
     val onChoose: () -> Unit,
 )
 
+/** Pick an actionable row, preserving it when rows finish loading. No action means no cursor. */
+internal fun retroSelectedRow(actionable: List<Int>, previousRow: Int): Int? =
+    previousRow.takeIf { it in actionable } ?: actionable.firstOrNull { it >= previousRow } ?: actionable.lastOrNull()
+
 @Composable
 private fun RetroSheetPanel(title: String, rows: List<RetroRow>, lead: String?, footer: String?, onDismiss: () -> Unit) {
-    var index by remember(title, rows.size) { mutableIntStateOf(0) }
+    var index by remember(title) { mutableIntStateOf(0) }
+    val actionable = rows.indices.filter { rows[it].opens }
+    val selected = retroSelectedRow(actionable, index)
     val modifier = Modifier.width(LocalShellWindow.current.panelWidth(560.dp))
     GamingMenuPanel(modifier, title, title, { press: PadPress ->
         when (press.action) {
-            GamepadAction.UP, GamepadAction.DOWN -> index = gamingMenuMove(index, rows.size, press)
-            GamepadAction.A -> rows.getOrNull(index)?.takeIf { it.opens }?.onChoose?.invoke()
+            GamepadAction.UP, GamepadAction.DOWN -> {
+                // Use the same panel edge handling for an entirely read-only
+                // BIOS list, so D-pad scrolling still reaches its last fact.
+                val next = gamingMenuMove((selected?.let(actionable::indexOf) ?: 0).coerceAtLeast(0), actionable.size, press)
+                actionable.getOrNull(next)?.let { index = it }
+            }
+            GamepadAction.A -> {
+                val row = selected?.let { rows.getOrNull(it) } ?: return@GamingMenuPanel false
+                row.onChoose()
+            }
             GamepadAction.B, GamepadAction.BACK, GamepadAction.Y -> onDismiss()
-            else -> Unit
+            else -> return@GamingMenuPanel false
         }
         true
     }) {
@@ -489,14 +506,22 @@ private fun RetroSheetPanel(title: String, rows: List<RetroRow>, lead: String?, 
             Text("Nothing to show.", color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
         }
         rows.forEachIndexed { position, row ->
-            GamingLibraryChoiceRow(
-                title = row.title,
-                value = row.value,
-                selected = index == position,
-                subtitle = row.subtitle,
-                chevron = row.opens && row.value != "✓",
-                onClick = { if (row.opens) row.onChoose() },
-            )
+            if (row.opens) {
+                GamingLibraryChoiceRow(
+                    title = row.title,
+                    value = row.value,
+                    selected = selected == position,
+                    subtitle = row.subtitle,
+                    chevron = row.value != "✓",
+                    onClick = row.onChoose,
+                )
+            } else {
+                // A status is readable, not a disabled action or a phantom
+                // focus stop. It has no tap/press accessibility action.
+                GamingDetailFactRow(
+                    fact = GamingPageFact<Nothing>(row.title, row.value, row.subtitle, tab = PageTab.DETAILS, plainRow = true),
+                )
+            }
         }
         footer?.let { Text(it, color = MenuTokens.OnSurfaceMuted, style = TypeRole.body) }
     }

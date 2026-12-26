@@ -14,6 +14,7 @@ import dev.droidtop.shell.gamepad.host.gamingRetroTabs
 import dev.droidtop.shell.gamepad.pc.biosSummary
 import dev.droidtop.shell.gamepad.pc.emulatorDetail
 import dev.droidtop.shell.gamepad.pc.emulatorSummary
+import dev.droidtop.shell.gamepad.pc.retroSelectedRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -24,6 +25,17 @@ class RetroGamesTest {
     private val systems = object : GamingSystems {
         override fun isRetro(entry: LibraryEntry) = entry.id.startsWith("rom:")
         override fun systemName(systemId: String) = mapOf("snes" to "Super Nintendo", "psx" to "PlayStation")[systemId] ?: systemId
+    }
+
+    @Test
+    fun unavailableRowsAreNotRetroOptionsCursorStops() {
+        assertEquals(null, retroSelectedRow(emptyList(), 0))
+        assertEquals(1, retroSelectedRow(listOf(1, 3), 0))
+        assertEquals(3, retroSelectedRow(listOf(1, 3), 2))
+        assertEquals(3, retroSelectedRow(listOf(1, 3), 3))
+        assertEquals(3, retroSelectedRow(listOf(1, 3), 4))
+        // Loading an earlier row should not steal the current action.
+        assertEquals(3, retroSelectedRow(listOf(0, 1, 3), 3))
     }
 
     @Test
