@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -101,6 +102,7 @@ import dev.droidtop.library.settings.NestedScreenItem
 import dev.droidtop.library.settings.NoticeItem
 import dev.droidtop.library.settings.NoticePlacement
 import dev.droidtop.library.settings.NoticePress
+import dev.droidtop.library.settings.SettingsHomePresentation
 import dev.droidtop.library.settings.SettingsSearchIndex
 import dev.droidtop.library.settings.SettingsSearchResult
 import dev.droidtop.library.settings.SettingsScreenRegistry
@@ -281,9 +283,10 @@ fun CatalogNavigator(
 
     val depth = stack.lastIndex
     LaunchedEffect(searchOpen, root, version, refreshKey) {
-        if (searchOpen && searchIndex == null) {
-            searchIndex = withContext(catalogIoDispatcher) { SettingsSearchIndex.build(context, root) }
-        }
+        // One index per open search session, built from the actual root. Do not reuse results from
+        // a prior permission/capability snapshot after the page changes or the search closes.
+        searchIndex = null
+        if (searchOpen) searchIndex = withContext(catalogIoDispatcher) { SettingsSearchIndex.build(context, root) }
     }
     // The root's rows, built once per change: they are the category
     // column, and the pane's rows for a plain category or a navigator
@@ -1104,6 +1107,7 @@ fun CatalogNavigator(
     // pushed screen or a root that describes itself.
     val sheetNamesPage = LocalSheetNamesPage.current
     val paneTitle = when {
+        categoryMode && root.settingsHome -> if (depth > 0) screen.title else category?.label
         categoryMode -> screen.title.takeIf { depth > 0 }
         sheetNamesPage && stack.size == 1 -> null
         stack.size > 1 || screen.subtitle != null -> screen.title
@@ -1164,6 +1168,10 @@ fun CatalogNavigator(
             CatalogPane(
                 host = host,
                 title = paneTitle,
+                headerSubtitle = if (root.settingsHome && categoryMode && paneTitle != null) {
+                    SettingsHomePresentation.breadcrumb(root.title, category?.label,
+                        stack.drop(1).dropLast(1).map { it.title }, paneTitle)
+                } else null,
                 // A plugin's panel: its icon before its title, its rows' subtitles one line each (tracker#515).
                 titleIcon = screen.iconFile.takeIf { paneTitle != null },
                 panel = screen.panel,
@@ -1219,6 +1227,7 @@ fun CatalogNavigator(
             SettingsCategoryColumn(
                 visuals = host.visuals,
                 categories = categories,
+                settingsHome = root.settingsHome,
                 current = categoryIndex,
                 // Alone on the screen the column reaches the window's right edge, under the clock and battery.
                 underCluster = !twoPane,
@@ -1293,6 +1302,7 @@ private fun CatalogPane(
     host: CatalogRendererHost,
     title: String?,
     titleIcon: String? = null,
+    headerSubtitle: String? = null,
     panel: Boolean = false,
     showRowSummaries: Boolean = false,
     hint: String?,
@@ -1346,6 +1356,7 @@ private fun CatalogPane(
         if (shownTitle != null) {
             MenuHeader(
                 shownTitle,
+                subtitle = headerSubtitle,
                 iconFile = titleIcon,
                 modifier = Modifier.onSizeChanged { headerHeight = with(density) { it.height.toDp() } },
             )
@@ -1531,6 +1542,7 @@ internal fun gamingPageColors(): PageColors {
 private fun SettingsCategoryColumn(
     visuals: CatalogVisuals,
     categories: List<SettingsCategory>,
+    settingsHome: Boolean,
     current: Int,
     underCluster: Boolean,
     cursor: Int?,
@@ -1541,6 +1553,7 @@ private fun SettingsCategoryColumn(
     modifier: Modifier = Modifier,
 ) {
     val offset = if (showSearch) 1 else 0
+    val categoryLabels = remember(categories) { categories.map { it.label } }
     // Full width, the first entry starts below the floating clock and battery and the list fades out across them, as a
     // pane does: the pill sat on the first entry's highlight (rig, AVD dev.3347, Downloads and Updates in portrait).
     val cluster = if (underCluster) StatusClusterRoom.size.height else 0.dp
@@ -1551,17 +1564,25 @@ private fun SettingsCategoryColumn(
             .fadingEdges(state, top = maxOf(24.dp, cluster)),
         // The entries reach the plate's left edge, where their accent edge is drawn.
         contentPadding = PaddingValues(top = maxOf(Space.Md, cluster), bottom = Space.Md),
-        verticalArrangement = Arrangement.spacedBy(Space.Xs),
+        verticalArrangement = Arrangement.spacedBy(if (settingsHome) 0.dp else Space.Xs),
     ) {
         if (showSearch) {
             item(key = SEARCH_ROW_ID) {
                 // It searches settings only, so it says so: "Search" alone read as the global search (mytop-project/tracker#680).
-                CategoryEntry(visuals, label = "Search settings", icon = CatalogIcon.SEARCH, current = false, cursor = cursor == 0, onClick = onSearch)
+                CategoryEntry(visuals, label = "Search settings", icon = CatalogIcon.SEARCH, current = false, cursor = cursor == 0, onClick = onSearch, compact = settingsHome)
             }
         }
         itemsIndexed(categories, key = { _, category -> category.key }) { index, category ->
             Column {
-                category.sectionAbove?.let { MenuSectionLabel(it, Modifier.padding(start = LocalShellWindow.current.edgePadding)) }
+                val sectionLabel = if (settingsHome) SettingsHomePresentation.sectionAbove(categoryLabels, index) else category.sectionAbove
+                sectionLabel?.let {
+                    if (settingsHome) {
+                        // Compact section markers in the rail: they are headings, not separate controller targets.
+                        Text(it, style = TypeRole.sectionLabel, color = MenuTokens.SectionLabel,
+                            modifier = Modifier.padding(start = LocalShellWindow.current.edgePadding + 4.dp,
+                                top = Space.Sm, bottom = Space.Xs).semantics { heading() })
+                    } else MenuSectionLabel(it, Modifier.padding(start = LocalShellWindow.current.edgePadding))
+                }
                 CategoryEntry(
                     visuals = visuals,
                     label = category.label,
@@ -1570,6 +1591,7 @@ private fun SettingsCategoryColumn(
                     iconLetter = category.iconLetter,
                     current = index == current,
                     cursor = cursor == index + offset,
+                    compact = settingsHome,
                     onClick = { onPick(index) },
                 )
             }
@@ -1584,13 +1606,13 @@ private fun SettingsCategoryColumn(
  * not the pad is in the column, and its name in the full text colour.
  */
 @Composable
-private fun CategoryEntry(visuals: CatalogVisuals, label: String, icon: CatalogIcon?, current: Boolean, cursor: Boolean, onClick: () -> Unit, iconFile: String? = null, iconLetter: String? = null) {
+private fun CategoryEntry(visuals: CatalogVisuals, label: String, icon: CatalogIcon?, current: Boolean, cursor: Boolean, onClick: () -> Unit, iconFile: String? = null, iconLetter: String? = null, compact: Boolean = false) {
     val shown = cursor && PadModality.showsFocus
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = MenuTokens.CategoryRowMinHeight)
+            .heightIn(min = if (compact) 48.dp else MenuTokens.CategoryRowMinHeight)
             // The one row focus (mytop-project/tracker#644): the accent fill and bar under the cursor, the short pill on the
             // category on show.
             .rowFocus(shown, current = current)

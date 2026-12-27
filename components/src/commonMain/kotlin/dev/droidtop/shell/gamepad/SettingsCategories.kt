@@ -179,7 +179,8 @@ suspend fun mergeShortScreens(
  */
 fun withoutPlaceLinks(groups: List<CatalogGroup>, placeScreenIds: Set<String>): List<CatalogGroup> {
     if (placeScreenIds.isEmpty()) return groups
-    fun isPlaceLink(item: Any) = (item as? NestedScreenItem)?.registryId in placeScreenIds
+    fun isPlaceLink(item: Any) = item is NestedScreenItem &&
+        (item.registryId in placeScreenIds || item.inline?.id in placeScreenIds)
     return groups.mapNotNull { group ->
         val kept = group.items.filterNot { isPlaceLink(it) }
         when {

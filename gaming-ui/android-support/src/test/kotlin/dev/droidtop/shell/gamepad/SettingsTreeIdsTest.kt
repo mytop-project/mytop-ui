@@ -18,6 +18,38 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class SettingsTreeIdsTest {
     @Test
+    fun `all settings entry points use the primary contract without a downloads place inside it`() {
+        val context = RuntimeEnvironment.getApplication()
+        Words.init(context)
+        val root = SettingsRoot.screen()
+        assertEquals(true, root.settingsHome)
+        assertEquals(dev.droidtop.library.settings.SettingsHomePresentation.categoryOrder, root.categoryOrder)
+        val places = setOf(dev.droidtop.library.settings.Place.ID_DOWNLOADS, dev.droidtop.library.settings.Place.ID_UPDATES)
+        val rows = runBlocking { root.groups(context) }.flatMap { it.allItems }
+        assertEquals(emptyList<String>(), rows.filterIsInstance<dev.droidtop.library.settings.NestedScreenItem>()
+            .mapNotNull { it.registryId }.filter { it in places })
+    }
+
+    @Test
+    fun `search omits separate place links even inside indexed pages`() {
+        val context = RuntimeEnvironment.getApplication()
+        val hidden = dev.droidtop.library.settings.CatalogScreen("updates", "Updates", groups = { emptyList() })
+        val allowed = dev.droidtop.library.settings.CatalogScreen("library", "Library", groups = {
+            listOf(dev.droidtop.library.settings.CatalogGroup("library", null, listOf(
+                dev.droidtop.library.settings.NestedScreenItem("update-link", "Game updates", inline = hidden),
+                dev.droidtop.library.settings.ActionItem("game-folders", "Game folders"),
+            )))
+        })
+        val root = dev.droidtop.library.settings.CatalogScreen("root", "Settings", groups = {
+            listOf(dev.droidtop.library.settings.CatalogGroup("root", null, listOf(
+                dev.droidtop.library.settings.NestedScreenItem("library-link", "Library", inline = allowed),
+            )))
+        }, settingsHome = true, settingsExcludedScreenIds = setOf("updates"))
+        val results = runBlocking { dev.droidtop.library.settings.SettingsSearchIndex.build(context, root) }
+        assertEquals(listOf("library-link", "game-folders"), results.map { it.itemId })
+    }
+
+    @Test
     fun `no two rows of the settings root share an id`() {
         val context = RuntimeEnvironment.getApplication()
         Words.init(context)

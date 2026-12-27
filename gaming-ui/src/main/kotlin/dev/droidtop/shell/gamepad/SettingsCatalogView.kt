@@ -10,6 +10,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -42,8 +44,23 @@ internal fun SettingsCatalogView(
     placeScreenIds: Set<String> = emptySet(),
     onHelpRowClaim: (HelpRowClaim) -> Unit = {},
 ) {
-    var browseThemes by remember { mutableStateOf(false) }
-    var screensaverSettings by remember { mutableStateOf(false) }
+    val root = remember(placeScreenIds) { gamingSettingsRoot(placeScreenIds) }
+    SharedSettingsCatalog(root, onBack, browseThemesToken, placeScreenIds, onHelpRowClaim)
+}
+
+/** Both the in-shell Gaming page and the standalone Mobile/Desktop root use identical native fulfillments. */
+@Composable
+fun SharedSettingsCatalog(
+    root: CatalogScreen,
+    onBack: () -> Unit,
+    browseThemesToken: Int = 0,
+    placeScreenIds: Set<String> = emptySet(),
+    onHelpRowClaim: (HelpRowClaim) -> Unit = {},
+    refreshKey: Any? = null,
+) {
+    var browseThemes by rememberSaveable { mutableStateOf(false) }
+    var screensaverSettings by rememberSaveable { mutableStateOf(false) }
+    val settingsState = rememberSaveableStateHolder()
     // Browse themes draws its own hint row (its A is "Download or update"),
     // so while it is up the shell's row stands down: both were drawn,
     // stacked (rig, dq-shell2-02). One row per screen (SPEC 7j).
@@ -60,17 +77,19 @@ internal fun SettingsCatalogView(
         return
     }
 
-    val root = remember(placeScreenIds) { gamingSettingsRoot(placeScreenIds) }
-    CatalogNavigator(
-        root = root,
-        onExit = onBack,
-        nativeActions = mapOf(
-            GamingSettingsCatalog.ID_BROWSE_THEMES to { browseThemes = true },
-            GamingSettingsCatalog.ID_SCREENSAVER_PAGE to { screensaverSettings = true },
-        ),
-        showSearch = true,
-        placeScreenIds = placeScreenIds,
-    )
+    settingsState.SaveableStateProvider("primary-settings") {
+        CatalogNavigator(
+            root = root,
+            onExit = onBack,
+            nativeActions = mapOf(
+                GamingSettingsCatalog.ID_BROWSE_THEMES to { browseThemes = true },
+                GamingSettingsCatalog.ID_SCREENSAVER_PAGE to { screensaverSettings = true },
+            ),
+            showSearch = true,
+            refreshKey = refreshKey,
+            placeScreenIds = placeScreenIds + setOf(dev.droidtop.library.settings.Place.ID_DOWNLOADS, dev.droidtop.library.settings.Place.ID_UPDATES),
+        )
+    }
     if (screensaverSettings) {
         AndroidScreensaverSettings(onDismiss = { screensaverSettings = false })
     }

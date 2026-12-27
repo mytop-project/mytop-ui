@@ -483,6 +483,10 @@ class CatalogScreen(
     val onStripView: ((String) -> Unit)? = null,
     /** Task lists such as Updates must expose their actual state and source on every row, independent of Info preferences. */
     val showRowSummaries: Boolean = false,
+    /** The shared primary Settings destination, not general place, download or plugin pages. */
+    val settingsHome: Boolean = false,
+    /** Destinations owned by a separate place; the settings pane AND its search omit these links. */
+    val settingsExcludedScreenIds: Set<String> = emptySet(),
 )
 
 /**

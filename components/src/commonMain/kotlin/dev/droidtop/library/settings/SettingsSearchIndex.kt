@@ -98,6 +98,8 @@ object SettingsSearchIndex {
                 for (item in group.allItems) {
                     // A page's header names the page itself, and its bar's buttons are actions, not settings.
                     if (item is TextBlockItem || item is PageHeaderItem || item is ButtonBarItem) continue
+                    if (item is NestedScreenItem && (item.registryId in root.settingsExcludedScreenIds
+                                || item.inline?.id in root.settingsExcludedScreenIds)) continue
                     val result = SettingsSearchResult(
                         target = screen,
                         screenTitle = screen.title,

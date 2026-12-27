@@ -2,6 +2,8 @@ package dev.droidtop.shell.gamepad
 
 import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.library.settings.GamingSettingsCatalog
+import dev.droidtop.library.settings.SettingsHomePresentation
+import dev.droidtop.library.settings.Place
 import dev.droidtop.library.settings.words
 import dev.droidtop.runtime.R
 
@@ -18,11 +20,13 @@ object SettingsRoot {
     fun screen(placeScreenIds: Set<String> = emptySet()): CatalogScreen = CatalogScreen(
         id = SCREEN_ID,
         title = words(R.string.gaming_settings),
-        categoryOrder = GamingSettingsCatalog.CATEGORY_ORDER,
+        categoryOrder = SettingsHomePresentation.categoryOrder,
+        settingsHome = true,
+        settingsExcludedScreenIds = placeScreenIds + setOf(Place.ID_DOWNLOADS, Place.ID_UPDATES),
         // Merged first, then filtered: the places Global settings links to (Updates) were merged in after the filter ran,
         // so Settings kept a second Updates (mytop-project/tracker#610).
         groups = { ctx ->
-            withoutPlaceLinks(mergeShortScreens(GamingSettingsCatalog.settingsGroups(ctx)) { it.groups(ctx) }, placeScreenIds)
+            withoutPlaceLinks(mergeShortScreens(GamingSettingsCatalog.settingsGroups(ctx)) { it.groups(ctx) }, placeScreenIds + setOf(Place.ID_DOWNLOADS, Place.ID_UPDATES))
         },
         // Controls > Keyboard names the active keyboard, which Android's switcher changes from a dialog over this screen,
         // so nothing resumes it: the tree is read again when the keyboard changes (UI review 2026-12-11, item 14).
