@@ -26,8 +26,6 @@ import dev.droidtop.lib.ui.contract.Answer
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.shell.gamepad.GamingDetailFactRow
 import dev.droidtop.shell.gamepad.GamingLibraryChoiceRow
-import dev.droidtop.shell.gamepad.GamingPageFact
-import dev.droidtop.shell.gamepad.PageTab
 import dev.droidtop.shell.gamepad.GamingMenuPanel
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuTokens
