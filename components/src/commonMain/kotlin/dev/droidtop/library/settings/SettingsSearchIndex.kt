@@ -1,5 +1,6 @@
 package dev.droidtop.library.settings
 
+import dev.droidtop.shell.gamepad.mergeShortScreens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -83,7 +84,13 @@ object SettingsSearchIndex {
             // Which screen holds the index up: any one that takes a quarter second is named in the log with its time.
             val opened = TimeSource.Monotonic.markNow()
             val groups = guarded("Read settings page ${screen.id}", emptyList()) {
-                screen.indexGroups?.invoke(context) ?: screen.groups(context)
+                val source = screen.indexGroups?.invoke(context) ?: screen.groups(context)
+                // The primary settings renderer merges a short screen into its parent's category.
+                // Index that same visible layout so a hit doesn't push a duplicate page or land under
+                // whichever category happened to be open when the original link is now gone.
+                if (root.settingsHome) mergeShortScreens(source) { child ->
+                    child.indexGroups?.invoke(context) ?: child.groups(context)
+                } else source
             }
             val took = opened.elapsedNow().inWholeMilliseconds
             if (took >= SLOW_SCREEN_MS) log("${screen.id} (${screen.title}): $took ms")

@@ -50,6 +50,25 @@ class SettingsTreeIdsTest {
     }
 
     @Test
+    fun `search of a merged Mobile setting belongs to its visible root not a duplicate nested screen`() {
+        val context = RuntimeEnvironment.getApplication()
+        val mobile = dev.droidtop.library.settings.CatalogScreen("mobile", "Mobile mode", merged = true, groups = {
+            listOf(dev.droidtop.library.settings.CatalogGroup("mobile", null, listOf(
+                dev.droidtop.library.settings.ActionItem("launcher-home", "Home screen"),
+            )))
+        })
+        val root = dev.droidtop.library.settings.CatalogScreen("root", "Settings", groups = {
+            listOf(dev.droidtop.library.settings.CatalogGroup("modes", "Modes", listOf(
+                dev.droidtop.library.settings.NestedScreenItem("mobile-link", "Mobile", inline = mobile),
+            ), category = "Modes"))
+        }, settingsHome = true)
+        val result = runBlocking { dev.droidtop.library.settings.SettingsSearchIndex.build(context, root) }.single()
+        assertEquals("launcher-home", result.itemId)
+        assertEquals(root.id, result.target.id)
+        assertEquals(emptyList<Pair<String, dev.droidtop.library.settings.CatalogScreen>>(), result.trail)
+    }
+
+    @Test
     fun `no two rows of the settings root share an id`() {
         val context = RuntimeEnvironment.getApplication()
         Words.init(context)
