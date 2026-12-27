@@ -1,6 +1,7 @@
 package dev.droidtop.library.settings
 
 import dev.droidtop.shell.gamepad.mergeShortScreens
+import dev.droidtop.shell.gamepad.withoutPlaceLinks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -88,8 +89,12 @@ object SettingsSearchIndex {
                 // The primary settings renderer merges a short screen into its parent's category.
                 // Index that same visible layout so a hit doesn't push a duplicate page or land under
                 // whichever category happened to be open when the original link is now gone.
-                if (root.settingsHome) mergeShortScreens(source) { child ->
-                    child.indexGroups?.invoke(context) ?: child.groups(context)
+                if (root.settingsHome) mergeShortScreens(withoutPlaceLinks(source, root.settingsExcludedScreenIds)) { child ->
+                    // A failing merged provider must not erase the healthy rows of this page.
+                    // Cancellation still propagates, as it does for separately opened pages.
+                    guarded("Read merged settings page ${child.id}", emptyList()) {
+                        child.indexGroups?.invoke(context) ?: child.groups(context)
+                    }
                 } else source
             }
             val took = opened.elapsedNow().inWholeMilliseconds
