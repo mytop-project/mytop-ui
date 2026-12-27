@@ -314,18 +314,11 @@ internal fun EntryDetailScreen(
     // An app's own Options rows, each the Apps tab's own mechanism: Android's App info screen, Hide from droidtop
     // ([setAppHidden]; the shell's list follows through [onEntryChanged]), Mark as game ([setAppIsGame], once the
     // category rules are read) and Android's uninstall prompt, which asks its own confirmation.
+    val systemActions = remember(context, entry.kind, entry.id, entry.missing) {
+        availableAndroidAppSystemActions(context, entry)
+    }
     fun appOptionRows(close: () -> Unit): List<ActionRow> = listOfNotNull(
-        ActionRow("App info", "Android's page for this app") {
-            close()
-            runCatching {
-                context.startActivity(
-                    android.content.Intent(
-                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.fromParts("package", entry.id, null),
-                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
-        },
+        androidAppSystemActionRow(context, entry, NativeAppSystemAction.APP_INFO, systemActions, close),
         if (entry.appFacts != null) {
             hideAppRow(hidden) {
                 close()
@@ -346,10 +339,7 @@ internal fun EntryDetailScreen(
                 }
             }
         },
-        uninstallRow(entry) {
-            close()
-            startUninstall(context, entry.id)
-        },
+        androidAppSystemActionRow(context, entry, NativeAppSystemAction.UNINSTALL, systemActions, close),
     )
 
     if (editingMetadata) {

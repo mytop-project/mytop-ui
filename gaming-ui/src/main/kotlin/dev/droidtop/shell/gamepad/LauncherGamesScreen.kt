@@ -224,7 +224,8 @@ private fun GamesGrid(
                         sortOpen = true
                         true
                     }
-                    press.action == GamepadAction.SELECT && (onOpenFolders != null || !list.isNullOrEmpty()) -> {
+                    (press.action == GamepadAction.SELECT || press.action == GamepadAction.L2) &&
+                        (onOpenFolders != null || !list.isNullOrEmpty()) -> {
                         optionsGame = list?.getOrNull(pad.focused)
                         optionsOpen = true
                         true
@@ -407,20 +408,30 @@ private fun LauncherGamesOptions(
     onOpenFolders: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    class Option(val title: String, val onClick: () -> Unit)
-
-    val options = remember(game, onOpenFolders, onOpenPage) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val systemActions = remember(context, game?.kind, game?.id, game?.missing) {
+        game?.let { availableAndroidAppSystemActions(context, it) }.orEmpty()
+    }
+    class Option(val title: String, val detail: String? = null, val danger: Boolean = false, val onClick: () -> Unit)
+    fun NativeAppSystemAction.option(): Option? = game?.let { entry ->
+        androidAppSystemActionRow(context, entry, this, systemActions, onDismiss)?.let { row ->
+            row.onSelect?.let { Option(row.title, row.detail, row.danger, it) }
+        }
+    }
+    val options = remember(game, onOpenFolders, onOpenPage, systemActions) {
         buildList<Option> {
             if (onOpenPage != null) add(Option("Game page") { onDismiss(); onOpenPage() })
+            NativeAppSystemAction.APP_INFO.option()?.let(::add)
             if (game != null && onFavourite != null) {
                 add(Option(if (game.favorite) "Remove from favourites" else "Add to favourites") { onDismiss(); onFavourite(game) })
             }
             if (game != null) add(Option(if (game.hidden) "Show again" else "Hide") { onDismiss(); onHide(game) })
             if (game != null) add(Option("Pin to home screen") { onDismiss(); onPin(game) })
+            NativeAppSystemAction.UNINSTALL.option()?.let(::add)
             if (onOpenFolders != null) add(Option("Game folders") { onDismiss(); onOpenFolders() })
         }
     }
-    var focusIndex by remember { mutableIntStateOf(0) }
+    var focusIndex by remember(game?.id, options.size) { mutableIntStateOf(0) }
     ShellDialog(onDismissRequest = onDismiss) {
         GatePadInThisDialog()
         MenuPanel(
@@ -441,7 +452,7 @@ private fun LauncherGamesOptions(
                 Text(game.title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, color = MenuTokens.OnSurface, maxLines = 1)
             }
             options.forEachIndexed { index, option ->
-                MenuRow(title = option.title, subtitle = null, selected = index == focusIndex, onClick = option.onClick)
+                MenuRow(title = option.title, subtitle = option.detail, selected = index == focusIndex, danger = option.danger, onClick = option.onClick)
             }
         }
     }

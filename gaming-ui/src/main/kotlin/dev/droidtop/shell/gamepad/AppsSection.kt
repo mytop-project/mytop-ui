@@ -504,10 +504,6 @@ internal fun AppsSection(
                 optionsFor = null
                 toggleHidden(entry)
             },
-            onUninstall = {
-                optionsFor = null
-                startUninstall(context, entry.id)
-            },
             onDismiss = { optionsFor = null },
             anchor = optionsAnchor,
         )

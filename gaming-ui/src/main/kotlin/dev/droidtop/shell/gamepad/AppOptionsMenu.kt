@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import dev.droidtop.library.AppGameMarks
 import dev.droidtop.library.AppHiding
 import dev.droidtop.library.LibraryEntry
+import dev.droidtop.library.LibraryEntryKind
 import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.library.settings.Notices
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +22,7 @@ import kotlinx.coroutines.withContext
  * then its details, its favourite, and Mark as game
  * (the Apps view's Category filter seeds Games from Android's own flag and
  * droidtop's lists; this is the person's override, also on a long press),
- * then Hide from droidtop and Uninstall (Android's own prompt) for an installed app.
+ * then library controls and the Android system actions for a verified installed app.
  * Controller-first like every menu here: Up/Down moves, A chooses, B closes,
  * and every row is a touch target. With [anchor] it opens beside the item it
  * is the menu of ([AnchoredMenu], mytop-project/tracker#827); without one, centred.
@@ -36,17 +38,16 @@ internal fun AppOptionsMenu(
     isGame: Boolean = false,
     // Null where the caller has no category to mark (Home's mixed shelves).
     onMarkGame: (() -> Unit)? = null,
-    // Null where the caller does not manage installed apps (Hide, Uninstall).
+    // Null where the caller does not manage the library's hidden state. Android actions are host capabilities.
     hidden: Boolean = false,
     onToggleHidden: (() -> Unit)? = null,
-    onUninstall: (() -> Unit)? = null,
     detailsLabel: String = "App details",
     // Where the item is on the screen, so the menu opens beside it; null opens it centred.
     anchor: AnchorRect? = null,
 ) {
     // The game that is running leads with its own sheet, this menu one row into it (mytop-project/tracker#740).
     RunningGameFirst(entry, onDismiss) {
-        AppOptionsSheet(entry, onPrimary, onDetails, onToggleFavorite, onDismiss, isGame, onMarkGame, hidden, onToggleHidden, onUninstall, detailsLabel, anchor)
+        AppOptionsSheet(entry, onPrimary, onDetails, onToggleFavorite, onDismiss, isGame, onMarkGame, hidden, onToggleHidden, detailsLabel, anchor)
     }
 }
 
@@ -61,7 +62,6 @@ private fun AppOptionsSheet(
     onMarkGame: (() -> Unit)?,
     hidden: Boolean,
     onToggleHidden: (() -> Unit)?,
-    onUninstall: (() -> Unit)?,
     detailsLabel: String,
     anchor: AnchorRect?,
 ) {
@@ -73,9 +73,15 @@ private fun AppOptionsSheet(
         return
     }
 
+    val context = LocalContext.current
+    // Keep this menu's available rows stable while it is open. The actual action revalidates on activation.
+    val systemActions = remember(context, entry.kind, entry.id, entry.missing) {
+        availableAndroidAppSystemActions(context, entry)
+    }
     val options = buildList<ActionRow> {
-        onPrimary?.let { add(ActionRow(if (entry.appFacts != null) "Open" else "Play", onSelect = it)) }
+        onPrimary?.let { add(ActionRow(if (entry.kind == LibraryEntryKind.NATIVE_ANDROID_APP) "Open" else "Play", onSelect = it)) }
         add(ActionRow(detailsLabel, onSelect = onDetails))
+        androidAppSystemActionRow(context, entry, NativeAppSystemAction.APP_INFO, systemActions, onDismiss)?.let(::add)
         if (hasPluginActions) {
             add(
                 ActionRow(PLUGIN_ACTIONS_LABEL, "What your plugins can do with this app") {
@@ -87,7 +93,7 @@ private fun AppOptionsSheet(
         // Only an installed app has a category to mark; the other kinds of this tab have none.
         if (entry.appFacts != null && onMarkGame != null) add(markGameRow(isGame, onMarkGame))
         if (entry.appFacts != null && onToggleHidden != null) add(hideAppRow(hidden, onToggleHidden))
-        if (onUninstall != null) uninstallRow(entry, onUninstall)?.let(::add)
+        androidAppSystemActionRow(context, entry, NativeAppSystemAction.UNINSTALL, systemActions, onDismiss)?.let(::add)
         add(ActionRow("Close", onSelect = onDismiss))
     }
     AnchoredMenu(
@@ -114,22 +120,6 @@ internal fun hideAppRow(hidden: Boolean, onSelect: () -> Unit): ActionRow =
     } else {
         ActionRow("Hide from OniiDroid", "Filter, then Hidden, brings it back", onSelect = onSelect)
     }
-
-/** Uninstall, only for an app Android will take it for: it refuses a system app. */
-internal fun uninstallRow(entry: LibraryEntry, onSelect: () -> Unit): ActionRow? =
-    if (entry.appFacts?.system == false) ActionRow("Uninstall", onSelect = onSelect) else null
-
-/** Android's own uninstall prompt for [packageName]; it asks its own confirmation and refuses a system app. */
-internal fun startUninstall(context: android.content.Context, packageName: String) {
-    runCatching {
-        context.startActivity(
-            android.content.Intent(
-                android.content.Intent.ACTION_DELETE,
-                android.net.Uri.fromParts("package", packageName, null),
-            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
-}
 
 /**
  * Hides an app from droidtop's lists, or shows it again: the launcher's own hidden list (written off the main thread),
