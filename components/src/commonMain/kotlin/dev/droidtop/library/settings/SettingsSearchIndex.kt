@@ -1,7 +1,5 @@
 package dev.droidtop.library.settings
 
-import dev.droidtop.shell.gamepad.mergeShortScreens
-import dev.droidtop.shell.gamepad.withoutPlaceLinks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
