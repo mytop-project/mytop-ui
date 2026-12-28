@@ -304,7 +304,7 @@ fun CatalogNavigator(
         rootGroups?.let { settingsCategories(it, root.title, nativeActions.keys, root.categoryOrder) }.orEmpty()
     }
     val screenWidth = hostScreenWidthDp().dp
-    val fillsPage = hostWidth >= screenWidth * PAGE_WIDTH_FRACTION
+    val fillsPage = !LocalSheetNamesPage.current && hostWidth >= screenWidth * PAGE_WIDTH_FRACTION
     // A page drawn as a strip of views (Updates) is never cut into a column: its views are its groups (mytop-project/tracker#837,
     // where Updates as a place drew each source row as a column entry of its own).
     val categoryMode = fillsPage && categories.size >= MIN_SETTINGS_CATEGORIES && root.layout != dev.droidtop.library.settings.CatalogLayout.STRIP &&
@@ -1381,7 +1381,9 @@ private fun CatalogPane(
     // A page that opens with its own header card under the same name (a plugin's page) draws no screen title over it:
     // the name stood twice, one above the other (rig, AVD dev.3354, Settings > Plugins > Syncthing).
     val shownTitle = title?.takeUnless { (rows.firstOrNull()?.item as? PageHeaderItem)?.header?.title == it }
-    val clusterBelow = maxOf(0.dp, StatusClusterRoom.size.height - (if (shownTitle != null) headerHeight else 0.dp))
+    // The Quick Menu is its own overlay, not the page containing the floating clock and battery.
+    val clusterBelow = if (LocalSheetNamesPage.current) 0.dp
+    else maxOf(0.dp, StatusClusterRoom.size.height - (if (shownTitle != null) headerHeight else 0.dp))
     Column(modifier) {
         if (shownTitle != null) {
             MenuHeader(

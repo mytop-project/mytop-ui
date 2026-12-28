@@ -75,7 +75,7 @@ fun gamingHomeMoreCard(hidden: Int): GamingHomeStripCard =
     GamingHomeStripCard(HOME_NEWS_MORE_ID, "+$hidden more", "What's new")
 
 enum class HomeTabKind(val empty: String, private val title: String) {
-    WHATS_NEW("You're up to date", "What's new"),
+    WHATS_NEW("Nothing new here", "What's new"),
     FRIENDS("No friends online", "Friends"),
     DOWNLOADS("Nothing downloading", "Downloads");
 

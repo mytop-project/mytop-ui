@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,7 +84,10 @@ internal fun GamingShellQuickMenu(
         capturePanelFocus = true,
         panelOwnsBack = { it in catalogs },
     ) { section, close ->
-        Box(Modifier.weight(1f).padding(horizontal = LocalShellWindow.current.edgePadding)) {
+        val catalog = catalogs[section]
+        // CatalogPane already supplies the section's own gutters; don't squeeze it a second time.
+        val panePadding = if (catalog == null) Modifier.padding(horizontal = LocalShellWindow.current.edgePadding) else Modifier
+        Box(Modifier.weight(1f).then(panePadding)) {
             if (section == QuickSection.APPS) {
                 GamingRunningAppsPane(empty = open.isEmpty(), emptyLabel = "No game is running.") {
                     open.forEach { game ->
@@ -100,9 +104,10 @@ internal fun GamingShellQuickMenu(
                     }
                 }
             } else if (section != QuickSection.SYSTEM) {
-                val catalog = catalogs[section]
                 if (catalog != null) {
-                    CatalogNavigator(root = catalog, onExit = close, registerBack = registerCatalogBack)
+                    CompositionLocalProvider(LocalSheetNamesPage provides true) {
+                        CatalogNavigator(root = catalog, onExit = close, registerBack = registerCatalogBack)
+                    }
                 } else {
                     val panel = host.quickPanels?.panel(section)
                     if (panel != null) GamingSettingsScreen(panel, refreshMs = 3_000)

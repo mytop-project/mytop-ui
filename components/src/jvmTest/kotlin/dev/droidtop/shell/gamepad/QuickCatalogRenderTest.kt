@@ -17,6 +17,11 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import dev.droidtop.library.settings.ActionItem
+import java.io.File
+import org.jetbrains.skia.EncodedImageFormat
 import dev.droidtop.lib.ui.contract.Answer
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.settings.CatalogGroup
@@ -45,9 +50,9 @@ import kotlin.test.assertTrue
 class QuickCatalogRenderTest {
     @Test fun nestedQuickPanelBackAndLegacySection() {
         val detail = CatalogScreen("detail", "Details", groups = {
-            listOf(CatalogGroup("detail", "Fixture information", emptyList()))
+            listOf(CatalogGroup("detail", null, listOf(ActionItem("version", "Version", value = "1.0.0"))))
         })
-        val root = CatalogScreen("plugin-root", "Fixture plugins", groups = {
+        val root = CatalogScreen("plugin-root", "Fixture plugins", subtitle = "Fixture scope", groups = {
             listOf(CatalogGroup("plugins", null, listOf(NestedScreenItem("plugin-detail", "Fixture plugin", inline = detail))))
         })
         val panels = object : GamingQuickPanels {
@@ -75,9 +80,11 @@ class QuickCatalogRenderTest {
         )
         val renderer = BasicCatalogRendererHost(DesktopCatalogContext(System.getProperty("java.io.tmpdir")))
         var dismisses = 0
-        val scene = ImageComposeScene(1280, 720, Density(1f, 1.1f)) {
+        val oldCluster = StatusClusterRoom.size
+        StatusClusterRoom.size = DpSize(180.dp, 84.dp)
+        val scene = ImageComposeScene(960, 540, Density(1f, 1.1f)) {
             CompositionLocalProvider(
-                LocalShellWindow provides ShellWindow(1280, 720, padPresent = true),
+                LocalShellWindow provides ShellWindow(960, 540, padPresent = true),
                 LocalGamingHost provides host,
                 LocalCatalogRendererHost provides renderer,
                 // Desktop event injection cannot synthesize Android's system Back key. Exercise
@@ -102,8 +109,17 @@ class QuickCatalogRenderTest {
             scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyUp))
             render()
         }
+        fun textNode(label: String) = nodes().first {
+            it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text.equals(label, ignoreCase = true) } == true
+        }
+        fun capture(name: String) {
+            val dir = System.getenv("MYTOP_QAM_EVIDENCE_DIR") ?: return
+            scene.render(System.nanoTime()).use { frame ->
+                frame.encodeToData(EncodedImageFormat.PNG)?.use { png -> File(dir, "$name.png").writeBytes(png.bytes) }
+            }
+        }
         fun click(label: String) {
-            val row = nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
+            val row = textNode(label)
             val action = generateSequence(row) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
             assertTrue(action != null && action(), label)
             render()
@@ -113,7 +129,18 @@ class QuickCatalogRenderTest {
             key(Key.PageDown) // System -> Plugins
             assertTrue("Fixture plugin" in texts(), texts().toString())
             assertTrue("Legacy content" !in texts())
+            capture("catalog-list")
+            val rowTop = textNode("Fixture plugin").boundsInRoot.top
+            val headingBottom = textNode("Plugins").boundsInRoot.bottom
+            val duplicateTitle = "Fixture plugins" in texts()
             key(Key.Enter)
+            capture("catalog-detail")
+            val versionHeight = textNode("Version").boundsInRoot.height
+            println("Compact QAM: row gap=${rowTop-headingBottom}, version height=$versionHeight, duplicate title=$duplicateTitle")
+            assertTrue(rowTop - headingBottom < 60f, "Catalog rows start below needless page chrome")
+            assertTrue(versionHeight <= 28f, "A short Version label must not wrap")
+            assertTrue(!duplicateTitle, "The QAM heading already names the catalog root")
+
             assertTrue("Details" in texts(), texts().toString())
             key(Key.Escape)
             assertEquals(0, dismisses)
@@ -134,6 +161,6 @@ class QuickCatalogRenderTest {
             assertEquals(0, dismisses)
             key(Key.Escape)
             assertEquals(1, dismisses)
-        } finally { scene.close() }
+        } finally { scene.close(); StatusClusterRoom.size = oldCluster }
     }
 }
