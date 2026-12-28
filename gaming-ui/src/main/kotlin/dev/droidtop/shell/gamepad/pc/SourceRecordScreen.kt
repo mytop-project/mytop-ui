@@ -4,6 +4,8 @@ import dev.droidtop.library.settings.words
 import dev.droidtop.shell.gamepad.R
 import android.content.Context
 import dev.droidtop.library.SourceKey
+import dev.droidtop.library.ScopedReleaseOffers
+import dev.droidtop.library.linkedSourceUpdates
 import dev.droidtop.library.GameNaming
 import dev.droidtop.library.GameUpdates
 import dev.droidtop.library.Library
@@ -214,6 +216,14 @@ object SourceRecordScreen {
         )
     }
 
+    /** A confirmation or host-choice dialog may outlive a changed update. Recheck before dispatching an existing job. */
+    private suspend fun withCurrentUpdate(library: Library, previous: UpdateFacet, action: suspend (UpdateFacet) -> String): String {
+        val found = withContext(Dispatchers.IO) {
+            lookUp(library, previous.entry.id, previous.offeredVersion, SourceKey(previous.source.key, previous.externalId))
+        } as? FacetLookup.Found ?: return words(R.string.gamepad_update_return_to_list)
+        return action(found.facet)
+    }
+
     /** One record row as a settings row: a download asks once more, then gets; the rest say what they hold. */
     private fun itemOf(row: RecordRow, id: String, library: Library, facet: UpdateFacet, record: UpdateSources.Record): CatalogItem? =
         when (val action = row.action) {
@@ -222,14 +232,18 @@ object SourceRecordScreen {
                 title = row.title,
                 subtitle = row.subtitle,
                 confirmTitle = "Download this version? It lands beside your other versions",
-                run = { _, onStatus -> getDownload(library, facet.source, record, action.download, facet.gameName, facet.entry, onStatus) },
+                run = { _, onStatus -> withCurrentUpdate(library, facet) { current ->
+                    getDownload(library, current.source, record, action.download, current.gameName, current.entry, onStatus)
+                } },
             )
             RecordAction.GetBest -> AsyncActionItem(
                 id = id,
                 title = row.title,
                 subtitle = row.subtitle,
                 confirmTitle = "Get the update? OniiDroid picks the build and the host, and it lands beside your other versions",
-                run = { ctx, onStatus -> getBest(library, facet.source, record, facet.gameName, facet.entry, dev.droidtop.library.HostOrder.get(ctx), onStatus) },
+                run = { ctx, onStatus -> withCurrentUpdate(library, facet) { current ->
+                    getBest(library, current.source, record, current.gameName, current.entry, dev.droidtop.library.HostOrder.get(ctx), onStatus)
+                } },
             )
             // A build's hosts to choose from, Try in order first (mytop-project/tracker#859), as on the record page.
             is RecordAction.Group -> NestedScreenItem(
@@ -252,10 +266,12 @@ object SourceRecordScreen {
                                         title = choice.title,
                                         subtitle = choice.subtitle,
                                         run = { ctx, onStatus ->
-                                            if (choice.inOrder) {
-                                                getGroup(library, facet.source, record, choice.downloads, facet.gameName, facet.entry, dev.droidtop.library.HostOrder.get(ctx), onStatus)
-                                            } else {
-                                                getDownload(library, facet.source, record, choice.downloads.single(), facet.gameName, facet.entry, onStatus)
+                                            withCurrentUpdate(library, facet) { current ->
+                                                if (choice.inOrder) {
+                                                    getGroup(library, current.source, record, choice.downloads, current.gameName, current.entry, dev.droidtop.library.HostOrder.get(ctx), onStatus)
+                                                } else {
+                                                    getDownload(library, current.source, record, choice.downloads.single(), current.gameName, current.entry, onStatus)
+                                                }
                                             }
                                         },
                                     )
@@ -281,7 +297,9 @@ object SourceRecordScreen {
                 id = id,
                 title = row.title,
                 subtitle = row.subtitle,
-                run = { _, onStatus -> library.openUpdateThread(facet.source.key, record.externalId, record.version, facet.gameName, facet.entry, onStatus) },
+                run = { _, onStatus -> withCurrentUpdate(library, facet) { current ->
+                    library.openUpdateThread(current.source.key, record.externalId, record.version, current.gameName, current.entry, onStatus)
+                } },
             )
             // The host refreshes the switch, and the plugin's message explains what the action did.
             is RecordAction.Control -> if (action.control.kind == UpdateSources.Control.Kind.TOGGLE) {
@@ -410,14 +428,14 @@ internal suspend fun lookUp(
     val entries = waitForLibrary(library) ?: return FacetLookup.StillReading
     val group = LibraryGrouping.group(entries).firstOrNull { group -> group.displayEntry.id == entryId || entryId in group.entriesByPath }
         ?: return FacetLookup.NotInLibrary
-    val current = group.game.availableUpdate ?: return FacetLookup.OfferChanged
-    if (offeredVersion != null && !GameUpdates.sameReportedVersion(current, offeredVersion)) return FacetLookup.OfferChanged
-    val links = library.gameUpdateLinks(group.entriesByPath.keys).values.flatten()
-    val sources = library.updateSources().associateBy { it.key }
-    val link = GameUpdates.sourceLinkFor(current, links, sources.keys, sourceKey)
-        ?: return if (sourceKey != null) FacetLookup.OfferChanged else FacetLookup.NoLink
-    val source = sources[link.source] ?: return FacetLookup.SourceGone(link.source)
+    val offers = group.linkedSourceUpdates(library.gameUpdateLinks(group.entriesByPath.keys))
+    val current = ScopedReleaseOffers.select(offers.offers, entryId, sourceKey, offeredVersion, GameUpdates::sameReportedVersion)
+        ?: return if (sourceKey != null || offeredVersion != null) FacetLookup.OfferChanged else FacetLookup.NoLink
+    val source = library.updateSources().firstOrNull { it.key == current.sourceKey.source }
+        ?: return FacetLookup.SourceGone(current.sourceKey.source)
+    val target = group.entriesByPath[current.targetEntryId] ?: return FacetLookup.NotInLibrary
     return FacetLookup.Found(
-        UpdateFacet(group.displayEntry, GameNaming.displayName(group.game.name), source, link.externalId, group.game.defaultVersion?.version, current),
+        UpdateFacet(target, GameNaming.displayName(group.game.name), source, current.sourceKey.externalId,
+            current.installedVersion, current.offeredVersion),
     )
 }
