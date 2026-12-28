@@ -10,6 +10,7 @@ import dev.droidtop.library.gameinfo.GameCompatibility
 import dev.droidtop.library.gameinfo.GameInfoPrefs
 import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.library.settings.words
+import dev.droidtop.shell.gamepad.pc.RUN_WITH
 import kotlinx.coroutines.CancellationException
 
 /** Android fills the common menu from the actual game's local player/runner inventory. */
