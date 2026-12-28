@@ -193,12 +193,12 @@ class PcPageAboutTest {
     fun aCheckSaysUpToDateOrWhatIsAvailableInOneLine() {
         fun link(version: String?, gone: Boolean = false) =
             SourceLink("forum", "1", SourceAnswer(version, 0L, gone))
-        assertEquals("Up to date", checkOutcomeLine(null, link("v0.9.5"), listOf("0.9.5"), null))
-        assertEquals("v0.9.6 is available", checkOutcomeLine(null, link("v0.9.6"), listOf("0.9.5"), null))
-        assertEquals("Gone: private, moved or deleted", checkOutcomeLine(null, link(null, gone = true), listOf("0.9.5"), null))
-        assertEquals("The source gives no version", checkOutcomeLine(null, link(null), listOf("0.9.5"), null))
-        assertEquals("Newest is v1.0", checkOutcomeLine(null, link("v1.0"), listOf(""), null))
-        assertEquals("offline", checkOutcomeLine("offline", link("v1.0"), listOf("1.0"), null))
+        assertEquals("Up to date", checkOutcomeLine(null, link("v0.9.5"), listOf("0.9.5")))
+        assertEquals("v0.9.6 is available", checkOutcomeLine(null, link("v0.9.6"), listOf("0.9.5")))
+        assertEquals("Gone: private, moved or deleted", checkOutcomeLine(null, link(null, gone = true), listOf("0.9.5")))
+        assertEquals("The source gives no version", checkOutcomeLine(null, link(null), listOf("0.9.5")))
+        assertEquals("Newest is v1.0", checkOutcomeLine(null, link("v1.0"), listOf("")))
+        assertEquals("offline", checkOutcomeLine("offline", link("v1.0"), listOf("1.0")))
     }
 
     @Test

@@ -106,11 +106,11 @@ internal fun sourceLine(link: SourceLink?, available: String?, versions: List<St
  * What a check found, in one short line: why it failed, "Up to date", or
  * "v1.2 is available" ([GameUpdates.line]). Pure, for the tests.
  */
-internal fun checkOutcomeLine(failure: String?, link: SourceLink?, versions: List<String>, fallbackLatest: String?): String {
+internal fun checkOutcomeLine(failure: String?, link: SourceLink?, versions: List<String>): String {
     if (failure != null) return failure
     val answer = link?.answer
     if (answer?.gone == true) return "Gone: private, moved or deleted"
-    GameUpdates.available(answer?.version ?: fallbackLatest, versions)?.let { return GameUpdates.line(it) }
+    GameUpdates.available(answer?.version, versions)?.let { return GameUpdates.line(it) }
     val newest = answer?.version ?: return "The source gives no version"
     return if (versions.none { it.isNotEmpty() }) "Newest is $newest" else "Up to date"
 }
@@ -121,10 +121,10 @@ internal suspend fun checkSourceAndSay(
     gameIds: Collection<String>,
     key: SourceKey,
     versions: List<String>,
-    fallbackLatest: String?,
 ): String {
     val failure = library.checkSourceNow(key)
-    return checkOutcomeLine(failure, library.gameLinks(gameIds)?.link(key.source), versions, fallbackLatest)
+    val exact = library.gameUpdateLinks(gameIds).values.flatten().filter { it.key == key }.distinct()
+    return checkOutcomeLine(failure, exact.singleOrNull(), versions)
 }
 
 /**

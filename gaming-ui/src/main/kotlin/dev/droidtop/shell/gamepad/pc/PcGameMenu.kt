@@ -308,16 +308,19 @@ private fun PcGameMenuSheet(
     // from before anything on this screen changed it.
     val isFolder = entry.groupingPath() != null
     val gameIds = grouping?.entriesByPath?.keys ?: setOf(entry.id)
+    val sourceSiblings = grouping?.entriesByPath?.values?.toList().orEmpty()
+    val sourceIds = sourceLinkIds(entry.id, entry.groupingPath(), sourceSiblings.mapNotNull { sibling ->
+        sibling.groupingPath()?.let { sibling.id to it }
+    })
     var linksToken by remember(entry) { mutableStateOf(0) }
-    val links by produceState<GameLinks?>(null, gameIds, linksToken) {
-        value = if (isFolder) library.gameLinks(gameIds) else null
+    val links by produceState<GameLinks?>(null, sourceIds, linksToken) {
+        value = if (isFolder) library.gameLinks(sourceIds) else null
     }
     val updateSources by produceState(emptyList<UpdateSources.Source>(), isFolder) {
         value = if (isFolder) library.updateSources() else emptyList()
     }
-    val versions = grouping?.game?.allVersions?.map { it.version }
-        ?: entry.groupingPath()?.let { listOf(GameNaming.derive(it).version) }.orEmpty()
-    val available = GameUpdates.available(links?.latestKnown ?: entry.latestKnown, versions)
+    val versions = installedVersions(entry, sourceSiblings.filter { it.id in sourceIds })
+    val available = GameUpdates.available(if (isFolder) links?.latestKnown else entry.latestKnown, versions)
 
     // Media is a folder listing (EsDeArtwork), which is disk work: IO
     // dispatcher, and "no media" until it answers. Read where the scrape
@@ -578,7 +581,7 @@ private fun PcGameMenuSheet(
     if (linking != null) {
         SourceLinkSheet(
             library = library,
-            gameIds = gameIds,
+            gameIds = sourceIds,
             gameTitle = gameName,
             versions = versions,
             source = linking,
@@ -610,7 +613,7 @@ private fun PcGameMenuSheet(
             },
             onClose = { viewingRecord = null },
             startTab = viewing.third,
-            installedVersion = grouping?.game?.defaultVersion?.version ?: versions.firstOrNull(),
+            installedVersion = versions.firstOrNull(),
         )
     }
 
@@ -860,13 +863,14 @@ private fun PcGameMenuSheet(
         } else {
             updateSources.flatMap { source ->
                 val link = links?.link(source.key)
+                val sourceAvailable = GameUpdates.available(link?.answer?.takeUnless { it.gone }?.version, versions)
                 listOfNotNull(
                     ActionRow(
                         source.label,
-                        sourceLine(link, available, versions),
+                        sourceLine(link, sourceAvailable, versions),
                         onSelect = {
                             if (link != null) {
-                                viewingRecord = Triple(source, link.externalId, if (available != null) RecordTab.DOWNLOADS else RecordTab.OVERVIEW)
+                                viewingRecord = Triple(source, link.externalId, if (sourceAvailable != null) RecordTab.DOWNLOADS else RecordTab.OVERVIEW)
                             } else {
                                 editingSource = source
                             }
@@ -881,7 +885,7 @@ private fun PcGameMenuSheet(
                             onSelect = {
                                 scope.launch {
                                     status = "Checking ${source.label}..."
-                                    status = checkSourceAndSay(library, gameIds, it.key, versions, entry.latestKnown)
+                                    status = checkSourceAndSay(library, sourceIds, it.key, versions)
                                     linksToken++
                                 }
                             },

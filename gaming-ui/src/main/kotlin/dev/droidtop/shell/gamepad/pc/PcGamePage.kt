@@ -150,14 +150,17 @@ internal fun PcGamePage(
             PcScraper.scrapedMedia(context, entry, alsoUnder = dev.droidtop.library.PcRunnerOptions.gameFolderFor(entry)?.name)
         }
     }
-    // The game's update sources (docs/SPEC.md 7g, 7i): a link is the GAME's,
-    // so it is read and written for every folder of it, through the same
-    // library calls the options menu uses.
+    // Whole-game copies share source links; a multipart copy must not edit or read a sibling's link.
     val isFolder = entry.groupingPath() != null
     val gameIds = remember(entry, siblings) {
         siblings.filter { it.groupingPath() != null }.map { it.id }.ifEmpty { listOf(entry.id) }
     }
-    val versions = remember(entry, siblings) { installedVersions(entry, siblings) }
+    val sourceIds = remember(entry, siblings) {
+        sourceLinkIds(entry.id, entry.groupingPath(), siblings.mapNotNull { sibling ->
+            sibling.groupingPath()?.let { sibling.id to it }
+        })
+    }
+    val versions = remember(entry, siblings, sourceIds) { installedVersions(entry, siblings.filter { it.id in sourceIds }) }
     var linksToken by remember(entry.id) { mutableIntStateOf(0) }
     var editingSource by remember(entry.id) { mutableStateOf<UpdateSources.Source?>(null) }
     // A linked source's record page (docs/SPEC.md 7g, "Getting an update"): the source, its record, the tab it opens on.
@@ -165,8 +168,8 @@ internal fun PcGamePage(
     var updateStatus by remember(entry.id) { mutableStateOf<String?>(null) }
     var sourceCheckStatus by remember(entry.id) { mutableStateOf(emptyMap<dev.droidtop.library.SourceKey, String>()) }
     var sourceCheckRunning by remember(entry.id) { mutableStateOf(false) }
-    val links by produceState<GameLinks?>(null, gameIds, linksToken) {
-        value = if (library != null && isFolder) library.gameLinks(gameIds) else null
+    val links by produceState<GameLinks?>(null, sourceIds, linksToken) {
+        value = if (library != null && isFolder) library.gameLinks(sourceIds) else null
     }
     val updateSources by produceState(emptyList<UpdateSources.Source>(), library, isFolder) {
         value = if (library != null && isFolder) library.updateSources() else emptyList()
@@ -336,7 +339,7 @@ internal fun PcGamePage(
             },
             moreOpen = moreOpen,
             onToggleMore = { moreOpen = !moreOpen },
-            latest = links?.latestKnown ?: entry.latestKnown,
+            latest = if (isFolder) links?.latestKnown else entry.latestKnown,
             onOpenLink = { url ->
                 dev.droidtop.library.Links.open(context, url)
             },
@@ -375,7 +378,7 @@ internal fun PcGamePage(
                                     sourceCheckStatus = sourceCheckStatus + (link.key to "Checking…")
                                     scope.launch {
                                         try {
-                                            val result = checkSourceAndSay(library, gameIds, link.key, versions, entry.latestKnown)
+                                            val result = checkSourceAndSay(library, sourceIds, link.key, versions)
                                             sourceCheckStatus = sourceCheckStatus + (link.key to result)
                                             linksToken++
                                         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -409,17 +412,9 @@ internal fun PcGamePage(
                     null
                 },
             ),
-            // The update's row opens the record of the source that named it, at Downloads; when that cannot be told, the
-            // first linked source's, and with none linked, the sheet that links one. It never does nothing.
-            onOpenUpdate = entry.availableUpdate?.let {
-                val named = updateSourceOf(updateSources, links, entry.availableUpdate)
-                    ?: updateSources.firstNotNullOfOrNull { source -> links?.link(source.key)?.let { source to it.externalId } }
-                val open: (() -> Unit)? = when {
-                    named != null -> fun() { viewingRecord = Triple(named.first, named.second, RecordTab.DOWNLOADS) }
-                    updateSources.isNotEmpty() && isFolder -> fun() { editingSource = updateSources.first() }
-                    else -> null
-                }
-                open
+            // An update opens a source only when that exact linked record reported it.
+            onOpenUpdate = updateSourceOf(updateSources, links, entry.availableUpdate)?.let { named ->
+                fun() { viewingRecord = Triple(named.first, named.second, RecordTab.DOWNLOADS) }
             },
             updateStatus = updateStatus,
             onOpenCopy = { copy -> copyOptions = copy },
@@ -873,7 +868,7 @@ internal fun PcGamePage(
     if (linking != null && library != null) {
         SourceLinkSheet(
             library = library,
-            gameIds = gameIds,
+            gameIds = sourceIds,
             gameTitle = entry.title,
             versions = versions,
             source = linking,
@@ -1498,19 +1493,16 @@ internal fun elsewhereRows(
     )
 }
 
-/**
- * The source that named [update], and its record, for the update row: the first linked source (in the sources' order)
- * whose last answer is that version, compared without case, spaces or a leading "v" ("v0.37.dv" is "0.37.DV"); or the
- * only linked source, which named it whatever it wrote. Null when several are linked and none named it (a paired
- * computer's version, a store's build), or none is.
- */
+/** Only a unique, current linked source that actually reported [update] may open its download record. */
 internal fun updateSourceOf(sources: List<UpdateSources.Source>, links: GameLinks?, update: String?): Pair<UpdateSources.Source, String>? {
     update ?: return null
-    fun plain(version: String) = version.trim().lowercase().removePrefix("v").filterNot { it.isWhitespace() }
-    val wanted = plain(update)
-    val linked = sources.mapNotNull { source -> links?.link(source.key)?.let { source to it } }
-    linked.firstOrNull { (_, link) -> link.answer?.version?.let(::plain) == wanted }?.let { (source, link) -> return source to link.externalId }
-    return linked.singleOrNull()?.let { (source, link) -> source to link.externalId }
+    return sources.mapNotNull { source ->
+        val link = links?.link(source.key) ?: return@mapNotNull null
+        val answer = link.answer ?: return@mapNotNull null
+        if (!answer.gone && answer.version?.let { GameUpdates.sameReportedVersion(it, update) } == true) {
+            source to link.externalId
+        } else null
+    }.singleOrNull()
 }
 
 /**
