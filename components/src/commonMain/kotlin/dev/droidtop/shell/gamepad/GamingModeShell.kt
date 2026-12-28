@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -160,6 +161,11 @@ private fun ShellBody(
 
     val catalogFooter = remember { CatalogFooterController() }
     val catalogActive = openGame == null && host.catalogFor(nav.section) != null
+    val currentManageLibrary by rememberUpdatedState(onManageLibrary)
+    fun canManagePcLibrary(): Boolean =
+        nav.section == GamingSection.PC_GAMES &&
+            host.library.games.value?.any { it.id == openId } != true &&
+            !menuOpen && !quickOpen && !pcGames.sorting && currentManageLibrary != null
     val hints = buildList {
         if (openGame != null) {
             pageHints.filter { it.bound() }.forEach { add(it.action to it.label) }
@@ -170,7 +176,7 @@ private fun ShellBody(
             add(GamepadAction.A to "Open")
             add(GamepadAction.X to "Play")
             if (pcGames.tab > 0) add(GamepadAction.Y to "Sort")
-            if (onManageLibrary != null) add(GamepadAction.SELECT to "Add games")
+            if (canManagePcLibrary()) add(GamepadAction.SELECT to "Add games")
         } else if (nav.section == GamingSection.GAMES && host.systems != null) {
             add(GamepadAction.A to "Open")
             add(GamepadAction.X to "Play")
@@ -204,8 +210,10 @@ private fun ShellBody(
                     GamingHintBar(
                         hints = shownHints,
                         press = { action ->
-                            if (!catalogActive) menus.handle(action)
-                            else if (!menuOpen && !quickOpen && !catalogFooter.blocked && !menus.handle(action)) {
+                            if (!catalogActive) {
+                                if (action == GamepadAction.SELECT && canManagePcLibrary()) currentManageLibrary?.invoke()
+                                else menus.handle(action)
+                            } else if (!menuOpen && !quickOpen && !catalogFooter.blocked && !menus.handle(action)) {
                                 catalogFooter.dispatch(action)
                             }
                         },

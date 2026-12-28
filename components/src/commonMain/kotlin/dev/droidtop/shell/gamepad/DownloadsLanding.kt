@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.droidtop.library.settings.JobLook
 import dev.droidtop.library.settings.NestedScreenItem
 
 /** The dashboard's real job sections, not acquisition or configuration rows. */
@@ -25,6 +26,10 @@ internal fun isDownloadsJobGroup(groupId: String?): Boolean = groupId in setOf(
 /** Unknown, nonfinite and out-of-range reports are not pictures of progress. */
 internal fun downloadsKnownProgress(value: Float?): Float? =
     value?.takeIf { it.isFinite() && it in 0f..1f }
+
+/** A host's explicit active, unknown-length sentinel uses the existing Working shimmer, never a fraction. */
+internal fun downloadsJobProgress(value: Float?, look: JobLook?): Float? =
+    downloadsKnownProgress(value) ?: (-1f).takeIf { value == -1f && look == JobLook.CHECKING }
 
 @Composable
 internal fun DownloadsSectionHeading(title: String) {
@@ -46,7 +51,8 @@ internal fun DownloadsJobCard(
     onInfo: () -> Unit,
 ) {
     val visuals = LocalCatalogVisuals.current
-    val progress = downloadsKnownProgress(item.progress)
+    val known = downloadsKnownProgress(item.progress)
+    val progress = downloadsJobProgress(item.progress, item.progressLook)
     MenuRow(
         title = item.title,
         subtitle = item.subtitle,
@@ -64,9 +70,9 @@ internal fun DownloadsJobCard(
         },
         progress = progress,
         progressLook = item.progressLook,
-        progressParts = if (progress != null) item.progressParts else 0,
+        progressParts = if (known != null) item.progressParts else 0,
         progressIcon = if (progress != null) item.progressIcon else null,
-        progressValue = if (progress != null) item.progressValue else null,
+        progressValue = if (known != null) item.progressValue else null,
         statusMark = item.statusMark,
         onClick = onClick,
         onLongClick = onInfo,
