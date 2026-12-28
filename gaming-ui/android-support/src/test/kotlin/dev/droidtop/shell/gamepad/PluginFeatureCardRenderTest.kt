@@ -96,17 +96,34 @@ class PluginFeatureCardRenderTest {
         capture("feature-list")
     }
 
-    @Test fun padOpensPanelRunsItsActionAndBComesBack() {
-        show()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Synthetic sync").fetchSemanticsNodes().isNotEmpty() }
-        rule.onRoot().performKeyInput { pressKey(Key.ButtonA) }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Look for changes now").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Running").assertIsDisplayed() // the panel's status chip
-        capture("selected-feature")
-        rule.onNodeWithText("Look for changes now").performClick()
-        rule.waitUntil(5_000) { presses.get() == 1 }
-        rule.onRoot().performKeyInput { pressKey(Key.ButtonB) }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Synthetic manager").fetchSemanticsNodes().isNotEmpty() }
+    @Test fun padOpensPanelRunsItsActionAndBComesBack() = panelJourney(
+        sentenceCase = false, expectedChip = "RUNNING", screenshot = "selected-feature",
+    )
+
+    @Test fun sentenceCaseThemeKeepsThePanelStatusVisible() = panelJourney(
+        sentenceCase = true, expectedChip = "Running", screenshot = "selected-feature-sentence-case",
+    )
+
+    private fun panelJourney(sentenceCase: Boolean, expectedChip: String, screenshot: String) {
+        val previousPalette = ComponentTheme.palette
+        try {
+            ComponentTheme.palette = PaletteColors(previousPalette.colors, previousPalette.highContrast, sentenceCase)
+            show()
+            rule.waitUntil(5_000) { rule.onAllNodesWithText("Synthetic sync").fetchSemanticsNodes().isNotEmpty() }
+            rule.onRoot().performKeyInput { pressKey(Key.ButtonA) }
+            rule.waitUntil(5_000) { rule.onAllNodesWithText("Look for changes now").fetchSemanticsNodes().isNotEmpty() }
+            // StatusChip applies the active palette's label case; the list row's value does not.
+            // Assert the exact displayed chip in both palettes, not just its presence in the tree.
+            rule.onNodeWithText(expectedChip).assertIsDisplayed()
+            capture(screenshot)
+            rule.onNodeWithText("Look for changes now").performClick()
+            rule.waitUntil(5_000) { presses.get() == 1 }
+            rule.onRoot().performKeyInput { pressKey(Key.ButtonB) }
+            rule.waitUntil(5_000) { rule.onAllNodesWithText("Synthetic manager").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(1, presses.get())
+        } finally {
+            ComponentTheme.palette = previousPalette
+        }
     }
 
     @Test fun touchOpensTheSecondCard() {
