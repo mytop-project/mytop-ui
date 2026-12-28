@@ -65,9 +65,18 @@ class PageHeader(
 data class DownloadsHeader(
     val transferBytes: DownloadTransferBytes?,
     val transferLabel: String? = null,
+    val counts: List<DownloadSummaryCount> = emptyList(),
 ) {
     init {
         require(transferLabel == null || transferBytes != null)
+        require(counts.map { it.phase }.distinct().size == counts.size)
+    }
+}
+
+/** One measured status count, not a queue or action. */
+data class DownloadSummaryCount(val phase: DownloadPhase, val label: String, val count: Int) {
+    init {
+        require(phase != DownloadPhase.FINISHED && count >= 0 && label.isNotBlank())
     }
 }
 
@@ -137,9 +146,10 @@ class ButtonBarItem(val buttons: List<PageButton>, val more: List<PageButton> = 
 /**
  * How a catalog screen is laid out (docs/SPEC.md 7k, "Page anatomy"): one [LIST] of sections; [CATEGORIES],
  * the two-pane category column a page of three or more sections uses; or a [STRIP] of views of one list
- * (a store's Store / Installed / Lists), stepped with L1 and R1.
+ * (a store's Store / Installed / Lists), stepped with L1 and R1. DOWNLOADS_DASHBOARD
+ * is a single scrollable transfer landing with its own job-card presentation, never a settings rail.
  */
-enum class CatalogLayout { LIST, CATEGORIES, STRIP }
+enum class CatalogLayout { LIST, CATEGORIES, STRIP, DOWNLOADS_DASHBOARD }
 
 /** A [CatalogScreen] whose content is a [CatalogPage]: built once per refresh, read by every renderer as groups. */
 fun pageScreen(

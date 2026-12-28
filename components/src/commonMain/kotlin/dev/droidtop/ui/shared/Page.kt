@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.droidtop.shell.gamepad.Corners
 import dev.droidtop.shell.gamepad.padRow
+import dev.droidtop.library.settings.DownloadPhase
+import dev.droidtop.library.settings.DownloadSummaryCount
 import dev.droidtop.library.settings.ButtonBarItem
 import dev.droidtop.library.settings.ButtonRole
 import dev.droidtop.library.settings.CatalogChip
@@ -144,6 +146,11 @@ fun PageHeaderView(
                     header.chips.forEach { FactChip(it, colors) }
                 }
             }
+            if (!downloads?.counts.isNullOrEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    downloads?.counts.orEmpty().forEach { count -> DownloadsCountTile(count, colors) }
+                }
+            }
             downloads?.transferBytes?.let { bytes ->
                 Spacer(Modifier.height(4.dp))
                 downloads.transferLabel?.let { Text(it, color = colors.text, fontSize = 16.sp, lineHeight = 20.sp) }
@@ -161,6 +168,21 @@ fun PageHeaderView(
                 )
             }
         }
+    }
+}
+
+/** At-a-glance actual counts; the text and number stand on their own in every theme. */
+@Composable
+private fun DownloadsCountTile(count: DownloadSummaryCount, colors: PageColors) {
+    val attention = count.phase == DownloadPhase.NEEDS_ATTENTION && count.count > 0
+    Column(
+        Modifier.widthIn(min = 76.dp).background(colors.secondary, Corners.Crisp)
+            .border(1.dp, if (attention) colors.danger else colors.outline.copy(alpha = 0.5f), Corners.Crisp)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) {
+        Text(count.count.toString(), color = if (attention) colors.danger else colors.text,
+            fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(count.label, color = colors.muted, fontSize = 12.sp)
     }
 }
 

@@ -304,7 +304,8 @@ fun CatalogNavigator(
     val fillsPage = hostWidth >= screenWidth * PAGE_WIDTH_FRACTION
     // A page drawn as a strip of views (Updates) is never cut into a column: its views are its groups (mytop-project/tracker#837,
     // where Updates as a place drew each source row as a column entry of its own).
-    val categoryMode = fillsPage && categories.size >= MIN_SETTINGS_CATEGORIES && root.layout != dev.droidtop.library.settings.CatalogLayout.STRIP
+    val categoryMode = fillsPage && categories.size >= MIN_SETTINGS_CATEGORIES && root.layout != dev.droidtop.library.settings.CatalogLayout.STRIP &&
+        root.layout != dev.droidtop.library.settings.CatalogLayout.DOWNLOADS_DASHBOARD
     // Side by side only on a landscape window: held upright the two take turns, however wide the
     // window is (a 1080x1920 tablet is 720dp wide, which once put the column beside the pane).
     val twoPane = categoryMode && hostWidth >= TWO_PANE_MIN_WIDTH && !LocalShellWindow.current.portrait
@@ -398,6 +399,7 @@ fun CatalogNavigator(
                     item,
                     headerAbove = if (index == 0) group.title else null,
                     chipsAbove = if (index == 0) group.chips else emptyList(),
+                    groupId = group.id,
                 )
             }
         }
@@ -1176,6 +1178,7 @@ fun CatalogNavigator(
                 titleIcon = screen.iconFile.takeIf { paneTitle != null },
                 panel = screen.panel,
                 showRowSummaries = screen.showRowSummaries,
+                downloadsDashboard = screen.layout == dev.droidtop.library.settings.CatalogLayout.DOWNLOADS_DASHBOARD,
                 hint = screen.subtitle,
                 rows = rows,
                 selected = selected,
@@ -1305,6 +1308,7 @@ private fun CatalogPane(
     headerSubtitle: String? = null,
     panel: Boolean = false,
     showRowSummaries: Boolean = false,
+    downloadsDashboard: Boolean = false,
     hint: String?,
     rows: List<CatalogRow>,
     selected: Int,
@@ -1381,7 +1385,7 @@ private fun CatalogPane(
                 top = maxOf(12.dp, clusterBelow),
                 bottom = 12.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(MenuTokens.RowSpacing),
+            verticalArrangement = Arrangement.spacedBy(if (downloadsDashboard) 8.dp else MenuTokens.RowSpacing),
         ) {
             // A stable key per row (docs/SPEC.md "Settings scrolling
             // polish", 2026-09-28): without one, every recomposition of
@@ -1399,7 +1403,9 @@ private fun CatalogPane(
                 val isSelected = active && index == selected
                 Column {
                     if (row.chipsAbove.isNotEmpty()) CatalogChipRow(row.chipsAbove)
-                    row.headerAbove?.let { header -> MenuSectionLabel(header) }
+                    row.headerAbove?.let { header ->
+                        if (downloadsDashboard) DownloadsSectionHeading(header) else MenuSectionLabel(header)
+                    }
                     val block = row.item as? TextBlockItem
                     val notice = row.item as? NoticeItem
                     val header = row.item as? PageHeaderItem
@@ -1437,6 +1443,9 @@ private fun CatalogPane(
                             onAction = notice.notice.action?.let { { onClick(index) } },
                             onInfo = { onLongClick(index) },
                         )
+                    } else if (downloadsDashboard && isDownloadsJobGroup(row.groupId) && row.item is NestedScreenItem) {
+                        DownloadsJobCard(row.item, selected = isSelected, onClick = { onClick(index) },
+                            onInfo = { onLongClick(index) })
                     } else {
                         CatalogRowView(
                             context = context,
@@ -1785,7 +1794,7 @@ fun adjustCatalogItem(context: CatalogContext, item: CatalogItem, direction: Int
     else -> false
 }
 
-private data class CatalogRow(val item: CatalogItem, val headerAbove: String?, val chipsAbove: List<CatalogChip> = emptyList())
+private data class CatalogRow(val item: CatalogItem, val headerAbove: String?, val chipsAbove: List<CatalogChip> = emptyList(), val groupId: String? = null)
 
 /**
  * A group's status chips ([CatalogGroup.chips]): a page's facts at a glance (DroidDeck's
