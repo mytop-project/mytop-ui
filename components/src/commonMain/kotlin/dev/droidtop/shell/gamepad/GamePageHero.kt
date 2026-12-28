@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,7 @@ fun <Art : Any> GamingPageHero(
     artwork: @Composable (Art, String?, ContentScale, Alignment, Modifier, ((Float) -> Unit)?, () -> Unit) -> Unit,
 ) {
     val window = LocalShellWindow.current
+    val spaciousTitle = artLed && !window.compact
     var unavailable by remember(title, heroCandidates, cover, logo) { mutableStateOf(emptySet<Art>()) }
     val hero = heroCandidates.firstOrNull { it !in unavailable }
     val usableLogo = logo?.takeUnless { it in unavailable }
@@ -85,17 +88,20 @@ fun <Art : Any> GamingPageHero(
                         title,
                         ContentScale.Fit,
                         Alignment.CenterStart,
-                        Modifier.height(gamingGameLogoHeight(height, artLed).dp).widthIn(max = 360.dp),
+                        Modifier.height(gamingGameLogoHeight(height, artLed).dp).widthIn(max = 360.dp).semantics { heading() },
                         null,
                         { unavailable = unavailable + usableLogo },
                     )
                 } else {
                     Text(
                         title,
+                        modifier = Modifier.semantics { heading() },
                         color = MenuTokens.OnSurface,
-                        style = if (artLed) TypeRole.heroTitle else TypeRole.screenTitle,
+                        // The full hero title role crowds out words in the narrow content beside artwork.
+                        // Use the existing screen-title role there and let the title wrap one more line.
+                        style = if (spaciousTitle) TypeRole.heroTitle else TypeRole.screenTitle,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = if (artLed) 2 else 3,
+                        maxLines = if (spaciousTitle) 2 else 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -133,7 +139,20 @@ fun <Art : Any> GamingPageHero(
                     null,
                     ContentScale.Fit,
                     Alignment.CenterEnd,
-                    Modifier.fillMaxHeight().padding(vertical = Space.Sm),
+                    Modifier.fillMaxHeight()
+                        .then(
+                            // Art-led only: the non-weighted side art is measured before the weighted title, so an
+                            // unbounded wide request would take the whole row and leave the title and readiness 0x0.
+                            // Cap it to a fraction of the content width; ContentScale.Fit still draws it whole.
+                            if (artLed) {
+                                val available = (window.widthDp.toFloat() - 2 * window.edgePadding.value - Space.Lg.value)
+                                     .coerceAtLeast(0f)
+                                Modifier.widthIn(max = (available * 0.4f).dp)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(vertical = Space.Sm),
                     null,
                     { unavailable = unavailable + sideHero },
                 )
