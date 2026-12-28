@@ -63,7 +63,47 @@ class GamingHost(
     val quickPanels: GamingQuickPanels? = null,
     /** Told what the shared screens do as they do it ([GamingTraceEvent]), for a host's own window checks; null tells nothing. */
     val trace: ((GamingTraceEvent) -> Unit)? = null,
-)
+) {
+    /**
+     * Downloads as a live catalog, rendered by the same CatalogNavigator as Settings.
+     * Hosts provide their own authoritative job groups and actions. The original host
+     * constructor and flat Downloads renderer remain valid for existing consumers.
+     */
+    var downloadsCatalog: CatalogScreen? = null
+        private set
+
+    constructor(
+        library: GamingLibrary,
+        launcher: GamingLauncher,
+        downloadsCatalog: CatalogScreen,
+        collections: GamingCollections? = null,
+        artwork: GamingArtwork? = null,
+        sections: List<GamingSection> = listOf(
+            GamingSection.HOME, GamingSection.PC_GAMES, GamingSection.GAMES, GamingSection.SETTINGS,
+        ),
+        details: GamingGameDetails? = null,
+        settings: GamingSettings? = null,
+        settingsCatalog: CatalogScreen? = null,
+        downloads: GamingSettings? = null,
+        device: GamingDeviceStatus? = null,
+        homeFeed: GamingHomeFeed? = null,
+        systems: GamingSystems? = null,
+        quickPanels: GamingQuickPanels? = null,
+        trace: ((GamingTraceEvent) -> Unit)? = null,
+    ) : this(
+        library, launcher, collections, artwork, sections, details, settings,
+        settingsCatalog, downloads, device, homeFeed, systems, quickPanels, trace,
+    ) {
+        this.downloadsCatalog = downloadsCatalog
+    }
+
+    /** Only the two catalog-backed shell destinations use this route. */
+    internal fun catalogFor(section: GamingSection): CatalogScreen? = when (section) {
+        GamingSection.SETTINGS -> settingsCatalog
+        GamingSection.DOWNLOADS -> downloadsCatalog
+        else -> null
+    }
+}
 
 /** The host of the Gaming Mode being drawn; provided once, around the whole shell. */
 val LocalGamingHost = staticCompositionLocalOf<GamingHost> { error("No GamingHost was provided to Gaming Mode") }

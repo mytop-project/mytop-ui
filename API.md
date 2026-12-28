@@ -150,6 +150,10 @@ OniiDroid answers with its activity's host; a JVM or native program provides its
 host's `visuals`. In the shared Gaming Mode shell (`GamingModeShell`), `GamingHost.settingsCatalog` is the Settings
 section as a catalog: the shell draws it with `CatalogNavigator(showSearch = true)`, and B on its first screen goes to
 the first place of the left menu; it wins over the flat `GamingHost.settings`.
+A host may also provide a live `downloadsCatalog` in the additive `GamingHost` constructor, with its actual
+`CatalogLayout.DOWNLOADS_DASHBOARD` rows and history. It takes priority over the older `downloads: GamingSettings`
+list and uses the same navigator and nested Back behavior without Settings search. The original constructor and
+flat Downloads route continue to work. Ownership, progress and job operations remain the host's responsibility.
 `BasicCatalogRendererHost(context, visuals = SymbolOnlyVisuals, pickFolder, pickFile)` is a ready host for a program
 whose Back is the pad's B: its pickers call `pickFolder(title)` / `pickFile(title)` (a path, or null for none) and then
 the row's `onPicked`; sounds and the dialog pad gate are the platform answers; no first-open explanations, no offline

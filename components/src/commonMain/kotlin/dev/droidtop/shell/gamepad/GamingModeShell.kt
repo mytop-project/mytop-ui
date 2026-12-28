@@ -177,6 +177,10 @@ private fun ShellBody(
             add(GamepadAction.A to "Change")
             add(GamepadAction.B to "Back")
         }
+        if (nav.section == GamingSection.DOWNLOADS && host.downloadsCatalog != null && openGame == null) {
+            add(GamepadAction.A to "Select")
+            add(GamepadAction.B to "Back")
+        }
         add(GamepadAction.START to "Menu")
         add(GamepadAction.R2 to "Quick menu")
     }
@@ -221,6 +225,7 @@ private fun ShellBody(
                 menus = menus,
                 shoulderStrips = shoulders,
             ) { section ->
+                val sectionCatalog = host.catalogFor(section)
                 if (openGame != null) {
                     GamingGameScreen(
                         entry = openGame,
@@ -258,12 +263,12 @@ private fun ShellBody(
                         onOpen = { openId = it.id },
                         onPlay = ::play,
                     )
-                } else if (section == GamingSection.SETTINGS && host.settingsCatalog != null) {
-                    // B on the first screen goes back to the first place of the left menu, as OniiDroid's Settings does.
+                } else if (sectionCatalog != null) {
+                    // Both catalogs share exact nested Back handling. Only Settings has global search.
                     CatalogNavigator(
-                        root = host.settingsCatalog,
+                        root = sectionCatalog,
                         onExit = { nav.openSection(host.sections.first()) },
-                        showSearch = true,
+                        showSearch = section == GamingSection.SETTINGS,
                     )
                 } else if (section == GamingSection.SETTINGS && host.settings != null) {
                     GamingSettingsScreen(host.settings)
