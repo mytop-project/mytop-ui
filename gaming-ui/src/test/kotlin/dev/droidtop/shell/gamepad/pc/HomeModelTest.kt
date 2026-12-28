@@ -62,7 +62,8 @@ class HomeModelTest {
     fun `the strip shows what's new always, friends with a service on, downloads while one runs, and keeps the active tab`() {
         val tabs = HomeModel.tabs(emptyList(), friendsOn = false, friends = emptyList(), downloads = emptyList())
         assertEquals(listOf(HomeTabKind.WHATS_NEW), tabs.map { it.kind })
-        assertEquals("You're up to date", tabs.single().empty)
+        // An empty feed is not proof that every provider has checked for updates.
+        assertEquals("Nothing new here", tabs.single().empty)
         val job = HomeCard.Download("j", "Hades", 45, said = "About 8 min left", look = dev.droidtop.library.settings.JobLook.ACTIVE)
         val busy = HomeModel.tabs(emptyList(), friendsOn = true, friends = emptyList(), downloads = listOf(job))
         assertEquals(listOf("What's new", "Friends", "Downloads · 1"), busy.map { it.label })
