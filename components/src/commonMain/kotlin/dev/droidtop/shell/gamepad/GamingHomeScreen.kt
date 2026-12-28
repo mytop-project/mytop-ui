@@ -196,7 +196,11 @@ fun GamingHomeScreen(
                 entries = { it.games },
                 entryId = LibraryEntry::id,
                 cardSize = cardSize,
-                cursorShelf = if (zone == HomeZone.SHELF && shelves.isNotEmpty()) shelf else null,
+                cursorShelf = visibleGameShelfIndex(
+                    shelf, shelves.size,
+                    destinationsFocused = zone == HomeZone.DESTINATIONS,
+                    activityFocused = zone == HomeZone.STRIP,
+                ),
                 cursorItem = item,
                 headingFocused = false,
                 rememberedItem = { id -> shelves.firstOrNull { it.id == id }?.let { cursor.remembered[id]?.resolve(it.games, LibraryEntry::id) } },

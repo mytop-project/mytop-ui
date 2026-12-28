@@ -181,6 +181,14 @@ JVM and the native targets the defaults draw no sounds, no scrim and English wor
 (desktop native) takes a program's sounds and hint-pill presses. `UiGlyphs` also has `status(StatusMark)` and
 `job(JobIcon)`; `LocalCatalogVisuals` is the `CatalogVisuals` a `MenuRow` draws its leading picture with.
 
+## Home and PC library focus
+
+The shelf's remembered game identifies which capsule to restore, not necessarily the current input target.
+`visibleGameShelfIndex` returns a shelf index only while the game shelf owns focus; an activity strip,
+view strip, library destination or paired computer suppresses the game selection frame without losing the
+remembered game. Android and portable Gaming hosts use the same visual selection rule. Capsules expose the
+same selected state in semantics without adding a second activation path.
+
 ## Gaming themes
 
 Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.library.theme`, in `components`

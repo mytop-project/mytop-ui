@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -152,6 +153,8 @@ fun GamingPcCapsule(
     Column(
         modifier = modifier
             .width(width)
+            // Expose the same selection as the art frame; no extra focus stop or click route.
+            .semantics { this.selected = selected }
             .pointerInput(id) {
                 detectTapGestures(onTap = { tap() }, onLongPress = { longPress() })
             },

@@ -216,6 +216,18 @@ fun GamingHomeDestinations(
     }
 }
 
+/** A remembered game is not the focused game when another Home/PC region owns the cursor. */
+fun visibleGameShelfIndex(
+    shelfIndex: Int,
+    shelfCount: Int,
+    stripFocused: Boolean = false,
+    destinationsFocused: Boolean = false,
+    activityFocused: Boolean = false,
+    computersFocused: Boolean = false,
+): Int? = shelfIndex.takeIf {
+    it in 0 until shelfCount && !stripFocused && !destinationsFocused && !activityFocused && !computersFocused
+}
+
 private const val HOME_STRIP_SHELF_BOUNDARY = 1
 
 /** Positions in the shelf column, accounting for the activity strip inserted after the first shelf. */
