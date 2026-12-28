@@ -172,6 +172,14 @@ data class ChoiceOption(val value: String, val label: String, val tone: NoticeTo
  * for small option sets, a picker list for large ones, a dialog on the
  * Preference surface) -- the model doesn't care.
  */
+/** Host-resolved review facts. The item still owns its actual choice callback. */
+data class PermissionReviewPresentation(
+    val effective: String,
+    val explanation: String?,
+    val savedChoice: String,
+)
+
+/** A choice may require an explicit picker; movement must never write a permission. */
 class ChoiceItem(
     override val id: String,
     override val title: String,
@@ -186,6 +194,7 @@ class ChoiceItem(
      */
     val sampleScale: ((String) -> Float?)? = null,
     override val searchAliases: List<String> = emptyList(),
+    val permissionReview: PermissionReviewPresentation? = null,
 ) : CatalogItem {
     fun currentLabel(): String? = options.firstOrNull { it.value == current }?.label ?: current
 

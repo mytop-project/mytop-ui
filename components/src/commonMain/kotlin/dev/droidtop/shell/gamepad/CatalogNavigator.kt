@@ -305,7 +305,8 @@ fun CatalogNavigator(
     // A page drawn as a strip of views (Updates) is never cut into a column: its views are its groups (mytop-project/tracker#837,
     // where Updates as a place drew each source row as a column entry of its own).
     val categoryMode = fillsPage && categories.size >= MIN_SETTINGS_CATEGORIES && root.layout != dev.droidtop.library.settings.CatalogLayout.STRIP &&
-        root.layout != dev.droidtop.library.settings.CatalogLayout.DOWNLOADS_DASHBOARD
+        root.layout != dev.droidtop.library.settings.CatalogLayout.DOWNLOADS_DASHBOARD &&
+        root.layout != dev.droidtop.library.settings.CatalogLayout.PERMISSION_REVIEW
     // Side by side only on a landscape window: held upright the two take turns, however wide the
     // window is (a 1080x1920 tablet is 720dp wide, which once put the column beside the pane).
     val twoPane = categoryMode && hostWidth >= TWO_PANE_MIN_WIDTH && !LocalShellWindow.current.portrait
@@ -1179,6 +1180,7 @@ fun CatalogNavigator(
                 panel = screen.panel,
                 showRowSummaries = screen.showRowSummaries,
                 downloadsDashboard = screen.layout == dev.droidtop.library.settings.CatalogLayout.DOWNLOADS_DASHBOARD,
+                permissionReview = screen.layout == dev.droidtop.library.settings.CatalogLayout.PERMISSION_REVIEW,
                 hint = screen.subtitle,
                 rows = rows,
                 selected = selected,
@@ -1309,6 +1311,7 @@ private fun CatalogPane(
     panel: Boolean = false,
     showRowSummaries: Boolean = false,
     downloadsDashboard: Boolean = false,
+    permissionReview: Boolean = false,
     hint: String?,
     rows: List<CatalogRow>,
     selected: Int,
@@ -1385,7 +1388,7 @@ private fun CatalogPane(
                 top = maxOf(12.dp, clusterBelow),
                 bottom = 12.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (downloadsDashboard) 8.dp else MenuTokens.RowSpacing),
+            verticalArrangement = Arrangement.spacedBy(if (downloadsDashboard || permissionReview) 8.dp else MenuTokens.RowSpacing),
         ) {
             // A stable key per row (docs/SPEC.md "Settings scrolling
             // polish", 2026-09-28): without one, every recomposition of
@@ -1404,7 +1407,8 @@ private fun CatalogPane(
                 Column {
                     if (row.chipsAbove.isNotEmpty()) CatalogChipRow(row.chipsAbove)
                     row.headerAbove?.let { header ->
-                        if (downloadsDashboard) DownloadsSectionHeading(header) else MenuSectionLabel(header)
+                        if (permissionReview) PermissionReviewHeading(header)
+                        else if (downloadsDashboard) DownloadsSectionHeading(header) else MenuSectionLabel(header)
                     }
                     val block = row.item as? TextBlockItem
                     val notice = row.item as? NoticeItem
@@ -1443,6 +1447,9 @@ private fun CatalogPane(
                             onAction = notice.notice.action?.let { { onClick(index) } },
                             onInfo = { onLongClick(index) },
                         )
+                    } else if (permissionReview && row.item is ChoiceItem && row.item.permissionReview != null) {
+                        PermissionReviewCard(row.item, selected = isSelected, onChoose = { onClick(index) },
+                            onInfo = { onLongClick(index) })
                     } else if (downloadsDashboard && isDownloadsJobGroup(row.groupId) && row.item is NestedScreenItem) {
                         DownloadsJobCard(row.item, selected = isSelected, onClick = { onClick(index) },
                             onInfo = { onLongClick(index) })
@@ -1704,7 +1711,7 @@ private fun loadingGroups(title: String) = listOf(
 )
 
 /** A row Left/Right steps in place (a slider, a short choice); anything else is opened or flipped with A. */
-private fun CatalogItem.stepsInPlace(): Boolean = this is SliderItem || (this is ChoiceItem && options.size <= 6)
+private fun CatalogItem.stepsInPlace(): Boolean = this is SliderItem || (this is ChoiceItem && permissionReview == null && options.size <= 6)
 
 /**
  * The settings navigator's screen stack as one savable value: the live
@@ -1772,7 +1779,7 @@ val selectionByDepthSaver: Saver<SnapshotStateMap<Int, Int>, Any> = listSaver(
  */
 fun adjustCatalogItem(context: CatalogContext, item: CatalogItem, direction: Int): Boolean = when (item) {
     is ChoiceItem -> {
-        if (item.options.isEmpty()) {
+        if (item.options.isEmpty() || item.permissionReview != null) {
             false
         } else {
             val index = item.options.indexOfFirst { it.value == item.current }

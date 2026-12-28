@@ -147,9 +147,10 @@ class ButtonBarItem(val buttons: List<PageButton>, val more: List<PageButton> = 
  * How a catalog screen is laid out (docs/SPEC.md 7k, "Page anatomy"): one [LIST] of sections; [CATEGORIES],
  * the two-pane category column a page of three or more sections uses; or a [STRIP] of views of one list
  * (a store's Store / Installed / Lists), stepped with L1 and R1. DOWNLOADS_DASHBOARD
- * is a single scrollable transfer landing with its own job-card presentation, never a settings rail.
+ * is a single scrollable transfer landing with its own job-card presentation; PERMISSION_REVIEW
+ * is a full-width review of consent choices and their effective state. Neither uses a settings rail.
  */
-enum class CatalogLayout { LIST, CATEGORIES, STRIP, DOWNLOADS_DASHBOARD }
+enum class CatalogLayout { LIST, CATEGORIES, STRIP, DOWNLOADS_DASHBOARD, PERMISSION_REVIEW }
 
 /** A [CatalogScreen] whose content is a [CatalogPage]: built once per refresh, read by every renderer as groups. */
 fun pageScreen(
