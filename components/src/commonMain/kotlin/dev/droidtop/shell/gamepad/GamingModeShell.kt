@@ -25,6 +25,7 @@ import dev.droidtop.lib.ui.tokens.ThemePalette
 import dev.droidtop.lib.ui.tokens.defaultGamingPalette
 import dev.droidtop.shell.gamepad.host.GamingHost
 import dev.droidtop.shell.gamepad.host.LocalGamingHost
+import dev.droidtop.shell.gamepad.input.activeHintPairs
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.ShellMenus
@@ -157,6 +158,8 @@ private fun ShellBody(
         }
     }
 
+    val catalogFooter = remember { CatalogFooterController() }
+    val catalogActive = openGame == null && host.catalogFor(nav.section) != null
     val hints = buildList {
         if (openGame != null) {
             pageHints.filter { it.bound() }.forEach { add(it.action to it.label) }
@@ -173,12 +176,8 @@ private fun ShellBody(
             add(GamepadAction.X to "Play")
             add(GamepadAction.Y to "System options")
         }
-        if (nav.section == GamingSection.SETTINGS && (host.settings != null || host.settingsCatalog != null) && openGame == null) {
+        if (!catalogActive && nav.section == GamingSection.SETTINGS && host.settings != null && openGame == null) {
             add(GamepadAction.A to "Change")
-            add(GamepadAction.B to "Back")
-        }
-        if (nav.section == GamingSection.DOWNLOADS && host.downloadsCatalog != null && openGame == null) {
-            add(GamepadAction.A to "Select")
             add(GamepadAction.B to "Back")
         }
         add(GamepadAction.START to "Menu")
@@ -198,9 +197,18 @@ private fun ShellBody(
                 helpClaim = HelpRowClaim.NONE,
                 helpSlot = null,
                 helpRow = { background ->
+                    // Read the current catalog declaration inside the footer's own composition scope.
+                    val shownHints = if (!catalogActive) hints else if (catalogFooter.blocked) emptyList()
+                    else activeHintPairs(catalogFooter.bindings) +
+                        listOf(GamepadAction.START to "Menu", GamepadAction.R2 to "Quick menu")
                     GamingHintBar(
-                        hints = hints,
-                        press = { menus.handle(it) },
+                        hints = shownHints,
+                        press = { action ->
+                            if (!catalogActive) menus.handle(action)
+                            else if (!menuOpen && !quickOpen && !catalogFooter.blocked && !menus.handle(action)) {
+                                catalogFooter.dispatch(action)
+                            }
+                        },
                         background = background,
                     )
                 },
@@ -269,6 +277,7 @@ private fun ShellBody(
                         root = sectionCatalog,
                         onExit = { nav.openSection(host.sections.first()) },
                         showSearch = section == GamingSection.SETTINGS,
+                        footer = catalogFooter,
                     )
                 } else if (section == GamingSection.SETTINGS && host.settings != null) {
                     GamingSettingsScreen(host.settings)

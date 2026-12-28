@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -200,6 +201,7 @@ fun CatalogNavigator(
     host: CatalogRendererHost = rememberCatalogRendererHost(),
     // A containing panel can offer the same Back action on its touch controls.
     registerBack: (((() -> Unit)?) -> Unit)? = null,
+    footer: CatalogFooterController? = null,
 ) {
     val context = host.rememberContext()
     var version by remember { mutableStateOf(0) }
@@ -1156,11 +1158,15 @@ fun CatalogNavigator(
         }
     }
     val selectedRowItem = rows.getOrNull(selected)?.item?.takeIf { paneActive && it !is NoticeItem && it !is ButtonBarItem }
-    val rowHints = remember(selectedRowItem) {
+    val rowHints = remember(selectedRowItem, footer != null) {
         selectedRowItem?.let { item ->
             listOfNotNull(
                 // A short choice steps on A (mytop-project/tracker#673): the hint says so.
-                HintBinding(GamepadAction.A, if (item is ChoiceItem && item.stepsInPlace()) "Next" else "Select").takeIf { !item.isInert },
+                HintBinding(GamepadAction.A, when {
+                    footer != null && item.id == SEARCH_ROW_ID -> "Search"
+                    item is ChoiceItem && item.stepsInPlace() -> "Next"
+                    else -> "Select"
+                }).takeIf { (footer != null && item.id == SEARCH_ROW_ID) || !item.isInert },
                 // A row that steps in place says so: "◄ ► Change" (mytop-project/tracker#519). Left's label is empty so
                 // the pair reads as one hint, keycaps then the word.
                 HintBinding(GamepadAction.LEFT, "").takeIf { item.stepsInPlace() },
@@ -1170,15 +1176,46 @@ fun CatalogNavigator(
             )
         }
     }
+    val columnHints = remember(categoryMode, inColumn, columnOnSearch, categories, showSearch) {
+        if (categoryMode && inColumn) listOfNotNull(
+            HintBinding(GamepadAction.A, if (columnOnSearch && showSearch) "Search" else "Open")
+                .takeIf { categories.isNotEmpty() || (columnOnSearch && showSearch) },
+            HintBinding(GamepadAction.B, "Back"),
+        ) else null
+    }
+    val backHint = remember { listOf(HintBinding(GamepadAction.B, "Back")) }
+    fun dispatchPad(press: PadPress) = if (categoryMode && inColumn) onColumnPad(press) else onPanePad(press)
+    // An inline editor or modal owns its input; a footer must never activate the row beneath it.
+    val footerInput = editingText == null && infoRow == null && popupScreen == null && pickingChoice == null &&
+        poppingChoice == null && confirming == null && confirmingButton == null && moreBar == null
+    val currentHints = if (footerInput) columnHints ?: noticeHints ?: barHints ?: rowHints ?: backHint else emptyList()
+    if (footer != null) {
+        val footerOwner = remember { Any() }
+        val currentDispatch by rememberUpdatedState<(GamepadAction) -> Boolean> { action ->
+            footerInput && dispatchPad(PadPress(action, repeat = false))
+        }
+        val footerDispatch: (GamepadAction) -> Boolean = remember { { action -> currentDispatch(action) } }
+        SideEffect { footer.publish(footerOwner, currentHints, !footerInput, footerDispatch) }
+        DisposableEffect(footer, footerOwner) { onDispose { footer.release(footerOwner) } }
+    }
     val wrap = LocalWrapHeight.current
+    val base = Modifier
+        .then(if (wrap) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+        .onSizeChanged { hostWidth = with(density) { it.width.toDp() } }
+        .focusRequester(navFocus)
     Box(
-        modifier = Modifier
-            .then(if (wrap) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-            .onSizeChanged { hostWidth = with(density) { it.width.toDp() } }
-            .focusRequester(navFocus)
-            .then((noticeHints ?: barHints ?: rowHints)?.let { Modifier.declaresHints(it) } ?: Modifier)
-            .focusable()
-            .onPad { press -> if (categoryMode && inColumn) onColumnPad(press) else onPanePad(press) },
+        modifier = if (footer == null) {
+            // Keep the standalone and Android CatalogNavigator's exact existing modifier chain.
+            base.then((noticeHints ?: barHints ?: rowHints)?.let { Modifier.declaresHints(it) } ?: Modifier)
+                .focusable()
+                .onPad { press -> if (categoryMode && inColumn) onColumnPad(press) else onPanePad(press) }
+        } else {
+            // The portable full-screen catalog owns the cursor, before the shell's default focus navigation.
+            // Editors and modal layers own their input instead.
+            base.declaresHints(currentHints)
+                .onPad(preview = true) { press -> footerInput && dispatchPad(press) }
+                .focusable()
+        },
     ) {
         val pane: @Composable (Modifier, Dp) -> Unit = { modifier, startPadding ->
             CatalogPane(

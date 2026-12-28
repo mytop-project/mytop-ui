@@ -345,6 +345,13 @@ activity strip; null draws no strip.
 `tab` is `"news"`, `"downloads"` or `"friends"`. Card ids are the host's own; the shared builders
 (`gamingHomeAdditionCard`, `gamingHomeMoreCard`) give stable ids for additions and the "+N more" card.
 
+## Portable catalog footer
+
+The portable Gaming shell passes a `CatalogFooterController` to `CatalogNavigator` to draw the selected row's
+actual hints. A footer tap dispatches exactly the same current catalog pad action; unbound rows and modal/inline
+editor states cannot invoke the underlying catalog. Standalone and Android callers without this optional
+controller retain their existing input and hint handling.
+
 ## Quick Menu sections
 
 In `components`, package `dev.droidtop.shell.gamepad.host`. `GamingHost.quickPanels: GamingQuickPanels?` (default
