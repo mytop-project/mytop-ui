@@ -354,6 +354,7 @@ null) fills the Quick Menu's sections that read and change the machine; null kee
 | --- | --- |
 | `sections: List<QuickSection>` | The sections the host fills besides Apps and System (Notifications, Connections, Performance, Audio, Display, Profile, ...). |
 | `panel(section): GamingSettings?` | That section's rows, as the pages of rows Settings and Downloads use (`GamingToggle`, `GamingChoice`, `GamingSlider`, `GamingSettingAction`, `GamingSettingPageLink`, `GamingSettingNote`), drawn by `GamingSettingsScreen` in the section's pane and read again every 3 s; null while the host has nothing. |
+| `catalogPanel(section): CatalogScreen?` (default null) | A stable catalog root for that section, drawn by the shared `CatalogNavigator` instead of `panel`. Supply the normal `LocalCatalogRendererHost` at the shell root. Back goes up a nested screen first and closes the menu at its root. The host continues to supply authoritative rows, live state and actions. |
 
 `gamingQuickSections(panels)` is the rail: Apps and System, then the host's sections, in `QuickMenuSection` order.
 

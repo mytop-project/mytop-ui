@@ -55,6 +55,7 @@ fun GamingQuickMenu(
     onStep: (Boolean) -> Unit = {},
     onShortcutHandled: () -> Unit = {},
     capturePanelFocus: Boolean = false,
+    panelOwnsBack: (QuickSection) -> Boolean = { false },
     content: @Composable ColumnScope.(section: QuickSection, close: () -> Unit) -> Unit,
 ) {
     GamingQuickMenuFrame(window, onDismiss, dialog, footer, onPanelOpened, onPanelClosed) { width, close ->
@@ -73,6 +74,7 @@ fun GamingQuickMenu(
             onShortcutHandled = onShortcutHandled,
             onBack = close.takeIf { capturePanelFocus },
             capturePanelFocus = capturePanelFocus,
+            panelOwnsBack = panelOwnsBack,
         ) { section ->
             content(section, close)
         }
@@ -95,6 +97,7 @@ fun GamingQuickMenuContents(
     onShortcutHandled: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     capturePanelFocus: Boolean = false,
+    panelOwnsBack: (QuickSection) -> Boolean = { false },
     content: @Composable ColumnScope.(section: QuickSection) -> Unit,
 ) {
     val selection = remember {
@@ -118,7 +121,7 @@ fun GamingQuickMenuContents(
             onClose = close,
             onOpenMainMenu = openMainMenu,
             onStepSection = { direction -> onStep(selection.step(sections, direction)) },
-            onBack = onBack,
+            onBack = onBack.takeUnless { panelOwnsBack(section) && !panelFocused },
         )
         if (handled) onShortcutHandled()
         handled
@@ -127,7 +130,9 @@ fun GamingQuickMenuContents(
         val focus = remember { FocusRequester() }
         var hasPanelFocus by remember { mutableStateOf(false) }
         var hadPanelFocus by remember { mutableStateOf(false) }
-        LaunchedEffect(section) { requestFocusWhenAttached(focus, "Quick Menu") }
+        LaunchedEffect(section, panelOwnsBack(section)) {
+            if (!panelOwnsBack(section)) requestFocusWhenAttached(focus, "Quick Menu")
+        }
         LaunchedEffect(hasPanelFocus) {
             if (!hasPanelFocus && hadPanelFocus) {
                 withFrameNanos { }

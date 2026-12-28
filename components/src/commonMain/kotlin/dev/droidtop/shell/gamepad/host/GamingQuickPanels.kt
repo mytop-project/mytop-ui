@@ -1,5 +1,6 @@
 package dev.droidtop.shell.gamepad.host
 
+import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.shell.gamepad.QuickSection
 
 /**
@@ -13,6 +14,9 @@ interface GamingQuickPanels {
 
     /** The rows [section] shows; null while the host has nothing for it. */
     fun panel(section: QuickSection): GamingSettings?
+
+    /** An optional nested catalog, preferred over [panel]. The host supplies stable roots and authoritative actions. */
+    fun catalogPanel(section: QuickSection): CatalogScreen? = null
 }
 
 /**

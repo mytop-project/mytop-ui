@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -197,6 +198,8 @@ fun CatalogNavigator(
     initialFocusId: String? = null,
     // What the platform and the program answer for the renderer (CatalogRendererHost); the program's own by default.
     host: CatalogRendererHost = rememberCatalogRendererHost(),
+    // A containing panel can offer the same Back action on its touch controls.
+    registerBack: (((() -> Unit)?) -> Unit)? = null,
 ) {
     val context = host.rememberContext()
     var version by remember { mutableStateOf(0) }
@@ -827,7 +830,14 @@ fun CatalogNavigator(
         // early return.
     }
 
-    host.HandleBack { if (searchOpen) { searchOpen = false; searchQuery = "" } else back() }
+    val currentBack by rememberUpdatedState<() -> Unit> {
+        if (searchOpen) { searchOpen = false; searchQuery = "" } else back()
+    }
+    DisposableEffect(registerBack) {
+        registerBack?.invoke { currentBack() }
+        onDispose { registerBack?.invoke(null) }
+    }
+    host.HandleBack { currentBack() }
 
     if (searchOpen) {
         SettingsSearchOverlay(
@@ -1044,7 +1054,7 @@ fun CatalogNavigator(
                 if (columnOnSearch) searchOpen = true else inColumn = false
             }
             GamepadAction.RIGHT -> if (!columnOnSearch) inColumn = false
-            GamepadAction.B -> back()
+            GamepadAction.B, GamepadAction.BACK -> back()
             else -> return false
         }
         return true
@@ -1059,7 +1069,7 @@ fun CatalogNavigator(
     fun onPanePad(press: PadPress): Boolean {
         val row = rows.getOrNull(selected)
         when (press.action) {
-            GamepadAction.B -> back()
+            GamepadAction.B, GamepadAction.BACK -> back()
             // Y: the selected row's Info sheet.
             GamepadAction.Y -> row?.let { infoRow = it.item }
             GamepadAction.DOWN -> {

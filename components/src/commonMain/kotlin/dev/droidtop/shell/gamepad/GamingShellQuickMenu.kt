@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.shell.gamepad.host.LocalGamingHost
 import dev.droidtop.shell.gamepad.host.gamingQuickSections
+import dev.droidtop.shell.gamepad.input.GamepadAction
 import kotlinx.coroutines.launch
 
 private class QuickAction(val label: String, val glyph: QuickGlyph, val run: () -> Unit)
@@ -45,6 +47,14 @@ internal fun GamingShellQuickMenu(
         onDismiss()
     }
 
+    val catalogs = host.quickPanels?.sections.orEmpty()
+        .filterNot { it == QuickSection.APPS || it == QuickSection.SYSTEM }
+        .mapNotNull { section -> host.quickPanels?.catalogPanel(section)?.let { section to it } }
+        .toMap()
+
+    var catalogBack by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val registerCatalogBack: ((() -> Unit)?) -> Unit = remember { { catalogBack = it } }
+
     GamingQuickMenu(
         window = LocalShellWindow.current,
         onDismiss = onDismiss,
@@ -57,7 +67,21 @@ internal fun GamingShellQuickMenu(
                 if (open.isEmpty()) QuickSection.SYSTEM else QuickSection.APPS,
             )
         },
+        footer = { close ->
+            GamingHintBar(
+                hints = listOf(GamepadAction.START to "Menu", GamepadAction.B to
+                    if (catalogBack == null) "Close" else "Back"),
+                press = { action ->
+                    when (action) {
+                        GamepadAction.START -> openMainMenu()
+                        GamepadAction.B -> (catalogBack ?: close)()
+                        else -> Unit
+                    }
+                },
+            )
+        },
         capturePanelFocus = true,
+        panelOwnsBack = { it in catalogs },
     ) { section, close ->
         Box(Modifier.weight(1f).padding(horizontal = LocalShellWindow.current.edgePadding)) {
             if (section == QuickSection.APPS) {
@@ -76,9 +100,14 @@ internal fun GamingShellQuickMenu(
                     }
                 }
             } else if (section != QuickSection.SYSTEM) {
-                val panel = host.quickPanels?.panel(section)
-                if (panel != null) GamingSettingsScreen(panel, refreshMs = 3_000)
-                else GamingSectionNotYetText(section.label)
+                val catalog = catalogs[section]
+                if (catalog != null) {
+                    CatalogNavigator(root = catalog, onExit = close, registerBack = registerCatalogBack)
+                } else {
+                    val panel = host.quickPanels?.panel(section)
+                    if (panel != null) GamingSettingsScreen(panel, refreshMs = 3_000)
+                    else GamingSectionNotYetText(section.label)
+                }
             } else {
                 GamingQuickSettingsPane(
                     tiles = actions,
