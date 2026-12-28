@@ -174,8 +174,8 @@ internal fun EntryDetailScreen(
     // What plugins add to this game's page and the context actions they offer on it (docs/plugin-api.md 3 C4, C18),
     // as rows under the tabs they name: the PC page's own rows.
     val pluginRows = rememberPluginPageRows(entry)
-    // Achievements, play time, saves and an emulator's compatibility, asked for once when the page opens (docs/SPEC.md
-    // 7h, "Game info"); a console game only, an app has none of them.
+    // Achievements, play time and saves are asked for on the page (docs/SPEC.md 7h).
+    // The compatibility list is an explicit check in the Compatibility menu.
     val gameInfo = rememberGameInfoRows(entry, enabled = isRomEntry)
     val savesInfo = gameInfo.firstOrNull { it.kind == GameInfoKind.SAVES }
     val signInInfo = gameInfo.firstOrNull { it.isAchievementsSignIn }
@@ -468,6 +468,10 @@ internal fun EntryDetailScreen(
             val savesScreen = savesInfo?.screen
             val signIn = signInInfo?.run
             listOfNotNull(
+                if (isRomEntry) ActionRow("Compatibility", "Players and compatibility information") {
+                    close()
+                    infoScreen = gameCompatibilityScreen(context, entry)
+                } else null,
                 savesScreen?.let { screen ->
                     PageOptionRows.saves(savesInfo?.value) {
                         close()

@@ -677,6 +677,10 @@ internal fun PcGamePage(
                     val savesScreen = savesInfo?.screen
                     val signIn = signInInfo?.run
                     listOfNotNull(
+                        ActionRow("Compatibility", "Runners and compatibility information") {
+                            close()
+                            infoScreen = dev.droidtop.shell.gamepad.gameCompatibilityScreen(context, entry)
+                        },
                         savesScreen?.let { screen ->
                             PageOptionRows.saves(savesInfo?.value) {
                                 close()

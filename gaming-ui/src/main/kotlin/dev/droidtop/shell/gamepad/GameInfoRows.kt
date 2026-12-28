@@ -20,8 +20,6 @@ import dev.droidtop.library.achievements.RaProgress
 import dev.droidtop.library.achievements.RaResult
 import dev.droidtop.library.achievements.RetroAchievements
 import dev.droidtop.library.achievements.RetroAchievementsClient
-import dev.droidtop.library.gameinfo.CompatResult
-import dev.droidtop.library.gameinfo.EmulatorCompat
 import dev.droidtop.library.gameinfo.HowLongToBeat
 import dev.droidtop.library.gameinfo.HltbResult
 import dev.droidtop.library.saves.SaveCopies
@@ -58,7 +56,7 @@ internal data class GameInfoRow(
 )
 
 /** The sources of [GameInfoRow]s ([rememberGameInfoRows]). */
-internal enum class GameInfoKind { SAVES, ACHIEVEMENTS, PLAY_TIME, COMPATIBILITY }
+internal enum class GameInfoKind { SAVES, ACHIEVEMENTS, PLAY_TIME }
 
 /** Whether this is the row of a game RetroAchievements knows while no key is stored ([ACHIEVEMENTS_SIGN_IN]). */
 internal val GameInfoRow.isAchievementsSignIn: Boolean
@@ -69,9 +67,9 @@ internal const val ACHIEVEMENTS_SIGN_IN = "Sign in to RetroAchievements"
 
 /**
  * The rows for [entry], each filled in off the main thread as its source answers: RetroAchievements (a console
- * game, once the person is signed in), HowLongToBeat and an emulator's compatibility list. The sources are asked
- * when the page opens, never while a list draws, and what they learn is cached (RetroAchievements, HowLongToBeat
- * and the lists each keep their own). A fact nothing knows is not a row; a failure is one, except being offline,
+ * game, once the person is signed in), HowLongToBeat and saves. The sources are asked when the page opens,
+ * never while a list draws, and the online sources keep their own caches. Emulator title compatibility
+ * is an explicit check in the Compatibility menu. A fact nothing knows is not a row; a failure is one, except being offline,
  * which on a handheld is ordinary and says nothing. [enabled] is false for something that is not a game.
  */
 @Composable
@@ -91,24 +89,19 @@ internal fun rememberGameInfoRows(
         if (!enabled) return@produceState
         var achievements = emptyList<GameInfoRow>()
         var playTime = emptyList<GameInfoRow>()
-        var compatibility = emptyList<GameInfoRow>()
         var saves = emptyList<GameInfoRow>()
         coroutineScope {
             launch {
                 achievements = withContext(Dispatchers.IO) { achievementRows(context, entry) }.map { it.copy(kind = GameInfoKind.ACHIEVEMENTS) }
-                value = saves + achievements + playTime + compatibility
+                value = saves + achievements + playTime
             }
             launch {
                 playTime = withContext(Dispatchers.IO) { playTimeRows(context, entry) }.map { it.copy(kind = GameInfoKind.PLAY_TIME) }
-                value = saves + achievements + playTime + compatibility
-            }
-            launch {
-                compatibility = withContext(Dispatchers.IO) { compatibilityRows(context, entry) }.map { it.copy(kind = GameInfoKind.COMPATIBILITY) }
-                value = saves + achievements + playTime + compatibility
+                value = saves + achievements + playTime
             }
             launch {
                 saves = saveRows(context, entry, copies).map { it.copy(kind = GameInfoKind.SAVES) }
-                value = saves + achievements + playTime + compatibility
+                value = saves + achievements + playTime
             }
         }
     }
@@ -468,20 +461,6 @@ internal fun playTimeRows(context: Context, entry: LibraryEntry): List<GameInfoR
 
 /** What the How long to beat row says when HowLongToBeat would not answer: what happened and what happens next. */
 internal const val HLTB_FAILED_LINE = "HowLongToBeat didn't answer"
-
-internal fun compatibilityRows(context: Context, entry: LibraryEntry): List<GameInfoRow> =
-    when (val result = EmulatorCompat.lookup(context, entry)) {
-        CompatResult.Off, CompatResult.Unsupported, is CompatResult.NotListed -> emptyList()
-        is CompatResult.Failed -> if (offline(result.message)) emptyList() else listOf(GameInfoRow("Emulator compatibility", "Not loaded", result.message))
-        is CompatResult.Found -> listOf(
-            GameInfoRow(
-                "Emulator compatibility",
-                result.info.rating,
-                "From ${result.info.emulator}'s list",
-                url = result.info.listUrl,
-            ),
-        )
-    }
 
 /** The achievements as a page of rows: earned ones first, then the rest, and a way to the game on retroachievements.org. */
 internal fun achievementsScreen(gameId: Int, gameTitle: String, progress: RaProgress): CatalogScreen = CatalogScreen(

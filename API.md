@@ -269,6 +269,13 @@ Each answer shows as one line on the page for a few seconds: the row's own words
 Menus the page opens itself are drawn over it with `GamingActionSheet`; `GamingGamePageFrame(overlayOpen = true)`
 lets such a menu or viewer keep the cursor and takes it back when it closes.
 
+**Compatibility.** `gamingCompatibilityMenu` is a shared catalog built from host `GamingCompatibilityChoice` facts.
+Rows distinguish installed/ready, setup, unavailable device and unsuitable game, and show the actual selected choice.
+Platform-level recommendation evidence and the launcher’s default are not individual-game test results. An optional
+`lookupTitle` runs only when the person selects Check game compatibility, and reports its actual outcome. The Android
+ROM and PC/engine Options routes use the host’s `GameCompatibility` projection; choosing or setting up a runner stays
+with How it runs. Hosts without a backend do not gain compatibility data simply by using the component.
+
 **Play and Quit.** Play calls `onPlay`, or, when the host passes `launchGame` (a `suspend () -> Answer`), runs that on
 the page: a launch that answers an error or unavailable says why over the page ("Couldn't start …", OK) until it is
 closed. `playNow = true` plays once as the page opens (or says why it can't); `optionsNow = true` opens Options once
