@@ -104,6 +104,7 @@ fun <Mark> GamingGamePageFrame(
         val active = previous.getOrNull(row)
         val retained = active?.let(rowKeys::indexOf)?.takeIf { it >= 0 }
         row = retained ?: row.coerceIn(0, current.lastIndex.coerceAtLeast(0))
+        if (zone == PageZone.CONTENT && current.isEmpty()) zone = PageZone.TABS
         typingRow = typingRow?.let { index ->
             previous.getOrNull(index)?.let(rowKeys::indexOf)?.takeIf { it >= 0 }
         }
