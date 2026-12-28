@@ -66,4 +66,27 @@ class PermissionReviewRenderTest {
             assertEquals("DENIED", selected.get())
         }
     }
+    @Test fun centralSettingsReviewTakesFullPaneAndBackRestoresSettings() {
+        val review = CatalogScreen("permissions", "Permissions", layout = CatalogLayout.PERMISSION_REVIEW,
+            groups = { listOf(CatalogGroup("central_content", "Central access review",
+                listOf(ActionItem("fixture_review", "Synthetic access record")))) })
+        val root = CatalogScreen("root_settings", "Settings", settingsHome = true,
+            categoryOrder = listOf("Permissions", "Modes", "System"),
+            groups = { listOf(
+                CatalogGroup("settings_permissions", null, listOf(NestedScreenItem("open_permissions",
+                    "Open permissions review", inline = review)), category = "Permissions"),
+                CatalogGroup("settings_modes", null, listOf(ActionItem("mode", "Mode fixture")), category = "Modes"),
+                CatalogGroup("settings_system", null, listOf(ActionItem("system", "System fixture")), category = "System"),
+            ) })
+        rule.setContent { CatalogNavigator(root = root, onExit = {}) }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Open permissions review").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Open permissions review").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Synthetic access record").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Central access review").assertIsDisplayed()
+        rule.onNodeWithText("Modes").assertDoesNotExist()
+        rule.onRoot().performKeyInput { pressKey(Key.ButtonB) }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Open permissions review").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Open permissions review").assertIsDisplayed()
+    }
+
 }

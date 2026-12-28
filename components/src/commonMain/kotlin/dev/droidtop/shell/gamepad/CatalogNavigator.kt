@@ -306,7 +306,10 @@ fun CatalogNavigator(
     // where Updates as a place drew each source row as a column entry of its own).
     val categoryMode = fillsPage && categories.size >= MIN_SETTINGS_CATEGORIES && root.layout != dev.droidtop.library.settings.CatalogLayout.STRIP &&
         root.layout != dev.droidtop.library.settings.CatalogLayout.DOWNLOADS_DASHBOARD &&
-        root.layout != dev.droidtop.library.settings.CatalogLayout.PERMISSION_REVIEW
+        root.layout != dev.droidtop.library.settings.CatalogLayout.PERMISSION_REVIEW &&
+        // A central review opened from Settings uses the full detail surface.
+        // The original category and stack are retained; Back restores them.
+        stack.drop(1).none { it.layout == dev.droidtop.library.settings.CatalogLayout.PERMISSION_REVIEW }
     // Side by side only on a landscape window: held upright the two take turns, however wide the
     // window is (a 1080x1920 tablet is 720dp wide, which once put the column beside the pane).
     val twoPane = categoryMode && hostWidth >= TWO_PANE_MIN_WIDTH && !LocalShellWindow.current.portrait
@@ -1191,6 +1194,15 @@ fun CatalogNavigator(
                     barSlotByDepth[depth] = slot
                     (rows.getOrNull(index)?.item as? ButtonBarItem)?.let { pressBar(it, slot) }
                 },
+                onFilterPick = { index, value ->
+                    val item = rows.getOrNull(index)?.item as? ChoiceItem
+                    if (item?.permissionReviewFilter == true && item.options.any { it.value == value }) {
+                        inColumn = false
+                        setSelected(index)
+                        item.onSelect(context, value)
+                        refresh()
+                    }
+                },
                 active = paneActive,
                 state = listState,
                 confirmArmedId = confirmArmedId,
@@ -1317,6 +1329,7 @@ private fun CatalogPane(
     selected: Int,
     barSlot: Int,
     onBarPress: (Int, Int) -> Unit,
+    onFilterPick: (Int, String) -> Unit,
     active: Boolean,
     state: LazyListState,
     confirmArmedId: String?,
@@ -1447,6 +1460,13 @@ private fun CatalogPane(
                             onAction = notice.notice.action?.let { { onClick(index) } },
                             onInfo = { onLongClick(index) },
                         )
+                    } else if (permissionReview && row.item is ChoiceItem && row.item.permissionReviewFilter) {
+                        val filter = row.item
+                        val activeFilter = filter.options.indexOfFirst { it.value == filter.current }.coerceAtLeast(0)
+                        ViewStrip(labels = filter.options.map { it.label }, active = activeFilter,
+                            focused = activeFilter.takeIf { isSelected }, pill = null,
+                            onSelect = { chosen -> filter.options.getOrNull(chosen)?.let { onFilterPick(index, it.value) } },
+                            onClearPill = {}, modifier = Modifier.padding(bottom = 6.dp))
                     } else if (permissionReview && row.item is ChoiceItem && row.item.permissionReview != null) {
                         PermissionReviewCard(row.item, selected = isSelected, onChoose = { onClick(index) },
                             onInfo = { onLongClick(index) })

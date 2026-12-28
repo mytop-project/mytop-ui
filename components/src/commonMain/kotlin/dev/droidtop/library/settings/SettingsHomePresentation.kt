@@ -2,10 +2,11 @@ package dev.droidtop.library.settings
 
 /** The primary Settings rail, common to all shells. Only categories the host supplied are ever drawn. */
 object SettingsHomePresentation {
-    val categoryOrder = listOf("Modes", "Library", "Accounts", "Appearance", "Controls", "Displays", "Network", "System")
+    val categoryOrder = listOf("Modes", "Library", "Accounts & Credentials", "Accounts", "Permissions", "Appearance", "Controls", "Displays", "Network", "System")
 
     fun section(label: String): String = when (label) {
-        "Modes", "Library", "Accounts" -> "Games & accounts"
+        "Modes", "Library", "Accounts", "Accounts & Credentials" -> "Games & accounts"
+        "Permissions" -> "Privacy & access"
         "Appearance", "Controls", "Displays" -> "Experience"
         "Network", "System" -> "Device"
         else -> "More settings"

@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad
 import dev.droidtop.library.settings.SettingsHomePresentation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 
 class SettingsHomePresentationTest {
@@ -22,4 +23,11 @@ class SettingsHomePresentationTest {
         assertEquals("Settings › Library", SettingsHomePresentation.breadcrumb("Settings", "Library", listOf("Library"), "Game folders"))
         assertEquals("Settings › Library › Game folders", SettingsHomePresentation.breadcrumb("Settings", "Library", listOf("Game folders"), "Folder details"))
     }
+    @Test fun centralAccountsAndPermissionsAreDistinctSettingsDestinations() {
+        val order = SettingsHomePresentation.categoryOrder
+        assertTrue(order.indexOf("Accounts & Credentials") < order.indexOf("Permissions"))
+        assertEquals("Games & accounts", SettingsHomePresentation.section("Accounts & Credentials"))
+        assertEquals("Privacy & access", SettingsHomePresentation.section("Permissions"))
+    }
+
 }

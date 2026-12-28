@@ -195,6 +195,8 @@ class ChoiceItem(
     val sampleScale: ((String) -> Float?)? = null,
     override val searchAliases: List<String> = emptyList(),
     val permissionReview: PermissionReviewPresentation? = null,
+    /** A display filter only, never a persisted consent choice. */
+    val permissionReviewFilter: Boolean = false,
 ) : CatalogItem {
     fun currentLabel(): String? = options.firstOrNull { it.value == current }?.label ?: current
 
