@@ -274,6 +274,11 @@ fun CatalogNavigator(
     // (rig, dq-settingsui-02: a picked result landed on the right screen
     // with focus back at "Search settings" instead of on the row found).
     var pendingFocusId by remember(root, initialFocusId) { mutableStateOf(initialFocusId) }
+    // An external search can open the Settings root at a row in a different category.
+    // Resolve that one initial target against the complete root before inspecting the pane's rows.
+    var initialCategoryFocus by remember(root, initialFocusId) {
+        mutableStateOf(initialFocusId != null && root.settingsHome)
+    }
     // The category column (docs/SPEC.md "Settings layout"): which category
     // the pane shows, whether the pad is in the column or the pane, and
     // whether the column's cursor is on its search entry. Saveable for the
@@ -979,8 +984,37 @@ fun CatalogNavigator(
     // search was opened FROM, that is immediately (rows already reflect
     // it); for a screen search just pushed, only once its own groups()
     // finish loading replace the placeholder empty list.
-    LaunchedEffect(rows, pendingFocusId, loadingPending, stripViews, stripIndex) {
+    LaunchedEffect(rows, pendingFocusId, loadingPending, stripViews, stripIndex,
+        initialCategoryFocus, rootGroups, categoryMode, hostWidth) {
         val id = pendingFocusId ?: return@LaunchedEffect
+        if (initialCategoryFocus) {
+            // The first composition has not measured the window or loaded the real root yet.
+            val completeRoot = rootGroups ?: return@LaunchedEffect
+            if (hostWidth <= 0.dp) return@LaunchedEffect
+            initialCategoryFocus = false
+            val matchingGroups = completeRoot.flatMap { group ->
+                group.allItems.filter { it.id == id }.map { group.id }
+            }
+            // Initial focus is navigation only. Never choose an arbitrary duplicate or unknown row.
+            val groupId = matchingGroups.singleOrNull()
+            if (groupId == null) {
+                pendingFocusId = null
+                return@LaunchedEffect
+            }
+            if (categoryMode) {
+                val destination = categories.withIndex().filter { groupId in it.value.groupIds }.singleOrNull()
+                if (destination == null) {
+                    pendingFocusId = null
+                    return@LaunchedEffect
+                }
+                inColumn = false
+                columnOnSearch = false
+                if (destination.value.key != category?.key) {
+                    chooseCategory(destination.index)
+                    return@LaunchedEffect // wait for the selected category's real rows
+                }
+            }
+        }
         if (loadingPending) return@LaunchedEffect
         val index = rows.indexOfFirst { it.item.id == id }
         if (index >= 0) {
