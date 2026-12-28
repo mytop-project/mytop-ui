@@ -187,7 +187,9 @@ The shelf's remembered game identifies which capsule to restore, not necessarily
 `visibleGameShelfIndex` returns a shelf index only while the game shelf owns focus; an activity strip,
 view strip, library destination or paired computer suppresses the game selection frame without losing the
 remembered game. Android and portable Gaming hosts use the same visual selection rule. Capsules expose the
-same selected state in semantics without adding a second activation path.
+same selected state in semantics without adding a second activation path. A landscape hero names the game in its context when artwork is shown;
+a portrait-only or artless fallback names it on the plate and keeps the context facts-only. The one visible title is the
+accessible heading, including when wide artwork fails.
 
 ## Gaming themes
 

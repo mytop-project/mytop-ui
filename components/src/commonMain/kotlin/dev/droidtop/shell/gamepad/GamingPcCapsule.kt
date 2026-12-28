@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.input.pointer.pointerInput
@@ -226,6 +227,7 @@ fun GamingPcCapsule(
                     val heroName = rememberCardTitle(title, max = 3)
                     Text(
                         heroName.text,
+                        modifier = Modifier.semantics { heading() },
                         color = MenuTokens.OnSurface,
                         style = TypeRole.heroTitle,
                         maxLines = heroName.lines,
@@ -252,6 +254,7 @@ fun GamingPcCapsule(
                 val plateName = rememberCardTitle(title, max = 3)
                 Text(
                     plateName.text,
+                    modifier = if (hero) Modifier.semantics { heading() } else Modifier,
                     color = MenuTokens.OnSurface,
                     style = TypeRole.rowTitle,
                     maxLines = plateName.lines,
@@ -302,6 +305,9 @@ fun GamingPcCapsule(
             focused = selected,
             modifier = Modifier.fillMaxWidth(),
             compact = true,
+            // Successful wide art carries no text, so the context line names the game. Both fallback plates
+            // (portrait-only and no art) already show the title above, so the context shows facts only.
+            showTitle = activeArt != null,
         )
     }
     }
