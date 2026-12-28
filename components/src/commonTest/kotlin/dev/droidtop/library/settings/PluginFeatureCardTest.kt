@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /** Synthetic data only: the card rules, not any installed plugin. */
 class PluginFeatureCardTest {
-    @Test fun `status is words on the summary line, working adds a word the ring cannot say`() {
+    @Test fun `status is words on the summary line and working adds a word the ring cannot say`() {
         assertEquals("Running", PluginFeatureCard.summaryLine("Running", null))
         assertEquals("Running · Working", PluginFeatureCard.summaryLine("Running", StatusMark.WORKING))
         assertEquals("Needs approval", PluginFeatureCard.summaryLine("Needs approval", StatusMark.ATTENTION))
@@ -35,7 +35,7 @@ class PluginFeatureCardTest {
         assertNull(PluginFeatureCard.plateLetter("  "))
     }
 
-    @Test fun `row keeps its id, always shows its summary and opens its panel`() {
+    @Test fun `row keeps its id and always shows its summary and opens its panel`() {
         val panel = CatalogScreen("p", "Synthetic", groups = { emptyList() })
         val row = PluginFeatureCard.row("synthetic.one", "Synthetic", "Needs setup", StatusMark.ATTENTION, "On", null, panel, false)
         assertEquals("plugin_panel_synthetic.one", row.id)
