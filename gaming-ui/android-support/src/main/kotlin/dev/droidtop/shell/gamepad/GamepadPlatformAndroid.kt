@@ -103,3 +103,10 @@ internal fun gameDetailWords(): GameDetailWords = GameDetailWords(
     savesOnExit = stringResource(R.string.ui_shared_game_detail_saves_on_exit),
     runningUnknown = stringResource(R.string.ui_shared_game_detail_running_unknown),
 )
+
+@Composable
+internal fun permissionReviewWords(choice: String, effective: String): PermissionReviewWords = PermissionReviewWords(
+    choose = stringResource(R.string.ui_shared_permission_choose),
+    effective = stringResource(R.string.ui_shared_permission_effective, effective),
+    state = stringResource(R.string.ui_shared_permission_state, choice, effective),
+)

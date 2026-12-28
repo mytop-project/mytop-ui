@@ -1477,7 +1477,7 @@ private fun CatalogPane(
                         CatalogRowView(
                             context = context,
                             row = row,
-                            infoUnderRow = underRows || (narrow && isSelected),
+                            infoUnderRow = underRows || (narrow && isSelected && !row.item.summaryShown),
                             oneLineSummary = panel,
                             compactSummaries = showRowSummaries,
                             locked = (row.item as? AsyncActionItem)?.gate?.let { readGates[it] != true } ?: false,

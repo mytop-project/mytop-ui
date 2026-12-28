@@ -13,4 +13,7 @@
     <string name="catalog_text_done">Done</string>
     <string name="ui_shared_game_detail_saves_on_exit">Changes save when you leave the field.</string>
     <string name="ui_shared_game_detail_running_unknown">Couldn\'t check whether this game is running.</string>
+    <string name="ui_shared_permission_choose">Choose</string>
+    <string name="ui_shared_permission_effective">Effective: %1$s</string>
+    <string name="ui_shared_permission_state">Current choice: %1$s. Effective: %2$s</string>
 </resources>

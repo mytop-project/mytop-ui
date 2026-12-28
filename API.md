@@ -388,3 +388,5 @@ The optional `PageHeader(..., downloads = DownloadsHeader(bytes, label))`
 constructor draws the richer, non-focusable Downloads heading and a shared job
 progress track only when the aggregate is known. Existing PageHeader
 constructors and ordinary header presentation are unchanged.
+
+Quick Menu plugin feature cards use PluginFeatureCard.row: the host supplies current status and explicit last-tile availability. The status text is always visible, and selecting a card opens the host-supplied panel without changing permissions.

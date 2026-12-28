@@ -52,3 +52,6 @@ actual fun menuRowWords(title: String): MenuRowWords = MenuRowWords.english(titl
 
 @Composable
 internal actual fun gameDetailWords(): GameDetailWords = GameDetailWords.english()
+
+@Composable
+internal actual fun permissionReviewWords(choice: String, effective: String): PermissionReviewWords = PermissionReviewWords.english(choice, effective)

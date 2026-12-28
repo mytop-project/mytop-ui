@@ -37,18 +37,19 @@ internal fun PermissionReviewHeading(title: String) {
 @Composable
 internal fun PermissionReviewCard(item: ChoiceItem, selected: Boolean, onChoose: () -> Unit, onInfo: () -> Unit) {
     val review = requireNotNull(item.permissionReview)
+    val words = permissionReviewWords(item.currentLabel() ?: review.savedChoice, review.effective)
     Column(
         Modifier.fillMaxWidth().gamingMenuRowFrame(selected = selected, minHeight = 88.dp, ownScrollKeeping = true)
             .padRow(onClick = onChoose, onLongClick = onInfo)
             .semantics(mergeDescendants = true) {
-                stateDescription = "Current choice: ${item.currentLabel()}. Effective: ${review.effective}"
+                stateDescription = words.state
             }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(item.title, color = MenuTokens.OnSurface, style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold)
         item.subtitle?.let { Text(it, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodyMedium) }
-        Text("Effective: ${review.effective}", color = MenuTokens.OnSurface,
+        Text(words.effective, color = MenuTokens.OnSurface,
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         Text(listOfNotNull(review.savedChoice, review.explanation).joinToString(" · "),
             color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall)
@@ -62,7 +63,7 @@ internal fun PermissionReviewCard(item: ChoiceItem, selected: Boolean, onChoose:
                             if (current) MenuTokens.Accent else MenuTokens.OnSurfaceMuted.copy(alpha = 0.35f), Corners.Icon)
                         .padding(horizontal = 12.dp, vertical = 7.dp))
             }
-            Text("Choose", color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.labelMedium,
+            Text(words.choose, color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp, vertical = 7.dp))
         }
     }

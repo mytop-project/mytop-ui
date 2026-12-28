@@ -53,3 +53,6 @@ expect fun menuRowWords(title: String): MenuRowWords
 /** Words shared by game detail screens (Android uses string resources). */
 @Composable
 internal expect fun gameDetailWords(): GameDetailWords
+
+@Composable
+internal expect fun permissionReviewWords(choice: String, effective: String): PermissionReviewWords
