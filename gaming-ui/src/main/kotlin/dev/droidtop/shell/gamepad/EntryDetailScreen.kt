@@ -36,6 +36,7 @@ import dev.droidtop.library.integrations.openWithChipLabel
 import dev.droidtop.library.integrations.openWithTargetsFor
 import dev.droidtop.library.itemName
 import dev.droidtop.library.settings.CatalogScreen
+import dev.droidtop.library.settings.words
 import dev.droidtop.library.settings.NoticeTone
 import dev.droidtop.library.settings.Notices
 import dev.droidtop.library.settings.UpdatesWaiting
@@ -468,7 +469,7 @@ internal fun EntryDetailScreen(
             val savesScreen = savesInfo?.screen
             val signIn = signInInfo?.run
             listOfNotNull(
-                if (isRomEntry) ActionRow("Compatibility", "Players and compatibility information") {
+                if (isRomEntry) ActionRow(words(R.string.compatibility_title), words(R.string.compatibility_rom_summary)) {
                     close()
                     infoScreen = gameCompatibilityScreen(context, entry)
                 } else null,

@@ -44,6 +44,20 @@ class GameCompatibilityMenuTest {
         assertTrue(refreshed.flatMap { it.items }.filterIsInstance<TextBlockItem>().any { it.text == "Playable on tested hardware" })
     }
 
+    @Test fun hostLanguageSuppliesMenuStatusesAndEvidenceLabels() = runBlocking {
+        val words = GamingCompatibilityWords(menuTitle = "Menu test", players = "Players test", thisDevice = "Device test",
+            selected = "Selected test", sourceLabel = "Source test", availabilityLabel = { "State test" })
+        val screen = gamingCompatibilityMenu("Synthetic game", { listOf(candidate) }, "Run with", words = words)
+        assertEquals("Menu test", screen.title)
+        val groups = screen.groups(context)
+        assertEquals("Players test", groups.first().title)
+        val row = groups.first().items.single() as NestedScreenItem
+        assertTrue(row.subtitle.orEmpty().startsWith("State test · Selected test"))
+        val details = row.inline!!.groups(context)
+        assertEquals("Device test", details.first().title)
+        assertTrue(details.flatMap { it.items }.filterIsInstance<TextBlockItem>().any { it.title == "Source test" })
+    }
+
     @Test fun unknownHasNoFakeRunnerOrAction() = runBlocking {
         val screen = gamingCompatibilityMenu("Unknown", { emptyList() }, "How it runs")
         val groups = screen.groups(context)

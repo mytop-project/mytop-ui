@@ -9,6 +9,7 @@ import dev.droidtop.library.gameinfo.CompatResult
 import dev.droidtop.library.gameinfo.GameCompatibility
 import dev.droidtop.library.gameinfo.GameInfoPrefs
 import dev.droidtop.library.settings.CatalogScreen
+import dev.droidtop.library.settings.words
 import kotlinx.coroutines.CancellationException
 
 /** Android fills the common menu from the actual game's local player/runner inventory. */
@@ -36,10 +37,11 @@ internal fun gameCompatibilityScreen(context: Context, entry: LibraryEntry): Cat
                 )
             }
         },
-        existingChoiceMenu = "How it runs",
+        existingChoiceMenu = RUN_WITH,
+        words = androidCompatibilityWords(),
         initialTitleEvidence = when {
-            canCheckTitle && !lookupEnabled -> GamingTitleCompatibility("Online game information is turned off in Settings.")
-            entry.kind == LibraryEntryKind.CONSOLE_ROM && !canCheckTitle -> GamingTitleCompatibility("No supported public compatibility list is available for this console system.")
+            canCheckTitle && !lookupEnabled -> GamingTitleCompatibility(words(R.string.compatibility_lookup_off))
+            entry.kind == LibraryEntryKind.CONSOLE_ROM && !canCheckTitle -> GamingTitleCompatibility(words(R.string.compatibility_no_list_console))
             else -> null
         },
         lookupTitle = if (lookupEnabled) ({
@@ -51,12 +53,39 @@ internal fun gameCompatibilityScreen(context: Context, entry: LibraryEntry): Cat
                 CompatResult.Failed("Could not read compatibility information")
             }
             when (result) {
-                CompatResult.Off -> GamingTitleCompatibility("Online game information is turned off in Settings.", status = "Turned off")
-                CompatResult.Unsupported -> GamingTitleCompatibility("No supported compatibility list is available for this game.", status = "Unavailable")
-                is CompatResult.NotListed -> GamingTitleCompatibility("${result.emulator}’s list does not identify this game.", status = "Not listed")
-                is CompatResult.Failed -> GamingTitleCompatibility("The compatibility list could not be read. Try again later.", status = "Check failed")
-                is CompatResult.Found -> GamingTitleCompatibility("${result.info.emulator}: ${result.info.rating}. Tested on other hardware; not a guarantee for your device.", result.info.listUrl)
+                CompatResult.Off -> GamingTitleCompatibility(words(R.string.compatibility_lookup_off), status = words(R.string.compatibility_status_off))
+                CompatResult.Unsupported -> GamingTitleCompatibility(words(R.string.compatibility_no_list_game), status = words(R.string.compatibility_status_unavailable))
+                is CompatResult.NotListed -> GamingTitleCompatibility(words(R.string.compatibility_not_listed, result.emulator), status = words(R.string.compatibility_status_not_listed))
+                is CompatResult.Failed -> GamingTitleCompatibility(words(R.string.compatibility_lookup_failed), status = words(R.string.compatibility_status_failed))
+                is CompatResult.Found -> GamingTitleCompatibility(words(R.string.compatibility_found, result.info.emulator, result.info.rating), result.info.listUrl, words(R.string.compatibility_status_found))
             }
         }) else null,
     )
 }
+
+private fun androidCompatibilityWords() = GamingCompatibilityWords(
+    menuTitle = words(R.string.compatibility_title),
+    players = words(R.string.compatibility_players),
+    thisDevice = words(R.string.compatibility_this_device),
+    availability = words(R.string.compatibility_availability),
+    currentChoice = words(R.string.compatibility_current_choice),
+    selected = words(R.string.compatibility_selected),
+    defaultRuntime = words(R.string.compatibility_default_runtime),
+    defaultRuntimeDetail = words(R.string.compatibility_default_runtime_detail),
+    platformRecommendation = words(R.string.compatibility_platform_recommendation),
+    sourceLabel = words(R.string.compatibility_source),
+    platformScope = words(R.string.compatibility_platform_scope),
+    empty = words(R.string.compatibility_empty),
+    choiceHint = { words(R.string.compatibility_choice_hint, it) },
+    thisGame = words(R.string.compatibility_this_game),
+    checkTitle = words(R.string.compatibility_check),
+    checkDescription = words(R.string.compatibility_check_description),
+    availabilityLabel = { state -> words(when (state) {
+        GamingCompatibilityAvailability.INSTALLED -> R.string.compatibility_installed
+        GamingCompatibilityAvailability.CATALOGUED_NOT_INSTALLED -> R.string.compatibility_not_installed
+        GamingCompatibilityAvailability.READY -> R.string.compatibility_ready
+        GamingCompatibilityAvailability.NEEDS_SETUP -> R.string.compatibility_needs_setup
+        GamingCompatibilityAvailability.NOT_ON_DEVICE -> R.string.compatibility_not_on_device
+        GamingCompatibilityAvailability.NOT_FOR_GAME -> R.string.compatibility_not_for_game
+    }) },
+)
