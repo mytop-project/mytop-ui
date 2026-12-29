@@ -280,6 +280,8 @@ Platform-level recommendation evidence and the launcher’s default are not indi
 ROM and PC/engine Options routes use the host’s `GameCompatibility` projection; choosing or setting up a runner stays
 with How it runs. Hosts without a backend do not gain compatibility data simply by using the component.
 
+**Art-led page focus.** When Actions gains the page cursor, the frame returns to the hero and reveals the selected button itself, not the entire facts panel. Supporting metadata remains scrollable below; live fact changes do not reset the Actions scroll. The legacy Retro layout is unchanged.
+
 **Play and Quit.** Play calls `onPlay`, or, when the host passes `launchGame` (a `suspend () -> Answer`), runs that on
 the page: a launch that answers an error or unavailable says why over the page ("Couldn't start …", OK) until it is
 closed. `playNow = true` plays once as the page opens (or says why it can't); `optionsNow = true` opens Options once

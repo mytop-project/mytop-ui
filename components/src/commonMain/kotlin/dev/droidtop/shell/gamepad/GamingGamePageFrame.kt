@@ -131,12 +131,21 @@ fun <Mark> GamingGamePageFrame(
     LaunchedEffect(pageId, primaryFocused) { primaryFocus(primaryFocused) }
     val cursorMoved by rememberUpdatedState(onCursorMoved)
     LaunchedEffect(zone, row, tab) { cursorMoved() }
-    LaunchedEffect(zone, row, tab, current.size) {
+    // The art-led action item contains both the controls and a potentially tall facts panel.
+    // Treating that whole item as focused pulls its artwork/title offscreen just to reveal
+    // non-interactive facts. Return to the hero once when entering Actions; the action
+    // band's selected-button BringIntoViewRequester then reveals the actual control only.
+    // A live fact refresh must not reset the scroll of someone reading below the controls.
+    LaunchedEffect(pageId, zone, artLed) {
+        if (artLed && zone == PageZone.ACTIONS) {
+            listState.scrollToItem(DefaultGamingPagePositions.hero)
+        }
+    }
+    LaunchedEffect(zone, row, tab, current.size, artLed) {
         when (zone) {
-            // The top of the page: the hero and the play row in full.
-            PageZone.ACTIONS -> listState.keepInView(
-                if (artLed) DefaultGamingPagePositions.actions else DefaultGamingPagePositions.hero,
-                animate = !heldStep,
+            // Legacy Retro keeps its existing hero-following behavior.
+            PageZone.ACTIONS -> if (!artLed) listState.keepInView(
+                DefaultGamingPagePositions.hero, animate = !heldStep,
             )
             PageZone.TABS -> listState.keepInView(DefaultGamingPagePositions.tabs, animate = !heldStep)
             PageZone.CONTENT -> if (current.isNotEmpty()) {

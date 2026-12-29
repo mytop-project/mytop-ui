@@ -16,6 +16,7 @@ All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://s
 - The library sort sheet exposes the chosen order separately from controller focus.
 - Opening Options for another game no longer opens the previous game’s runner picker after a library refresh.
 - RPG Maker choices show their distinct engine versions in the picker and selected engine row.
+- Opening a game page or returning to its actions keeps the artwork visible instead of scrolling to fit all supporting facts.
 
 ## [0.6.3]
 
