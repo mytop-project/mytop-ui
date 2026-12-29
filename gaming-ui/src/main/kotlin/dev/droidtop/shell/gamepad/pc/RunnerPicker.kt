@@ -111,6 +111,21 @@ internal fun RunnerPicker(
 }
 
 /**
+ * A pin selects a specific registered engine, not the family shown by a library badge.
+ * These variants are the existing GameEngine identities and EngineRegistryParser IDs.
+ * 2000 and 2003 share one registered engine and therefore remain one choice.
+ */
+internal fun engineChoiceLabel(engine: GameEngine): String = when (engine) {
+    GameEngine.RPG_MAKER_MV -> "RPG Maker MV"
+    GameEngine.RPG_MAKER_MZ -> "RPG Maker MZ"
+    GameEngine.RPG_MAKER_VX_ACE -> "RPG Maker VX Ace"
+    GameEngine.RPG_MAKER_VX -> "RPG Maker VX"
+    GameEngine.RPG_MAKER_XP -> "RPG Maker XP"
+    GameEngine.RPG_MAKER_2000_2003 -> "RPG Maker 2000 / 2003"
+    else -> engine.displayName()
+}
+
+/**
  * Which engine one game folder is — docs/SPEC.md §7e2b's pin, for a
  * folder detection got wrong or could not name. [engines] are the engines
  * database's ids, one per engine, in the database's order. Like the runner
@@ -137,9 +152,10 @@ internal fun EnginePicker(
             }
         }
         items(engines, key = { it.first }) { (id, engine) ->
+            val label = engineChoiceLabel(engine)
             RunnerRow(
-                title = engine.displayName(),
-                detail = if (engine == current) "What this folder is now" else "Treat this folder as ${engine.displayName()}",
+                title = label,
+                detail = if (engine == current) "What this folder is now" else "Treat this folder as $label",
                 enabled = true,
                 selected = engine == current,
                 onSelect = { onPick(id) },

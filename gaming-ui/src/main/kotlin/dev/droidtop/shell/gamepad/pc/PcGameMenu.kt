@@ -918,8 +918,8 @@ private fun PcGameMenuSheet(
                     "Engine",
                     when {
                         engine == null -> "Not identified as an engine game; pick one if it is"
-                        engineChoice.pinned -> "${engine.displayName()} - your choice"
-                        else -> "${engine.displayName()} - identified; pick another if that is wrong"
+                        engineChoice.pinned -> "${engineChoiceLabel(engine)} - your choice"
+                        else -> "${engineChoiceLabel(engine)} - identified; pick another if that is wrong"
                     },
                     onSelect = { pickingEngine = true },
                 )
