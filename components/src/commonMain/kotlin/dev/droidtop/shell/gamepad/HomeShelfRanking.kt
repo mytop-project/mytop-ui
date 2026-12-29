@@ -10,6 +10,7 @@ fun <Entry> randomHomeGame(
 const val SHELF_LIMIT = 24
 const val SHELF_RECENT_GAMES = "recent-games"
 const val SHELF_MOST_PLAYED = "most-played"
+internal const val SHELF_LIBRARY = "library"
 const val MOST_PLAYED_MIN = 2
 
 data class GamingHomeShelf<Entry>(val id: String, val title: String, val games: List<Entry>, val total: Int)
@@ -19,6 +20,24 @@ fun <Entry> recentGamesShelf(games: List<Entry>, title: String = "Recent games")
 
 fun <Entry> mostPlayedHomeShelf(games: List<Entry>): GamingHomeShelf<Entry>? =
     games.takeIf { it.size >= 2 }?.let { GamingHomeShelf(SHELF_MOST_PLAYED, "Most played", it.take(SHELF_LIMIT), it.size) }
+
+/**
+ * The fallback shelf for a surface that has no ranked shelf: the [entries] a list shows, one per [id], by name
+ * (ignoring case) then id, so the order does not depend on the order they arrive in. Null when there are none. It
+ * invents nothing, and the surface only asks for it when it has no other shelf.
+ */
+internal fun <Entry> libraryFallbackShelf(
+    entries: List<Entry>,
+    id: (Entry) -> String,
+    title: (Entry) -> String,
+    shelfTitle: String = "Your library",
+): GamingHomeShelf<Entry>? {
+    val ordered = entries
+        .sortedWith(compareBy<Entry> { title(it).lowercase() }.thenBy { id(it) }.thenBy { title(it) })
+        .distinctBy(id)
+    return ordered.takeIf { it.isNotEmpty() }
+        ?.let { GamingHomeShelf(SHELF_LIBRARY, shelfTitle, it.take(SHELF_LIMIT), it.size) }
+}
 
 const val HOME_NEWS_DAY_MS = 24L * 60 * 60 * 1000
 const val HOME_ADDED_WINDOW_DAYS = 14

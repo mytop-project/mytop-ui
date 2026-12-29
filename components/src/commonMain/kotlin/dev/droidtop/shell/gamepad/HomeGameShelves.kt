@@ -8,8 +8,10 @@ import dev.droidtop.shell.gamepad.query.ownershipExclusion
 
 /**
  * Home's game rows (docs/SPEC.md 7i, "Home"): "Recent games" (what was played, else what was added), then
- * "Most played". [others] (Retro games and apps that are games) join both with no ownership rule. Empty on a library
- * with neither. Pure.
+ * "Most played". [others] (Retro games and apps that are games) join both with no ownership rule. When neither row
+ * has anything to show but the library is not empty, one "Your library" fallback shelf lists the games a List shows
+ * ([others] too, unless hidden) so a populated library is never drawn as empty. Empty on a library with no game a
+ * List shows. Pure.
  */
 fun gamingHomeShelves(
     games: List<LibraryEntry>,
@@ -19,16 +21,21 @@ fun gamingHomeShelves(
     recentTitle: String = "Recent games",
     isRecentlyAdded: (LibraryEntry) -> Boolean = { true },
 ): List<GamingHomeShelf<LibraryEntry>> {
-    val listed = games.filter { ownershipExclusion(it, ListPlace.LIST, options) == null } + others
+    val listedGames = games.filter { ownershipExclusion(it, ListPlace.LIST, options) == null }
+    val listed = listedGames + others
     val active = games.filter { ownershipExclusion(it, ListPlace.ACTIVITY, options) == null } + others
     val recent = rankRecentGames(
         listed, active, now, LibraryEntry::title, LibraryEntry::lastPlayedEpochMs,
         addedAt = { entry -> entry.addedEpochMs().takeIf { it > 0L && isRecentlyAdded(entry) } },
     )
-    return listOfNotNull(
+    val shelves = listOfNotNull(
         recentGamesShelf(recent, recentTitle),
         gamingMostPlayedShelf(games + others, options),
     )
+    if (shelves.isNotEmpty()) return shelves
+    // Others have no ownership rule, but a hidden one is still hidden.
+    val library = listedGames + others.filter { ownershipExclusion(it, ListPlace.LIST, null) == null }
+    return listOfNotNull(libraryFallbackShelf(library, LibraryEntry::id, LibraryEntry::title))
 }
 
 /**

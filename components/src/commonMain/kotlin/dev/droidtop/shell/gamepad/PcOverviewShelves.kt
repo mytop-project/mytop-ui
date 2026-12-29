@@ -10,7 +10,8 @@ import dev.droidtop.shell.gamepad.query.ownershipExclusion
 /**
  * PC Games' Overview (docs/SPEC.md 7i): Continue playing, Recently added, Update available, Favourites, Not played
  * yet (once something has been played) and Installed (when something is not), each capped at [SHELF_LIMIT]. An empty
- * shelf is left out. Pure.
+ * shelf is left out. When none of them has anything but the library is not empty, one "Your library" fallback shelf
+ * lists the games an ordinary list shows, so a populated library is never drawn as empty. Pure.
  */
 fun gamingPcOverviewShelves(
     games: List<LibraryEntry>,
@@ -24,7 +25,7 @@ fun gamingPcOverviewShelves(
     fun shelf(id: String, title: String, all: List<LibraryEntry>, order: Comparator<LibraryEntry> = byRecency) =
         all.takeIf { it.isNotEmpty() }?.let { GamingHomeShelf(id, title, it.sortedWith(order).take(SHELF_LIMIT), it.size) }
     val installed = active.filter { it.isInstalled }
-    return listOfNotNull(
+    val shelves = listOfNotNull(
         shelf("continue", "Continue playing", active.filter { entry -> entry.lastPlayedEpochMs?.let { it <= now } == true }),
         shelf("added", "Recently added", listed.filter { it.addedEpochMs() > 0L }, byAdded),
         // A game whose files are missing cannot be updated, so it is not offered one.
@@ -37,6 +38,8 @@ fun gamingPcOverviewShelves(
         },
         if (installed.size < listed.size) shelf("installed", "Installed", installed) else null,
     )
+    if (shelves.isNotEmpty()) return shelves
+    return listOfNotNull(libraryFallbackShelf(listed, LibraryEntry::id, LibraryEntry::title))
 }
 
 /** PC Games' grid tabs, in the order the strip draws them after Overview. */
