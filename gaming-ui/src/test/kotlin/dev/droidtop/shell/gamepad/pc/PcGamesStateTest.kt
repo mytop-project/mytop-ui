@@ -60,4 +60,58 @@ class PcGamesStateTest {
         state.showSource("epic")
         assertEquals(setOf("epic"), state.query.selected(LibraryFacet.SOURCE))
     }
+
+    @Test
+    fun `only an explicit Choose a runner opens the menu on the engine picker`() {
+        val state = PcGamesState()
+        state.openGameMenu("a")
+        assertEquals("a", state.menuId)
+        assertFalse(state.menuEnginePicker)
+        state.openGameMenu("a", chooseEngine = true)
+        assertTrue(state.menuEnginePicker)
+    }
+
+    @Test
+    fun `rescan invalidation of a runner menu does not leak the picker into the next game`() {
+        val state = PcGamesState()
+        state.openGameMenu("gone", chooseEngine = true)
+        // The real section reconciles this target on library changes.
+        state.reconcileGameMenu { it in setOf("gone", "next") }
+        assertEquals("gone", state.menuId)
+        assertTrue(state.menuEnginePicker)
+        state.reconcileGameMenu { it == "next" }
+        assertEquals(null, state.menuId)
+        assertFalse(state.menuEnginePicker)
+        state.openGameMenu("next")
+        assertEquals("next", state.menuId)
+        assertFalse(state.menuEnginePicker)
+    }
+
+    @Test
+    fun `reopening, moving sideways and closing all clear the engine intent`() {
+        val state = PcGamesState()
+        state.openGameMenu("a", chooseEngine = true)
+        state.openGameMenu("b") // sideways to another copy
+        assertEquals("b", state.menuId)
+        assertFalse(state.menuEnginePicker)
+
+        state.openGameMenu("b", chooseEngine = true)
+        state.closeGameMenu() // cancel, or leaving to the page or Downloads
+        assertFalse(state.menuEnginePicker)
+        state.openGameMenu("c") // ordinary Options (L2 or long press)
+        assertFalse(state.menuEnginePicker)
+    }
+
+    @Test
+    fun `menu changes leave the page, cursor and library selection alone`() {
+        val state = PcGamesState()
+        state.showSource("gog")
+        state.itemIndex = 4
+        state.pageId = "p"
+        state.openGameMenu("a", chooseEngine = true)
+        state.closeGameMenu()
+        assertEquals("p", state.pageId)
+        assertEquals(4, state.itemIndex)
+        assertEquals(setOf("gog"), state.query.selected(LibraryFacet.SOURCE))
+    }
 }

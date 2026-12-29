@@ -190,9 +190,26 @@ internal class PcGamesState {
     var attentionOpen by mutableStateOf(false)
 
     var pageId by mutableStateOf<String?>(null)
-    var menuId by mutableStateOf<String?>(null)
-    /** The open menu starts on the Engine picker (the page's "Choose a runner"). */
-    var menuEnginePicker by mutableStateOf(false)
+    /** One current menu target, including its requested starting surface. */
+    private data class GameMenuTarget(val id: String, val chooseEngine: Boolean)
+    private var gameMenu by mutableStateOf<GameMenuTarget?>(null)
+    val menuId: String? get() = gameMenu?.id
+    val menuEnginePicker: Boolean get() = gameMenu?.chooseEngine == true
+
+    /** Opens the game menu on [id]; only an explicit [chooseEngine] opens the Engine picker. */
+    fun openGameMenu(id: String, chooseEngine: Boolean = false) {
+        gameMenu = GameMenuTarget(id, chooseEngine)
+    }
+
+    /** A closed menu cannot carry its starting surface to the next game. */
+    fun closeGameMenu() {
+        gameMenu = null
+    }
+
+    /** A rescan may remove a game while its menu is open. Retain only a still-present target. */
+    fun reconcileGameMenu(isPresent: (String) -> Boolean) {
+        if (menuId?.let(isPresent) == false) closeGameMenu()
+    }
     var optionsOpen by mutableStateOf(false)
     var filterOpen by mutableStateOf(false)
     var sortOpen by mutableStateOf(false)
@@ -794,7 +811,7 @@ internal fun PcGamesSection(
     // launches through the same path as its own tab.
     var otherMenu by remember { mutableStateOf<LibraryEntry?>(null) }
     fun openOptions(entry: LibraryEntry) {
-        if (entry.inPcFold) state.menuId = entry.id else otherMenu = entry
+        if (entry.inPcFold) state.openGameMenu(entry.id) else otherMenu = entry
     }
     fun openPage(entry: LibraryEntry) {
         if (entry.inPcFold) state.pageId = entry.id else otherMenu = entry
@@ -1670,9 +1687,9 @@ internal fun PcGamesSection(
     // instead of showing a game that is not there any more.
     val pageEntry = state.pageId?.let { id -> games?.firstOrNull { it.id == id } }
     val menuEntry = state.menuId?.let { id -> entries.firstOrNull { it.id == id } }
-    LaunchedEffect(pageEntry, menuEntry, games) {
+    LaunchedEffect(pageEntry, menuEntry, games, state.menuId) {
         if (games != null && state.pageId != null && pageEntry == null) state.pageId = null
-        if (state.menuId != null && menuEntry == null) state.menuId = null
+        state.reconcileGameMenu { id -> entries.any { it.id == id } }
     }
     if (pageEntry != null) {
         PcGamePage(
@@ -1683,11 +1700,8 @@ internal fun PcGamesSection(
             // A copy's own row on Versions: its Install, Update or Play.
             onPlayCopy = { copy -> launch(copy) },
             onToggleFavorite = { onToggleFavorite(pageEntry) },
-            onOpenOptions = { state.menuId = pageEntry.id },
-            onChooseEngine = {
-                state.menuEnginePicker = true
-                state.menuId = pageEntry.id
-            },
+            onOpenOptions = { state.openGameMenu(pageEntry.id) },
+            onChooseEngine = { state.openGameMenu(pageEntry.id, chooseEngine = true) },
             onClose = { state.pageId = null },
             library = library,
         )
@@ -1701,20 +1715,20 @@ internal fun PcGamesSection(
                 launch(menuEntry)
             },
             onProgressChanged = { progressToken++ },
-            onClose = { state.menuId = null; state.menuEnginePicker = false },
+            onClose = { state.closeGameMenu() },
             openEnginePicker = state.menuEnginePicker,
             // Every PC/engine game the shell has, so the menu can offer the
             // other folders of the same game (docs/SPEC.md 7m).
             siblings = entries.filter { it.isPcOrEngineGame },
             // Sideways, not deeper: another folder of the same game
             // replaces which entry this SAME menu is showing.
-            onOpenOther = { state.menuId = it.id },
+            onOpenOther = { state.openGameMenu(it.id) },
             onOpenPage = {
-                state.menuId = null
+                state.closeGameMenu()
                 state.pageId = menuEntry.id
             },
             onOpenDownloads = {
-                state.menuId = null
+                state.closeGameMenu()
                 onOpenSection(GamingSection.DOWNLOADS)
             },
         )

@@ -14,6 +14,7 @@ All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://s
 - The catalog cursor keeps its item identity when a live list changes.
 - Withdrawn or replaced catalog actions can no longer be confirmed from an old dialog.
 - The library sort sheet exposes the chosen order separately from controller focus.
+- Opening Options for another game no longer opens the previous game’s runner picker after a library refresh.
 
 ## [0.6.3]
 
