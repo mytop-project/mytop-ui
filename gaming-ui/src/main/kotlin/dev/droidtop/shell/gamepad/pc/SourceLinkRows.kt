@@ -151,7 +151,7 @@ internal fun sourceUpdateScreen(library: Library, title: String, choices: List<S
         1 -> record(available.single())
         else -> CatalogScreen(
             id = "choose_update_source",
-            title = "Choose update source",
+            title = words(R.string.gamepad_discovery_choose_source),
             groups = { _ -> listOf(CatalogGroup("update_source_choices", null, available.map { choice ->
                 NestedScreenItem(
                     id = "update-source:${choice.id}",
