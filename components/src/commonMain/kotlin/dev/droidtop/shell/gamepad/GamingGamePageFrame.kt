@@ -274,6 +274,7 @@ fun <Mark> GamingGamePageFrame(
             GamingGamePageLayout(
                 pageState = listState,
                 pageTabs = pageTabs,
+                groupTabsAtStart = artLed,
                 modifier = listModifier,
                 cursorOnTabs = zone == PageZone.TABS,
                 shoulderGlyphs = shoulderGlyphs,
@@ -305,7 +306,7 @@ fun <Mark> GamingGamePageFrame(
             ) { selectedTab ->
                 if (current.isEmpty()) {
                     item(key = "empty:${selectedTab.name}") {
-                        GamingEmptyPageTab(selectedTab, doneLabel)
+                        GamingEmptyPageTab(selectedTab, doneLabel, alignStart = artLed)
                     }
                 } else {
                     itemsIndexed(current, key = { index, _ -> rowKeys[index] }) { index, fact ->

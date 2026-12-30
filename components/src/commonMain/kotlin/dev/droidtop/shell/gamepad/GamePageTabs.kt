@@ -110,6 +110,7 @@ fun GamingPageTabStrip(
     previousLabel: String = "L1",
     nextLabel: String = "R1",
     useComposeFocus: Boolean = false,
+    groupAtStart: Boolean = false,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // A shoulder with nowhere to go is drawn at half strength, as on the library's strip.
@@ -117,8 +118,10 @@ fun GamingPageTabStrip(
         LazyRow(
             state = state,
             contentPadding = PaddingValues(vertical = Space.Sm),
-            horizontalArrangement = Arrangement.spacedBy(Space.Sm, Alignment.CenterHorizontally),
-            modifier = Modifier.weight(1f).fadeWhileMoreSideways(state),
+            // Keep the shoulders next to the tabs when they fit. A narrow strip
+            // still takes all the space between them and scrolls to the selected tab.
+            horizontalArrangement = Arrangement.spacedBy(Space.Sm, if (groupAtStart) Alignment.Start else Alignment.CenterHorizontally),
+            modifier = Modifier.weight(1f, fill = !groupAtStart).fadeWhileMoreSideways(state),
         ) {
             items(count = tabs.size, key = { "tab:$it" }) { index ->
                 ShellChip(
@@ -153,12 +156,13 @@ fun LazyListScope.gamingPageTabs(
     previousLabel: String = "L1",
     nextLabel: String = "R1",
     useComposeFocus: Boolean = false,
+    groupAtStart: Boolean = false,
 ) {
     stickyHeader(key = DETAIL_TABS_KEY) {
         GamingPageTabHeader(pageState, DETAIL_TABS_KEY, modifier) {
             GamingPageTabStrip(
                 tabs, tab, cursorOnTabs, tabState, shoulderGlyphs, onSelect,
-                previousLabel, nextLabel, useComposeFocus,
+                previousLabel, nextLabel, useComposeFocus, groupAtStart,
             )
         }
     }
@@ -203,10 +207,13 @@ fun GamingPageTabHeader(
 
 
 @Composable
-fun GamingEmptyPageTab(tab: PageTab, done: String = "played") {
+fun GamingEmptyPageTab(tab: PageTab, done: String = "played", alignStart: Boolean = false) {
     Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = Space.Xxxl),
-        contentAlignment = Alignment.Center,
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = if (alignStart) dev.droidtop.shell.gamepad.LocalShellWindow.current.edgePadding else 0.dp,
+            vertical = if (alignStart) Space.Sm else Space.Xxxl,
+        ),
+        contentAlignment = if (alignStart) Alignment.CenterStart else Alignment.Center,
     ) {
         Text(tab.emptyLine(done), color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
     }

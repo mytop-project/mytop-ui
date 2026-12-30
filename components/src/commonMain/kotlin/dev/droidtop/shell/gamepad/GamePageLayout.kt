@@ -73,6 +73,7 @@ private fun LazyListScope.gamingPageChrome(
     nextLabel: String = "R1",
     useComposeFocus: Boolean = false,
     actionStatus: (@Composable () -> Unit)? = null,
+    groupTabsAtStart: Boolean = false,
 ) {
     gamingPageHeader(hero, controlsModifier, actions)
     if (actionStatus != null) item(key = "game-action-status") {
@@ -80,7 +81,7 @@ private fun LazyListScope.gamingPageChrome(
     }
     gamingPageTabs(
         pageState, tabState, tabs, tab, cursorOnTabs, shoulderGlyphs, onSelectTab,
-        controlsModifier, previousLabel, nextLabel, useComposeFocus,
+        controlsModifier, previousLabel, nextLabel, useComposeFocus, groupTabsAtStart,
     )
 }
 
@@ -103,6 +104,7 @@ fun GamingGamePageLayout(
     ready: Boolean = true,
     leadingControl: (@Composable () -> Unit)? = null,
     actionStatus: (@Composable () -> Unit)? = null,
+    groupTabsAtStart: Boolean = false,
     unavailable: (@Composable () -> Unit)? = null,
     tabContent: LazyListScope.(PageTab) -> Unit,
 ) {
@@ -126,6 +128,7 @@ fun GamingGamePageLayout(
                 nextLabel = nextLabel,
                 useComposeFocus = useComposeFocus,
                 actionStatus = actionStatus,
+                groupTabsAtStart = groupTabsAtStart,
             )
             tabContent(pageTabs.selected)
         } else if (unavailable != null) {
