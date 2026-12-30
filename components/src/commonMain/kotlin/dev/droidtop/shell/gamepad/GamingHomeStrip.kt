@@ -166,8 +166,8 @@ fun GamingHomeStrip(
                 style = TypeRole.body,
                 modifier = Modifier
                     .padding(horizontal = window.edgePadding)
-                    .heightIn(min = HOME_CARD_HEIGHT)
-                    .focusRing(selected != null, Corners.Tile),
+                    .focusRing(selected != null, Corners.Tile)
+                    .padding(vertical = Space.Sm, horizontal = Space.Md),
             )
         } else {
             LazyRow(
