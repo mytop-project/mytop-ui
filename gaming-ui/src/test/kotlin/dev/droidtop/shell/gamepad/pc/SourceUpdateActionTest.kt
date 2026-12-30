@@ -3,10 +3,14 @@ package dev.droidtop.shell.gamepad.pc
 import dev.droidtop.library.Library
 import dev.droidtop.library.ScopedReleaseOffer
 import dev.droidtop.library.SourceKey
+import dev.droidtop.library.settings.WordsForTests
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.Before
 
 class SourceUpdateActionTest {
+    @Before fun installWords() = WordsForTests.install()
+
     private fun choice(id: String, provider: String, enabled: Boolean = true) = SourceUpdateChoice(
         ScopedReleaseOffer(id, "part:$id", "Part $id", "1.0", "2.0", SourceKey(provider, "record-$id")),
         provider, enabled, "Folder $id",
