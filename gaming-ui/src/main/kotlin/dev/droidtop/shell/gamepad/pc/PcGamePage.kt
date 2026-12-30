@@ -36,6 +36,8 @@ import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.groupingPath
 import dev.droidtop.library.scraper.PcScraper
 import dev.droidtop.library.LibraryGrouping
+import dev.droidtop.library.GamesRoots
+import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.library.ownership
 import dev.droidtop.library.ownershipLabel
 import dev.droidtop.library.scraper.FieldSources
@@ -165,14 +167,30 @@ internal fun PcGamePage(
     var editingSource by remember(entry.id) { mutableStateOf<UpdateSources.Source?>(null) }
     // A linked source's record page (docs/SPEC.md 7g, "Getting an update"): the source, its record, the tab it opens on.
     var viewingRecord by remember(entry.id) { mutableStateOf<Triple<UpdateSources.Source, String, RecordTab>?>(null) }
+    var updateScreen by remember(entry.id) { mutableStateOf<CatalogScreen?>(null) }
     var updateStatus by remember(entry.id) { mutableStateOf<String?>(null) }
     var sourceCheckStatus by remember(entry.id) { mutableStateOf(emptyMap<dev.droidtop.library.SourceKey, String>()) }
     var sourceCheckRunning by remember(entry.id) { mutableStateOf(false) }
-    val links by produceState<GameLinks?>(null, sourceIds, linksToken) {
+    val groupedLinks by produceState<GameLinks?>(null, library, sourceIds, linksToken) {
         value = if (library != null && isFolder) library.gameLinks(sourceIds) else null
     }
+    val sourceOffers by produceState(PageSourceOffers(), library, entry, siblings, linksToken) {
+        value = if (library != null && isFolder) withContext(Dispatchers.IO) {
+            val group = LibraryGrouping.group(
+                (siblings + entry).distinctBy { it.id },
+                roots = GamesRoots.current(context).map { it.absolutePath },
+            ).firstOrNull { entry.id in it.entriesByPath }
+            readPageSourceOffers(library, group, entry)
+        } else PageSourceOffers()
+    }
+    val links = groupedLinks?.forCopy(sourceOffers.byEntry[entry.id].orEmpty())
+    val conflictingSources = groupedLinks?.sources.orEmpty().map { it.source }.toSet()
+        .filterTo(mutableSetOf()) { groupedLinks?.linksAt(it).orEmpty().size > 1 }
     val updateSources by produceState(emptyList<UpdateSources.Source>(), library, isFolder) {
         value = if (library != null && isFolder) library.updateSources() else emptyList()
+    }
+    val updateChoices = remember(sourceOffers, updateSources) {
+        sourceUpdateChoices(sourceOffers.offers, updateSources.associate { it.key to it.label }, sourceOffers.labels)
     }
     // Which copy the button acts on, and the person's choice (docs/SPEC.md 7i, "Which copy").
     val cardKey = remember(entry.title) { dev.droidtop.library.CopyChoices.cardKey(entry.title) }
@@ -309,7 +327,7 @@ internal fun PcGamePage(
         val (value, subtitle) = dev.droidtop.library.OfflineReadiness.line(dev.droidtop.library.OfflineReadiness.need(entry), artNotSaved)
         PageFact(OFFLINE_ROW, value, subtitle = subtitle, tab = PageTab.DETAILS)
     }
-    val rows = remember(entry, play, runner, siblings, scrapeStatus, updateStatus, sourceCheckStatus, sourceCheckRunning, links, updateSources, setVersion, moreOpen, cloudRow, sizeLine, originText, elsewhere, pairedComputers, offlineRow) {
+    val rows = remember(entry, play, runner, siblings, scrapeStatus, updateStatus, sourceCheckStatus, sourceCheckRunning, links, updateChoices, conflictingSources, sourceOffers.ambiguousKeys, updateSources, setVersion, moreOpen, cloudRow, sizeLine, originText, elsewhere, pairedComputers, offlineRow) {
         pageRows(
             entry, play, runner, siblings,
             origin = originText,
@@ -344,9 +362,13 @@ internal fun PcGamePage(
                 dev.droidtop.library.Links.open(context, url)
             },
             sourceRows = if (library != null && isFolder) {
-                sourceRows(
+                sourceUpdateFacts(updateChoices) { choice ->
+                    updateScreen = sourceUpdateScreen(library, entry.title, listOf(choice))
+                } + sourceRows(
                     sources = updateSources,
                     links = links,
+                    conflictingSources = conflictingSources,
+                    ambiguousKeys = sourceOffers.ambiguousKeys,
                     // A linked source opens its record; an unlinked one, the sheet that links it.
                     onEdit = { source ->
                         val link = links?.link(source.key)
@@ -371,6 +393,7 @@ internal fun PcGamePage(
                         title = if (updateSources.size > 1) "Check ${source.label} for updates" else "Check for update",
                         subtitle = sourceCheckStatus[link.key],
                         tab = PageTab.VERSIONS,
+                        stableId = "check-source:${source.key}:${link.externalId}",
                         onActivate = if (sourceCheckRunning) null else {
                             {
                                 if (!sourceCheckRunning) {
@@ -412,9 +435,9 @@ internal fun PcGamePage(
                     null
                 },
             ),
-            // An update opens a source only when that exact linked record reported it.
-            onOpenUpdate = updateSourceOf(updateSources, links, entry.availableUpdate)?.let { named ->
-                fun() { viewingRecord = Triple(named.first, named.second, RecordTab.DOWNLOADS) }
+            // A version offered by several providers opens an explicit choice, never one arbitrary record.
+            onOpenUpdate = choicesForUpdate(updateChoices, entry.availableUpdate).takeIf { it.isNotEmpty() && library != null }?.let { choices ->
+                fun() { if (library != null) updateScreen = sourceUpdateScreen(library, entry.title, choices) }
             },
             updateStatus = updateStatus,
             onOpenCopy = { copy -> copyOptions = copy },
@@ -864,13 +887,16 @@ internal fun PcGamePage(
             installedVersion = versions.firstOrNull(),
         )
     }
+    updateScreen?.let { screen ->
+        SourceUpdateSheet(screen) { updateScreen = null; linksToken++ }
+    }
     val linking = editingSource
     if (linking != null && library != null) {
         SourceLinkSheet(
             library = library,
-            gameIds = sourceIds,
+            gameIds = if (linking.key in conflictingSources) listOf(entry.id) else sourceIds,
             gameTitle = entry.title,
-            versions = versions,
+            versions = if (linking.key in conflictingSources) installedVersions(entry, emptyList()) else versions,
             source = linking,
             current = links?.link(linking.key),
             scope = scope,

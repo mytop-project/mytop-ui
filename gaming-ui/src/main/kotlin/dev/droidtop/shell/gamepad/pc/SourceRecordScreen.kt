@@ -7,6 +7,7 @@ import dev.droidtop.library.SourceKey
 import dev.droidtop.library.ScopedReleaseOffers
 import dev.droidtop.library.linkedSourceUpdates
 import dev.droidtop.library.GameNaming
+import dev.droidtop.library.GamesRoots
 import dev.droidtop.library.GameUpdates
 import dev.droidtop.library.Library
 import dev.droidtop.library.LibraryEntry
@@ -73,7 +74,7 @@ object SourceRecordScreen {
         context: Context, library: Library, entryId: String, offeredVersion: String?, sourceKey: SourceKey?,
     ): List<CatalogGroup> {
         // Waiting for the library to be read is the page's loading state (the host shows a loading row meanwhile).
-        val facet = when (val found = withContext(Dispatchers.IO) { lookUp(library, entryId, offeredVersion, sourceKey) }) {
+        val facet = when (val found = withContext(Dispatchers.IO) { lookUp(library, entryId, offeredVersion, sourceKey, GamesRoots.current(context).map { it.absolutePath }) }) {
             is FacetLookup.Found -> found.facet
             else -> return listOf(CatalogGroup(id = "update_record_none", title = null, items = missingItems(found, library)))
         }
@@ -217,9 +218,10 @@ object SourceRecordScreen {
     }
 
     /** A confirmation or host-choice dialog may outlive a changed update. Recheck before dispatching an existing job. */
-    private suspend fun withCurrentUpdate(library: Library, previous: UpdateFacet, action: suspend (UpdateFacet) -> String): String {
+    private suspend fun withCurrentUpdate(context: Context, library: Library, previous: UpdateFacet, action: suspend (UpdateFacet) -> String): String {
         val found = withContext(Dispatchers.IO) {
-            lookUp(library, previous.entry.id, previous.offeredVersion, SourceKey(previous.source.key, previous.externalId))
+            lookUp(library, previous.entry.id, previous.offeredVersion, SourceKey(previous.source.key, previous.externalId),
+                GamesRoots.current(context).map { it.absolutePath })
         } as? FacetLookup.Found ?: return words(R.string.gamepad_update_return_to_list)
         return action(found.facet)
     }
@@ -232,7 +234,7 @@ object SourceRecordScreen {
                 title = row.title,
                 subtitle = row.subtitle,
                 confirmTitle = "Download this version? It lands beside your other versions",
-                run = { _, onStatus -> withCurrentUpdate(library, facet) { current ->
+                run = { ctx, onStatus -> withCurrentUpdate(ctx, library, facet) { current ->
                     getDownload(library, current.source, record, action.download, current.gameName, current.entry, onStatus)
                 } },
             )
@@ -241,7 +243,7 @@ object SourceRecordScreen {
                 title = row.title,
                 subtitle = row.subtitle,
                 confirmTitle = "Get the update? OniiDroid picks the build and the host, and it lands beside your other versions",
-                run = { ctx, onStatus -> withCurrentUpdate(library, facet) { current ->
+                run = { ctx, onStatus -> withCurrentUpdate(ctx, library, facet) { current ->
                     getBest(library, current.source, record, current.gameName, current.entry, dev.droidtop.library.HostOrder.get(ctx), onStatus)
                 } },
             )
@@ -266,7 +268,7 @@ object SourceRecordScreen {
                                         title = choice.title,
                                         subtitle = choice.subtitle,
                                         run = { ctx, onStatus ->
-                                            withCurrentUpdate(library, facet) { current ->
+                                            withCurrentUpdate(ctx, library, facet) { current ->
                                                 if (choice.inOrder) {
                                                     getGroup(library, current.source, record, choice.downloads, current.gameName, current.entry, dev.droidtop.library.HostOrder.get(ctx), onStatus)
                                                 } else {
@@ -297,7 +299,7 @@ object SourceRecordScreen {
                 id = id,
                 title = row.title,
                 subtitle = row.subtitle,
-                run = { _, onStatus -> withCurrentUpdate(library, facet) { current ->
+                run = { ctx, onStatus -> withCurrentUpdate(ctx, library, facet) { current ->
                     library.openUpdateThread(current.source.key, record.externalId, record.version, current.gameName, current.entry, onStatus)
                 } },
             )
@@ -424,9 +426,10 @@ private suspend fun waitForLibrary(library: Library): List<LibraryEntry>? {
  */
 internal suspend fun lookUp(
     library: Library, entryId: String, offeredVersion: String? = null, sourceKey: SourceKey? = null,
+    roots: Collection<String> = emptyList(),
 ): FacetLookup {
     val entries = waitForLibrary(library) ?: return FacetLookup.StillReading
-    val group = LibraryGrouping.group(entries).firstOrNull { group -> group.displayEntry.id == entryId || entryId in group.entriesByPath }
+    val group = LibraryGrouping.group(entries, roots = roots).firstOrNull { group -> group.displayEntry.id == entryId || entryId in group.entriesByPath }
         ?: return FacetLookup.NotInLibrary
     val offers = group.linkedSourceUpdates(library.gameUpdateLinks(group.entriesByPath.keys))
     val current = ScopedReleaseOffers.select(offers.offers, entryId, sourceKey, offeredVersion, GameUpdates::sameReportedVersion)

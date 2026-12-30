@@ -3,6 +3,23 @@ package dev.droidtop.shell.gamepad.pc
 import dev.droidtop.library.settings.words
 import dev.droidtop.shell.gamepad.R
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.DialogProperties
+import dev.droidtop.shell.gamepad.CatalogNavigator
+import dev.droidtop.shell.gamepad.FocusGlideHost
+import dev.droidtop.shell.gamepad.ShellDialog
+import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
+import dev.droidtop.shell.gamepad.input.HideSystemBarsInThisDialog
+import dev.droidtop.library.LibraryGameGroup
+import dev.droidtop.library.LibraryEntry
+import dev.droidtop.library.ScopedReleaseOffer
+import dev.droidtop.library.linkedSourceUpdates
+import dev.droidtop.library.groupingPath
+import dev.droidtop.library.settings.CatalogGroup
+import dev.droidtop.library.settings.CatalogScreen
+import dev.droidtop.library.settings.NestedScreenItem
+import java.io.File
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -54,16 +71,24 @@ internal fun sourceRows(
     links: GameLinks?,
     onEdit: (UpdateSources.Source) -> Unit,
     onOpen: (UpdateSources.Source, String) -> Unit,
+    conflictingSources: Set<String> = emptySet(),
+    ambiguousKeys: Set<SourceKey> = emptySet(),
 ): List<PageFact> = sources.flatMap { source ->
     val link = links?.link(source.key)
     listOfNotNull(
         PageFact(
             source.label,
-            value = link?.let { "#${it.externalId}" } ?: "Link",
-            subtitle = if (link?.answer?.gone == true) "Gone: private, moved or deleted" else null,
+            value = link?.let { "#${it.externalId}" } ?: if (source.key in conflictingSources) "Link this copy" else "Link",
+            subtitle = when {
+                link?.answer?.gone == true -> "Gone: private, moved or deleted"
+                link?.key?.let { it in ambiguousKeys } == true -> "Review which copy this record belongs to"
+                source.key in conflictingSources -> "Other copies have different records"
+                else -> null
+            },
             onActivate = { onEdit(source) },
             tip = link?.answer?.url,
             tab = PageTab.VERSIONS,
+            stableId = "linked-source:${source.key}",
         ),
         link?.answer?.url?.let { url ->
             linkHost(url)?.let { host ->
@@ -73,10 +98,82 @@ internal fun sourceRows(
                     subtitle = source.label.takeIf { sources.size > 1 },
                     onActivate = { onOpen(source, url) },
                     tip = url,
-                )
+                ).copy(stableId = "linked-source-page:${source.key}:${link?.externalId.orEmpty()}")
             }
         },
     )
+}
+
+/** The current grouped game's exact links and offered records, read as one batch from the library. */
+internal data class PageSourceOffers(
+    val byEntry: Map<String, List<SourceLink>> = emptyMap(),
+    val offers: List<ScopedReleaseOffer<SourceKey>> = emptyList(),
+    val labels: Map<String, String> = emptyMap(),
+    val ambiguousKeys: Set<SourceKey> = emptySet(),
+)
+
+internal suspend fun readPageSourceOffers(library: Library, group: LibraryGameGroup?, selected: LibraryEntry): PageSourceOffers {
+    val entries = group?.entriesByPath ?: mapOf(selected.id to selected)
+    val links = library.gameUpdateLinks(entries.keys)
+    val result = group?.linkedSourceUpdates(links)
+    return PageSourceOffers(
+        links,
+        result?.offers.orEmpty(),
+        entries.mapValues { (_, entry) -> entry.groupingPath()?.let { File(it).name } ?: entry.title },
+        result?.ambiguousKeys.orEmpty(),
+    )
+}
+
+/** All exact source offers stay visible on Versions, rather than silently choosing or suppressing a provider. */
+internal fun sourceUpdateFacts(
+    choices: List<SourceUpdateChoice>,
+    onOpen: (SourceUpdateChoice) -> Unit,
+): List<PageFact> = choices.map { choice ->
+    gamingVersionFact(
+        title = if (GameUpdates.relation(choice.offer.offeredVersion, choice.offer.installedVersion) == GameUpdates.Relation.UNORDERED) {
+            "Review release from ${choice.providerLabel}"
+        } else "Update from ${choice.providerLabel}",
+        value = choice.offer.offeredVersion,
+        subtitle = choice.description,
+        onActivate = if (choice.sourceAvailable) ({ onOpen(choice) }) else null,
+        stableId = "source-update:${choice.id}",
+    )
+}
+
+/** The same exact update facet used by Downloads & Updates, opened from this game. A tie is an explicit choice. */
+internal fun sourceUpdateScreen(library: Library, title: String, choices: List<SourceUpdateChoice>): CatalogScreen? {
+    val available = choices.filter { it.sourceAvailable }
+    fun record(choice: SourceUpdateChoice) = SourceRecordScreen.forUpdate(
+        { library }, choice.offer.targetEntryId, title, choice.offer.offeredVersion, choice.offer.sourceKey,
+    )
+    return when (available.size) {
+        0 -> null
+        1 -> record(available.single())
+        else -> CatalogScreen(
+            id = "choose_update_source",
+            title = "Choose update source",
+            groups = { _ -> listOf(CatalogGroup("update_source_choices", null, available.map { choice ->
+                NestedScreenItem(
+                    id = "update-source:${choice.id}",
+                    title = choice.providerLabel,
+                    subtitle = listOf(choice.offer.offeredVersion, choice.description).joinToString(" · "),
+                    inline = record(choice),
+                )
+            })) },
+        )
+    }
+}
+
+/** Use the shared catalog navigator, not a second provider-specific downloads implementation. */
+@Composable
+internal fun SourceUpdateSheet(screen: CatalogScreen, onClose: () -> Unit) {
+    ShellDialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        GatePadInThisDialog()
+        HideSystemBarsInThisDialog()
+        FocusGlideHost(Modifier.fillMaxSize()) {
+            CatalogNavigator(root = screen, onExit = onClose)
+        }
+    }
 }
 
 /** The game page's row that opens a linked source's page (mytop-project/tracker#859). */
@@ -143,7 +240,7 @@ internal suspend fun linkSourceFromText(
     if (text.isBlank()) {
         say("Unlinking...")
         library.linkSource(gameIds, source.key, null)
-        say("Unlinked. ${source.label} no longer checks this game for updates.")
+        say("Unlinked from ${source.label}.")
         return
     }
     say("Looking it up...")

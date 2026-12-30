@@ -197,6 +197,7 @@ private fun PcGameMenuSheet(
     // A linked source's row opens its record (at Downloads while an update waits); linking is only for a source not
     // linked yet, or the record's own Change link (mytop-project/tracker#619).
     var viewingRecord by remember(entry) { mutableStateOf<Triple<UpdateSources.Source, String, RecordTab>?>(null) }
+    var updateScreen by remember(entry) { mutableStateOf<dev.droidtop.library.settings.CatalogScreen?>(null) }
     var pickingEngine by remember(entry) { mutableStateOf(openEnginePicker) }
     var engineChoice by remember(entry) { mutableStateOf(EngineChoice.NONE) }
     var importingLutris by remember(entry) { mutableStateOf(false) }
@@ -313,11 +314,20 @@ private fun PcGameMenuSheet(
         sibling.groupingPath()?.let { sibling.id to it }
     })
     var linksToken by remember(entry) { mutableStateOf(0) }
-    val links by produceState<GameLinks?>(null, sourceIds, linksToken) {
+    val groupedLinks by produceState<GameLinks?>(null, sourceIds, linksToken) {
         value = if (isFolder) library.gameLinks(sourceIds) else null
     }
+    val sourceOffers by produceState(PageSourceOffers(), entry, grouping, linksToken) {
+        value = if (isFolder) readPageSourceOffers(library, grouping, entry) else PageSourceOffers()
+    }
+    val links = groupedLinks?.forCopy(sourceOffers.byEntry[entry.id].orEmpty())
+    val conflictingSources = groupedLinks?.sources.orEmpty().map { it.source }.toSet()
+        .filterTo(mutableSetOf()) { groupedLinks?.linksAt(it).orEmpty().size > 1 }
     val updateSources by produceState(emptyList<UpdateSources.Source>(), isFolder) {
         value = if (isFolder) library.updateSources() else emptyList()
+    }
+    val updateChoices = remember(sourceOffers, updateSources) {
+        sourceUpdateChoices(sourceOffers.offers, updateSources.associate { it.key to it.label }, sourceOffers.labels)
     }
     val versions = installedVersions(entry, sourceSiblings.filter { it.id in sourceIds })
     val available = GameUpdates.available(if (isFolder) links?.latestKnown else entry.latestKnown, versions)
@@ -581,9 +591,9 @@ private fun PcGameMenuSheet(
     if (linking != null) {
         SourceLinkSheet(
             library = library,
-            gameIds = sourceIds,
+            gameIds = if (linking.key in conflictingSources) listOf(entry.id) else sourceIds,
             gameTitle = gameName,
-            versions = versions,
+            versions = if (linking.key in conflictingSources) installedVersions(entry, emptyList()) else versions,
             source = linking,
             current = links?.link(linking.key),
             scope = scope,
@@ -593,6 +603,9 @@ private fun PcGameMenuSheet(
             },
             onClose = { editingSource = null },
         )
+    }
+    updateScreen?.let { screen ->
+        SourceUpdateSheet(screen) { updateScreen = null; linksToken++ }
     }
     val viewing = viewingRecord
     if (viewing != null) {
@@ -863,14 +876,22 @@ private fun PcGameMenuSheet(
         } else {
             updateSources.flatMap { source ->
                 val link = links?.link(source.key)
-                val sourceAvailable = GameUpdates.available(link?.answer?.takeUnless { it.gone }?.version, versions)
+                val offered = updateChoices.filter { it.sourceAvailable && it.offer.sourceKey == link?.key && it.offer.targetEntryId in sourceIds }
+                val sourceAvailable = offered.singleOrNull()?.offer?.offeredVersion
+                val copyVersions = if (source.key in conflictingSources) installedVersions(entry, emptyList()) else versions
                 listOfNotNull(
                     ActionRow(
                         source.label,
-                        sourceLine(link, sourceAvailable, versions),
+                        when {
+                            link?.key?.let { it in sourceOffers.ambiguousKeys } == true -> "Review which copy this record belongs to"
+                            source.key in conflictingSources -> listOfNotNull(link?.let { "#${it.externalId}" }, "Other copies have different records").joinToString(" · ")
+                            else -> sourceLine(link, sourceAvailable, copyVersions)
+                        },
                         onSelect = {
-                            if (link != null) {
-                                viewingRecord = Triple(source, link.externalId, if (sourceAvailable != null) RecordTab.DOWNLOADS else RecordTab.OVERVIEW)
+                            if (offered.isNotEmpty()) {
+                                updateScreen = sourceUpdateScreen(library, gameName, offered)
+                            } else if (link != null) {
+                                viewingRecord = Triple(source, link.externalId, RecordTab.OVERVIEW)
                             } else {
                                 editingSource = source
                             }
@@ -885,7 +906,7 @@ private fun PcGameMenuSheet(
                             onSelect = {
                                 scope.launch {
                                     status = "Checking ${source.label}..."
-                                    status = checkSourceAndSay(library, sourceIds, it.key, versions)
+                                    status = checkSourceAndSay(library, sourceIds, it.key, copyVersions)
                                     linksToken++
                                 }
                             },
