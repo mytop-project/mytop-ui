@@ -21,6 +21,11 @@ on:
       - "notices/**"
       - ".github/workflows/components.yml"
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit SHA to build (empty: the branch this run is started on)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -47,6 +52,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Record the commit being built
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.ref }}
+        run: echo "Built ${REQUESTED:-$GITHUB_REF_NAME} at $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -173,6 +184,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Record the commit being built
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.ref }}
+        run: echo "Built ${REQUESTED:-$GITHUB_REF_NAME} at $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -209,6 +226,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Record the commit being built
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.ref }}
+        run: echo "Built ${REQUESTED:-$GITHUB_REF_NAME} at $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
