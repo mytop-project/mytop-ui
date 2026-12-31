@@ -114,7 +114,10 @@ class FormRowLayoutRenderTest {
             for (title in listOf("Screen brightness", "Controller vibration", "Show button hints")) {
                 val node = text(title)
                 val result = layout(node)
-                assertTrue(!result.hasVisualOverflow, "$label: \"$title\" is shown whole, not cut (width ${node.boundsInRoot.width})")
+                // Cut text is ellipsized (the row's titles end in an ellipsis rather than clip); the layout's own overflow
+                // flag is not used, as a headless render reports line-height overflow for text that fits.
+                val cut = (0 until result.lineCount).any { result.isLineEllipsized(it) }
+                assertTrue(!cut, "$label: \"$title\" is shown whole, not cut (width ${node.boundsInRoot.width}, ${result.lineCount} lines)")
                 assertTrue(result.lineCount <= 2, "$label: \"$title\" takes at most two lines, not one word a line (${result.lineCount})")
             }
             // A touch-first window draws a real target either side of a stepped value; a controller window does not.
