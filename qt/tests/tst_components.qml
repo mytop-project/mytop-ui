@@ -48,13 +48,13 @@ Item {
             const n = createTemporaryObject(noticeComponent, root)
             verify(n)
             n.tone = "info"
-            const info = n.color
+            const info = String(n.color) // a copy: a value-type property reads live
             n.tone = "caution"
-            const caution = n.color
+            const caution = String(n.color) // a copy: a value-type property reads live
             n.tone = "danger"
-            const danger = n.color
-            verify(!Qt.colorEqual(info, caution))
-            verify(!Qt.colorEqual(caution, danger))
+            const danger = String(n.color) // a copy: a value-type property reads live
+            verify(info !== caution, info + " " + caution)
+            verify(caution !== danger, caution + " " + danger)
             compare(n.Accessible.name, "Network access off")
             verify(n.implicitHeight > 0)
         }
