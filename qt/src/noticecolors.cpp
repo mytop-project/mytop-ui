@@ -25,7 +25,7 @@ struct Key {
 };
 size_t qHash(const Key &k, size_t seed = 0)
 {
-    return qHashRange(std::begin(k.c), std::end(k.c), qHash(k.high, seed));
+    return qHashRange(std::begin(k.c), std::end(k.c), seed ^ (k.high ? 0x9e3779b9u : 0u));
 }
 
 QMutex cacheLock;
