@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Onii Mediaworks
+# SPDX-License-Identifier: GPL-3.0-only
+# mytop-ui's Qt side for Alpine edge (Nura edge, Lilac; tracker #1034): the QML module com.oniimediaworks.rainbow.ui and
+# librainbowui. Built in CI from the checked-out tree in $_srcroot; the version is lib.version in gradle.properties.
+pkgname=rainbow-ui
+pkgver=${_pkgver:-0.0.0}
+pkgrel=${_pkgrel:-0}
+pkgdesc="Onii Rainbow's shared Qt Quick components on Kirigami"
+url="https://github.com/mytop-project/mytop-ui"
+arch="aarch64 x86_64"
+license="GPL-3.0-only"
+depends="kirigami qt6-qtdeclarative"
+makedepends="cmake samurai qt6-qtbase-dev qt6-qtdeclarative-dev kirigami-dev"
+checkdepends="kirigami qqc2-desktop-style breeze-icons font-dejavu"
+subpackages="$pkgname-dev"
+options="!fhs"
+source=""
+
+build() {
+	cmake -B "$srcdir/build" -S "$_srcroot/qt" -G Ninja \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DRAINBOW_UI_BUILD_GALLERY=OFF \
+		-DBUILD_TESTING=ON
+	cmake --build "$srcdir/build"
+}
+
+check() {
+	cd "$srcdir/build"
+	QT_QPA_PLATFORM=offscreen ctest --output-on-failure -E components
+	# The QML tests need the desktop style; run them under it when it is installed.
+	QT_QPA_PLATFORM=offscreen QT_QUICK_CONTROLS_STYLE=org.kde.desktop ctest --output-on-failure -R components
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}
+
+dev() {
+	default_dev
+	amove usr/lib/cmake
+}

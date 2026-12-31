@@ -87,7 +87,7 @@ dependencies = [
 
 [[package]]
 name = "ui-contract"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "serde_json",
 ]

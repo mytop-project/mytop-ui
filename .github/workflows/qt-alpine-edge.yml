@@ -1,0 +1,30 @@
+name: Qt side (Alpine edge)
+# mytop-ui's Qt side as the rainbow-ui apk for Alpine edge (Nura edge, Lilac; tracker #1034), built and tested in
+# alpine:edge, artifacts in the shape carabiner's apk repository pins (LILAC_UI_APK_*). Started by hand on develop.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    name: rainbow-ui (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86_64, runner: ubuntu-24.04}
+          - {arch: aarch64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build and test in alpine:edge
+        run: docker run --rm -v "$PWD:/w" -w /w -e PKGREL=${{ github.run_number }} alpine:edge sh /w/qt/packaging/alpine-edge/ci-build.sh
+      - name: Install beside stock Plasma Mobile and load the QML module
+        run: docker run --rm -v "$PWD:/w" -w /w alpine:edge sh /w/qt/packaging/alpine-edge/ci-install-test.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rainbow-ui-alpine-edge-${{ matrix.arch }}-apk
+          path: out/${{ matrix.arch }}/
+          if-no-files-found: error

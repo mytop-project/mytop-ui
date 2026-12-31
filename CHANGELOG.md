@@ -3,6 +3,13 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.7.4]
+
+### Added
+- The Qt side as an Alpine edge package for Lilac (`qt/packaging/alpine-edge/`, workflow `qt-alpine-edge.yml`):
+  `rainbow-ui` and `rainbow-ui-dev`, built and tested in alpine:edge and installed beside stock Plasma Mobile
+  (mytop-project/tracker#1034). No API change.
+
 ## [0.7.3]
 
 ### Fixed

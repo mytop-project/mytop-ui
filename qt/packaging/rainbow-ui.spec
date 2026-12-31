@@ -5,7 +5,7 @@
 # qt/ named mytop-ui-<version>.tar.gz; the version is lib.version in gradle.properties. Apps require a range, for example
 # (rainbow-ui >= 0.7.2 with rainbow-ui < 0.8), and the library is linked dynamically.
 Name:           rainbow-ui
-Version:        0.7.3
+Version:        0.7.4
 Release:        %{?build_release}%{!?build_release:1}%{?dist}
 Summary:        Onii Rainbow's shared Qt Quick components on Kirigami
 License:        GPL-3.0-only

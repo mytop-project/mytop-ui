@@ -42,6 +42,8 @@ it is compatible with (for example `>= 0.7.2, < 0.8` while mytop-ui is 0.x, wher
 `packaging/rainbow-ui.spec` builds `rainbow-ui` (the library and the QML module, under Qt's QML directory) and
 `rainbow-ui-devel`. An app's package requires a range: `Requires: (rainbow-ui >= 0.7.2 with rainbow-ui < 0.8)`.
 
+Lilac: `packaging/alpine-edge/` builds the `rainbow-ui` apk for Alpine edge (workflow `qt-alpine-edge.yml`).
+
 ## Build and test
 
 CI only (`.github/workflows/qt.yml`, started by hand with a branch, tag or commit): Fedora's Qt and KF6, `cmake -S qt`,
