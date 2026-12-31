@@ -35,8 +35,3 @@ check() {
 package() {
 	DESTDIR="$pkgdir" cmake --install "$srcdir/build"
 }
-
-dev() {
-	default_dev
-	amove usr/lib/cmake
-}
