@@ -3,6 +3,21 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.7.1]
+
+The Qt side: mytop-ui for the Lavender and Lilac apps, built on stock Kirigami (mytop-project/tracker#1034). The
+Kotlin and Rust API is unchanged; the Qt side's API is new (`qt/api/rainbow-ui.api`).
+
+### Added
+- `qt/`: the QML module `com.oniimediaworks.rainbow.ui` and its library `librainbowui`, with `Tokens`, `NoticeColors`,
+  `Notice`, `StatusLabel`, `CheckBox` and `ComboBox`. Colours come from the person's KDE colour scheme.
+- The notice colours in C++, held to the Kotlin `notices/` by shared test palettes: CI derives each with both and
+  compares.
+- One source for the shared measures, `tokens/source/tokens.json`, generating the Qt side's `Tokens` and checked
+  against `DesignTokens.kt`.
+- A manual workflow for the Qt side (`qt.yml`): Fedora build, C++ and QML tests offscreen, gallery screenshots in
+  Breeze Light and Breeze Dark at desktop and phone width.
+
 ## [0.7.0]
 
 ### Added

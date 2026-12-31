@@ -35,7 +35,7 @@ RUi.StatusLabel { tone: "ok"; text: "Running" }
 ```
 
 Runtime dependencies: Qt 6.6 or newer (Core, Gui, Qml, Quick, Quick Controls), KF6 Kirigami. An app declares a range
-it is compatible with (`>= 0.8, < 0.9` while mytop-ui is 0.x), not one exact version.
+it is compatible with (for example `>= 0.7.1, < 0.8` while mytop-ui is 0.x, where only a new minor version may break), not one exact version.
 
 ## Build and test
 

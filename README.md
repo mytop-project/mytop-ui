@@ -1,6 +1,6 @@
 # mytop-ui
 
-The shared UI library for droidtop, Pythia and (later) Enginehost: one of the shared library families of
+The shared UI library for OniiDroid, Pythia, the Lavender and Lilac apps and (later) Enginehost: one of the shared library families of
 mytop-project/tracker#867. The libraries belong to no program; each program has its own scaffold and pins a
 tagged release of each library it uses (#867 D2).
 
@@ -11,6 +11,7 @@ tagged release of each library it uses (#867 D2).
 | [`tokens/`](tokens) | The palette a theme resolves to (`ThemePalette`), the focus ring's inks (`FocusRingInks`) and a palette's notice colours (`noticeColors`). A theme engine (droidtop's ES-DE mapping, Pythia's themes) hands its palette in. Kotlin Multiplatform: JVM and Kotlin/Native | **here** |
 | [`format/`](format) | `ValueFormat`: the one formatter for every size, duration, count and time a person reads, in every UI. Kotlin Multiplatform: JVM and Kotlin/Native | **here** |
 | [`components/`](components) | Compose Multiplatform components migrated from droidtop's `ui-shared`: design tokens applied, motion, the tab rail, the hint, the selection frame and the sliding focus ring, chips, the view strip, switch, slider and progress, and the pad input. Targets: Android, JVM, Linux, Windows. A build of its own; a gallery binary renders each one | **here** (see the CHANGELOG for what is still in droidtop) |
+| [`qt/`](qt/README.md) | mytop-ui for the Lavender and Lilac apps (Qt/QML on stock Kirigami): the module `com.oniimediaworks.rainbow.ui` with the notice colours, the shared measures, notices, status labels and form controls, sharing one source with the Compose side (#1034) | **here** |
 | Design tokens, as code for each UI | one source generating `DesignTokens.kt` and the test UI's `tokens.css` | next (#867 step 3) |
 | HTML test UI and bench | an HTML representation of the UI for prototyping and testing, rendered locally only, seeded from Pythia's web UI (#867 D9, D12) | next (#867 step 3) |
 

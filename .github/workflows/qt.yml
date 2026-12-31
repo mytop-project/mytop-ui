@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Branch, tag or commit SHA to build (empty: the branch this run is started on)"
+        description: "Branch, tag or full 40-character commit SHA to build (empty: the branch this run is started on)"
         required: false
         default: ""
 
