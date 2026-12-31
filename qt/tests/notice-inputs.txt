@@ -1,0 +1,15 @@
+# Notice colour inputs both implementations derive from (mytop-project/tracker#1034). One palette per line:
+# name ground overlaySurface card onSurface onSurfaceMuted accent danger highContrast(0|1)
+# breeze-like-* are close to Breeze Light and Dark, not exact copies. Colours are opaque ARGB in hex. CI derives each line with the Kotlin notices/ and the C++ port and compares.
+droidtop-dark      FF000000 FF1C2027 FF1A1A1A FFFFFFFF FF8A93A1 FF8AB4FF FFFFB4AB 0
+droidtop-dark-hc   FF000000 FF1C2027 FF1A1A1A FFFFFFFF FF8A93A1 FF8AB4FF FFFFB4AB 1
+light              FFF2F2F2 FFE4E4E4 FFE0E0E0 FF111111 FF555555 FF1A5FB4 FFB3261E 0
+light-hc           FFF2F2F2 FFE4E4E4 FFE0E0E0 FF111111 FF555555 FF1A5FB4 FFB3261E 1
+amber-accent       FF000000 FF1C2027 FF1A1A1A FFFFFFFF FF8A93A1 FFFFB84D FFFFB4AB 0
+breeze-like-light-view  FFFFFFFF FFF7F7F7 FFFFFFFF FF232629 FF707D8A FF3DAEE9 FFDA4453 0
+breeze-like-light-win   FFEFF0F1 FFE3E5E7 FFFFFFFF FF232629 FF707D8A FF3DAEE9 FFDA4453 0
+breeze-like-dark-view   FF141618 FF1D1F22 FF141618 FFFCFCFC FF6E7175 FF3DAEE9 FFDA4453 0
+breeze-like-dark-win    FF202326 FF292C30 FF141618 FFFCFCFC FF6E7175 FF3DAEE9 FFDA4453 0
+breeze-like-dark-hc     FF202326 FF292C30 FF141618 FFFCFCFC FF6E7175 FF3DAEE9 FFDA4453 1
+mid-grey           FF707070 FF808080 FF808080 FF000000 FF303030 FF0057AE FFC00000 0
+purple-lavender    FF1B1426 FF251C33 FF2D2240 FFF4EEFF FF9E8FB8 FFB794F6 FFFF6B81 0

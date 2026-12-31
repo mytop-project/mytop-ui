@@ -1,0 +1,129 @@
+name: Qt side
+
+# mytop-ui's Qt side (qt/, mytop-project/tracker#1034): the QML module com.oniimediaworks.rainbow.ui on stock Kirigami.
+# Started by hand on any branch, tag or commit (Actions, Run workflow, or `gh workflow run qt.yml --ref develop
+# -f ref=<sha>`). Builds on Fedora with the distribution's Qt and KF6, runs the C++ and QML tests offscreen, holds the
+# C++ notice colours to the Kotlin ones, checks the generated tokens and the API dump, and screenshots the gallery in
+# Breeze Light and Breeze Dark.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit SHA to build (empty: the branch this run is started on)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      revision: ${{ steps.rev.outputs.revision }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+      - id: rev
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.ref }}
+        run: |
+          rev="$(git rev-parse HEAD)"
+          echo "revision=$rev" >> "$GITHUB_OUTPUT"
+          echo "Built ${REQUESTED:-$GITHUB_REF_NAME} at $rev" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  generated:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.revision }}
+      - name: Tokens.qml is what tokens.json generates, and DesignTokens.kt agrees
+        run: python3 -I scripts/gen_tokens.py --check
+      - name: The API dump is the code's API
+        run: python3 -I qt/scripts/qml_api.py --check
+
+  notice-vectors:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.revision }}
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: The Kotlin notice colours of every palette in qt/tests/notice-inputs.txt
+        run: |
+          NOTICE_VECTORS_IN="$PWD/qt/tests/notice-inputs.txt" NOTICE_VECTORS_OUT="$PWD/notice-vectors.txt" \
+            ./gradlew :notices:jvmTest --tests 'dev.droidtop.notices.NoticeVectorWriter' --rerun-tasks --stacktrace
+          test -s notice-vectors.txt
+          cat notice-vectors.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: notice-vectors
+          path: notice-vectors.txt
+
+  fedora:
+    needs: [resolve, notice-vectors]
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Tools, Qt and KF6
+        run: |
+          dnf install -y git cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtdeclarative-devel \
+            kf6-kirigami kf6-qqc2-desktop-style plasma-breeze breeze-icon-theme dejavu-sans-fonts
+          rpm -q qt6-qtbase-devel kf6-kirigami kf6-qqc2-desktop-style | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.revision }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: notice-vectors
+      - name: Configure and build
+        run: |
+          cmake -S qt -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
+          cmake --build build
+      - name: Tests (C++, QML, and the C++ notice colours against the Kotlin ones)
+        env:
+          NOTICE_VECTORS: ${{ github.workspace }}/notice-vectors.txt
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure -V
+      - name: Gallery in Breeze Light and Breeze Dark
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_CONTROLS_STYLE: org.kde.desktop
+        run: |
+          set -eu
+          mkdir -p shots
+          for scheme in BreezeLight BreezeDark; do
+            conf="$RUNNER_TEMP/conf-$scheme"
+            mkdir -p "$conf"
+            cp "/usr/share/color-schemes/$scheme.colors" "$conf/kdeglobals"
+            XDG_CONFIG_HOME="$conf" build/gallery/rainbowui-gallery --screenshot "shots/gallery-$scheme.png"
+            XDG_CONFIG_HOME="$conf" build/gallery/rainbowui-gallery --screenshot "shots/gallery-$scheme-narrow.png" --width 360 --height 900
+          done
+          ls -l shots
+      - name: Installs where Qt looks for QML modules
+        run: |
+          DESTDIR="$PWD/stage" cmake --install build
+          find stage -type f | sort | tee -a "$GITHUB_STEP_SUMMARY"
+          test -f stage/usr/local/lib64/qt6/qml/com/oniimediaworks/rainbow/ui/qmldir || test -n "$(find stage -path '*com/oniimediaworks/rainbow/ui/qmldir')"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: qt-gallery
+          path: shots/
