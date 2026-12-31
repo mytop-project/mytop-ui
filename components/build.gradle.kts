@@ -88,3 +88,14 @@ kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarge
             linkerOpts("-lSDL3")
         }
     }
+
+// A failing test prints its whole exception, causes and stack, so a CI log is enough to see why
+// (a bare "IllegalArgumentException at Test.kt:68" names neither the call nor the check that failed).
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showCauses = true
+        showStackTraces = true
+    }
+}
