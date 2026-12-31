@@ -234,6 +234,9 @@ fun MenuRow(
     info: Boolean = false,
     // A tap on the info glyph: Info, never the row's own action. Without it the glyph was part of the row, so a tap
     // meant to read about an armed confirm row confirmed it (rig, build 1908, trusting a plugin origin).
+    // Some surfaces already provide a status line and need only the accessible
+    // bar. Suppress both the explicit value and the selected-row percentage.
+    showProgressValue: Boolean = true,
     onInfo: (() -> Unit)? = null,
 ) {
     val words = menuRowWords(title)
@@ -342,6 +345,7 @@ fun MenuRow(
                         { JobIconGlyph(progressIcon, MenuTokens.OnSurfaceMuted, Modifier.size(16.dp)) }
                     } else null,
                     trailing = when {
+                        !showProgressValue -> null
                         progressValue != null -> {
                             { CompactValue(progressValue, MaterialTheme.typography.labelSmall.tabularFigures(), MenuTokens.OnSurfaceMuted) }
                         }

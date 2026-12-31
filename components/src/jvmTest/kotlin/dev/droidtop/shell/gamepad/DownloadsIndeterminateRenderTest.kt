@@ -25,6 +25,32 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class DownloadsIndeterminateRenderTest {
+    @Test fun selectedDownloadKeepsAccessibleBarWithoutTrailingPercent() {
+        val item = NestedScreenItem(
+            "selected", "Selected transfer", subtitle = "Downloading",
+            progress = .5f, progressLook = JobLook.ACTIVE, progressValue = "50%",
+            inline = CatalogScreen("details-selected", "Selected transfer", groups = { emptyList() }),
+        )
+        val scene = ImageComposeScene(800, 400, Density(1f)) {
+            CompositionLocalProvider(LocalShellWindow provides ShellWindow(800, 400, padPresent = true)) {
+                MaterialTheme(typography = DroidtopTypography) {
+                    Surface(Modifier.fillMaxSize()) {
+                        DownloadsJobCard(item, selected = true, onClick = {}, onInfo = {})
+                    }
+                }
+            }
+        }
+        fun flatten(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::flatten)
+        try {
+            repeat(60) { scene.render(System.nanoTime()).close(); Thread.sleep(15) }
+            val nodes = scene.semanticsOwners.flatMap { flatten(it.unmergedRootSemanticsNode) }
+            val text = nodes.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+            val descriptions = nodes.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            assertTrue(descriptions.any { "50 percent" in it }, descriptions.toString())
+            assertFalse("50%" in text, text.toString())
+        } finally { scene.close() }
+    }
+
     @Test fun activeUnknownSizeUsesWorkingIndicatorNotPercent() {
         fun job(id: String, title: String, progress: Float, look: JobLook, label: String) =
             NestedScreenItem(
@@ -69,6 +95,9 @@ class DownloadsIndeterminateRenderTest {
             assertTrue(unknown.none { "percent" in it })
             assertFalse(texts("Unknown-length transfer").any { "%" in it })
             assertTrue(known.any { "50 percent" in it }, known.toString())
+            // The bar still exposes its progress to assistive technology,
+            // without a second, right-aligned percentage on the card.
+            assertFalse(texts("Known-length transfer").any { it == "50%" })
             assertTrue(invalid.none { "Working" in it || "percent" in it }, invalid.toString())
             assertTrue(paused.none { "Working" in it || "percent" in it }, paused.toString())
         } finally { scene.close() }

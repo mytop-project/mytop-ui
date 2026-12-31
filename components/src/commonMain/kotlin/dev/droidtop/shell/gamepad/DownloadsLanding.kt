@@ -72,7 +72,9 @@ internal fun DownloadsJobCard(
         progressLook = item.progressLook,
         progressParts = if (known != null) item.progressParts else 0,
         progressIcon = if (progress != null) item.progressIcon else null,
-        progressValue = if (known != null) item.progressValue else null,
+        // The Downloads card already has a status line and a progress bar.
+        // Do not repeat the old value at the far right of that bar.
+        showProgressValue = false,
         statusMark = item.statusMark,
         onClick = onClick,
         onLongClick = onInfo,
