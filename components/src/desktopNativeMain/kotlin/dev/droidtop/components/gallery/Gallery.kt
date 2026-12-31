@@ -68,13 +68,17 @@ fun main(args: Array<String>) {
     val shot = "--shot" in args
     // The shared Gaming Mode shell over sample games, in a console-sized window, with or without its left menu.
     val gaming = "--devices" in args || "--gaming" in args || "--gaming-menu" in args || "--gaming-game" in args || "--gaming-pc" in args || "--gaming-quick" in args || "--gaming-settings" in args
+    // The shared settings rows in phone-width and wide panes, dark or light (FormsSample).
+    val forms = args.firstOrNull { it.startsWith("--forms-") }
     application {
         Window(
             onCloseRequest = ::exitApplication,
             title = "mytop-ui components",
-            state = rememberWindowState(size = if (gaming) DpSize(1280.dp, 720.dp) else DpSize(960.dp, 2400.dp)),
+            state = rememberWindowState(size = if (gaming || forms != null) DpSize(1280.dp, 720.dp) else DpSize(960.dp, 2400.dp)),
         ) {
-            if ("--devices" in args) {
+            if (forms != null) {
+                FormsSample(compact = forms.startsWith("--forms-compact"), light = forms.endsWith("-light"))
+            } else if ("--devices" in args) {
                 GalleryTheme {
                     DevicesScreen(DevicesState.Paired(listOf(
                         DevicePeer("1", "Studio PC", DeviceKind.Computer),

@@ -184,6 +184,10 @@ arrows' words; `MenuRowWords.english(title)`), `defaultUiGlyphs()` and `defaultC
 JVM and the native targets the defaults draw no sounds, no scrim and English words, and `NativeShellHooks`
 (desktop native) takes a program's sounds and hint-pill presses. `UiGlyphs` also has `status(StatusMark)` and
 `job(JobIcon)`; `LocalCatalogVisuals` is the `CatalogVisuals` a `MenuRow` draws its leading picture with.
+A `MenuRow` with a slider or touch arrows (`sliderFraction`, or `adjustable` with `onAdjust` in a touch-first window)
+measures its own width: where its title would get less than 140dp (times the text size) beside them, the slider and
+value go on a line of their own under the title, so the title stays whole and both arrows stay a full touch target. The
+call is the same; a phone-width window or very large text is what changes the layout.
 
 ## Home and PC library focus
 

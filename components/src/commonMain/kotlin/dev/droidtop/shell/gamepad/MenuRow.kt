@@ -5,9 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -238,32 +241,36 @@ fun MenuRow(
     val decreaseLabel = words.decrease
     val increaseLabel = words.increase
     val window = LocalShellWindow.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .gamingMenuRowFrame(
-                selected = selected,
-                minHeight = if (uniformHeight) uniformRowHeight(uniformSummaryLines) else minHeight,
-                ownScrollKeeping = ownScrollKeeping,
-            )
-            .then(if (switchOn != null) Modifier.semantics {
-                stateDescription = spokenSwitchState!!
-                if (onClick != null && switchIsToggle) {
-                    role = Role.Switch
-                    toggleableState = ToggleableState(switchOn)
-                }
-            } else Modifier)
-            // Touch works on every row, always -- the shell is
-            // gamepad-first, never gamepad-only.
-            .then(
-                when {
-                    onClick != null && onLongClick != null -> Modifier.padRow(onClick = onClick, onLongClick = onLongClick)
-                    onClick != null -> Modifier.padRow(onClick = onClick)
-                    else -> Modifier
-                },
-            )
-            .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding),
-    ) {
+    val columnWidth = LocalValueColumnWidth.current
+    // A value stepped by two touch arrows ([AdjustArrow]) where fingers are the input.
+    val touchStepper = value != null && adjustable && onAdjust != null && window.touchFirst
+    val frame = modifier
+        .gamingMenuRowFrame(
+            selected = selected,
+            minHeight = if (uniformHeight) uniformRowHeight(uniformSummaryLines) else minHeight,
+            ownScrollKeeping = ownScrollKeeping,
+        )
+        .then(if (switchOn != null) Modifier.semantics {
+            stateDescription = spokenSwitchState!!
+            if (onClick != null && switchIsToggle) {
+                role = Role.Switch
+                toggleableState = ToggleableState(switchOn)
+            }
+        } else Modifier)
+        // Touch works on every row, always -- the shell is
+        // gamepad-first, never gamepad-only.
+        .then(
+            when {
+                onClick != null && onLongClick != null -> Modifier.padRow(onClick = onClick, onLongClick = onLongClick)
+                onClick != null -> Modifier.padRow(onClick = onClick)
+                else -> Modifier
+            },
+        )
+        .padding(horizontal = 16.dp, vertical = window.rowVerticalPadding)
+
+    val hasLeadingMark = accent != null || icon != null || iconFile != null || iconLetter != null ||
+        LocalCatalogVisuals.current.namedGlyph(glyphName) != null || leading != null
+    val leadingMark: @Composable () -> Unit = {
         if (accent != null) {
             Box(
                 Modifier
@@ -288,7 +295,10 @@ fun MenuRow(
             leading()
             Spacer(Modifier.width(16.dp))
         }
-        Column(Modifier.weight(1f)) {
+    }
+
+    val titleColumn: @Composable (Modifier) -> Unit = { columnModifier ->
+        Column(columnModifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GamingRowTitle(
                     title = title,
@@ -348,27 +358,33 @@ fun MenuRow(
                 GamingRowSubtitle(it, maxLines = if (uniformHeight) uniformSummaryLines else subtitleLines)
             }
         }
+    }
+
+    // The slider and the value. [stacked]: on their own line under the title, the slider taking the line's room and
+    // the value its own, so neither is squeezed to share a phone's width with the title.
+    val controls: @Composable RowScope.(Boolean) -> Unit = { stacked ->
         if (sliderFraction != null) {
-            Spacer(Modifier.width(16.dp))
-            ShellSlider(sliderFraction, selected, Modifier.width(120.dp))
+            if (!stacked) Spacer(Modifier.width(16.dp))
+            ShellSlider(sliderFraction, selected, if (stacked) Modifier.weight(1f) else Modifier.width(SLIDER_WIDTH))
         }
         if (value != null) {
-            Spacer(Modifier.width(16.dp))
+            if (!stacked || sliderFraction != null) Spacer(Modifier.width(16.dp))
             // One shared column across the screen's rows (content-sized to
-            // the widest value, so the arrows line up), else per-row.
-            val columnWidth = LocalValueColumnWidth.current
+            // the widest value, so the arrows line up), else per-row. Beside the title the value takes no more than
+            // its share of the row ([valueShare]); on its own line it has the line.
+            val share = if (stacked) Modifier else Modifier.valueShare()
             val valueLines = if (uniformHeight) MenuTokens.UniformValueMaxLines else MenuTokens.ValueMaxLines
             val valueColor = when {
                 placeholder -> MenuTokens.Placeholder
                 selected -> MenuTokens.OnSurface
                 else -> MenuTokens.Value
             }
-            if (adjustable && onAdjust != null && window.touchFirst) {
+            if (touchStepper) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.valueShare().then(if (columnWidth != null) Modifier.width(columnWidth + window.pressTarget * 2) else Modifier),
+                    modifier = share.then(if (columnWidth != null) Modifier.width(columnWidth + window.pressTarget * 2) else Modifier),
                 ) {
-                    AdjustArrow("‹", decreaseLabel) { onAdjust(-1) }
+                    AdjustArrow("‹", decreaseLabel) { onAdjust!!(-1) }
                     if (valueChip) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -389,13 +405,13 @@ fun MenuRow(
                             },
                         )
                     }
-                    AdjustArrow("›", increaseLabel) { onAdjust(+1) }
+                    AdjustArrow("›", increaseLabel) { onAdjust!!(+1) }
                 }
             } else if (valueChip) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.valueShare().then(
+                    modifier = share.then(
                         if (columnWidth != null) {
                             Modifier.widthIn(min = columnWidth, max = MenuTokens.ValueColumnMaxWidth)
                         } else {
@@ -413,7 +429,7 @@ fun MenuRow(
                     ink = valueColor,
                     maxLines = valueLines,
                     path = valuePath,
-                    modifier = Modifier.valueShare().then(
+                    modifier = share.then(
                         if (columnWidth != null) {
                             // The shared width is a minimum, not a box: a value measured narrower than it draws
                             // (the rig wrapped "Review" as "Revie/w", mytop-project/tracker#480) still gets the room it needs.
@@ -425,12 +441,15 @@ fun MenuRow(
                 )
             }
         }
+    }
+
+    val endMarks: @Composable RowScope.() -> Unit = {
         if (switchOn != null) {
             Spacer(Modifier.width(16.dp))
             // In the shared value column, so switches line up with the
             // values of the rows around them.
             Box(
-                modifier = Modifier.valueShare().then(LocalValueColumnWidth.current?.let { Modifier.width(it) } ?: Modifier),
+                modifier = Modifier.valueShare().then(columnWidth?.let { Modifier.width(it) } ?: Modifier),
                 contentAlignment = Alignment.CenterEnd,
             ) { ShellSwitch(switchOn) }
         }
@@ -457,7 +476,68 @@ fun MenuRow(
             Text("›", color = MenuTokens.Placeholder, style = MaterialTheme.typography.bodyLarge)
         }
     }
+
+    val oneLine: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            leadingMark()
+            titleColumn(Modifier.weight(1f))
+            controls(false)
+            endMarks()
+        }
+    }
+
+    // Only a slider or a touch stepper can crowd the title out: everything else in the value column is capped at its
+    // share of the row. Those rows measure their room and, where the title would get less than
+    // [ROW_TITLE_MIN_WIDTH] at the current text size, put the controls on a line of their own under it.
+    if (sliderFraction == null && !touchStepper) {
+        Box(frame, contentAlignment = Alignment.CenterStart) { oneLine() }
+        return
+    }
+    val fontScale = LocalDensity.current.fontScale
+    val leadingRoom = when {
+        accent != null -> 16.dp
+        hasLeadingMark -> 40.dp
+        else -> 0.dp
+    }
+    val controlsRoom = (if (sliderFraction != null) SLIDER_WIDTH + 16.dp else 0.dp) +
+        (if (value != null) 16.dp + (columnWidth ?: MenuTokens.ValueColumnMinWidth) + (if (touchStepper) window.pressTarget * 2 else 0.dp) else 0.dp)
+    BoxWithConstraints(frame, contentAlignment = Alignment.CenterStart) {
+        val stacked = rowControlsStack(maxWidth, leadingRoom, controlsRoom, fontScale)
+        if (!stacked) {
+            oneLine()
+        } else {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    leadingMark()
+                    titleColumn(Modifier.weight(1f))
+                    endMarks()
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth().padding(start = leadingRoom, top = Space.Sm),
+                ) { controls(true) }
+            }
+        }
+    }
 }
+
+/**
+ * Whether a row [width] wide puts its slider or touch stepper ([controls] of room) on a line of its own under its
+ * title: when beside them the title, after its [leading] mark, would get less than [ROW_TITLE_MIN_WIDTH] at
+ * [fontScale]. A phone's width does this at any text size; a wide window only at very large text. Pure.
+ */
+internal fun rowControlsStack(width: Dp, leading: Dp, controls: Dp, fontScale: Float): Boolean =
+    width - leading - controls < ROW_TITLE_MIN_WIDTH * fontScale.coerceAtLeast(1f)
+
+/** A slider's length beside its row's title. On a line of its own under the title it takes the line. */
+private val SLIDER_WIDTH = 120.dp
+
+/**
+ * The least width a row's title gets beside a slider or touch stepper, at text size 100 percent (it grows with the
+ * text): room for a two-word setting name on one line, so a title is never cut to a word or a letter a line.
+ */
+private val ROW_TITLE_MIN_WIDTH = 140.dp
 
 /**
  * The shell's one status chip (DroidDeck's Chip, ui/FrontEndWidgets.kt at 9310d19): a fact in

@@ -11,6 +11,7 @@ All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://s
 - A shared Downloads dashboard with truthful transfer totals and a more prominent header.
 
 ### Fixed
+- On a phone-width screen or at large text, a setting with a slider or touch arrows puts them on a line under its name, so the name stays readable and both arrows stay easy to tap.
 - The catalog cursor keeps its item identity when a live list changes.
 - Withdrawn or replaced catalog actions can no longer be confirmed from an old dialog.
 - The library sort sheet exposes the chosen order separately from controller focus.

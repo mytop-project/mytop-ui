@@ -120,12 +120,12 @@ jobs:
             echo "### gallery linuxX64"
             echo "unstripped $(stat -c %s out/components-gallery) bytes"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Screenshot the shared Gaming Mode shell
+      - name: Screenshot the shared Gaming Mode shell and the settings rows (phone-width and wide, dark and light)
         working-directory: components
         run: |
           export LD_LIBRARY_PATH=/usr/local/lib LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEODRIVER=x11
           export OUT="$PWD/out"
-          for mode in gaming gaming-menu gaming-game gaming-pc gaming-quick gaming-settings devices; do
+          for mode in gaming gaming-menu gaming-game gaming-pc gaming-quick gaming-settings devices forms-compact forms-compact-light forms-wide forms-wide-light; do
             MODE=$mode xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
               "$OUT/components-gallery" "--$MODE" --shot >"$OUT/$MODE.log" 2>&1 &
               app=$!
@@ -156,6 +156,8 @@ jobs:
             components/out/gaming-quick.log
             components/out/gaming-settings.png
             components/out/devices.png
+            components/out/forms-*.png
+            components/out/forms-*.log
             components/out/gaming-settings.log
             components/out/gaming.log
             components/out/gaming-menu.log
