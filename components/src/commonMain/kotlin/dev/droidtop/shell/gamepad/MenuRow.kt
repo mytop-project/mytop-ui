@@ -242,6 +242,7 @@ fun MenuRow(
     val increaseLabel = words.increase
     val window = LocalShellWindow.current
     val columnWidth = LocalValueColumnWidth.current
+    val fontScale = LocalDensity.current.fontScale
     // A value stepped by two touch arrows ([AdjustArrow]) where fingers are the input.
     val touchStepper = value != null && adjustable && onAdjust != null && window.touchFirst
     val frame = modifier
@@ -303,7 +304,13 @@ fun MenuRow(
                 GamingRowTitle(
                     title = title,
                     danger = danger,
-                    maxLines = if (progress != null || progressLook != null || chip != null) 1 else 2,
+                    maxLines = when {
+                        progress != null || progressLook != null || chip != null -> 1
+                        // Past 130 percent text a phone-width row cannot fit a two-word name in two lines beside its
+                        // switch or value; a third line keeps it whole and the row grows.
+                        fontScale > LARGE_TEXT_SCALE -> 3
+                        else -> 2
+                    },
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (progress == null && progressLook != null) {
@@ -494,7 +501,6 @@ fun MenuRow(
         Box(frame, contentAlignment = Alignment.CenterStart) { oneLine() }
         return
     }
-    val fontScale = LocalDensity.current.fontScale
     val leadingRoom = when {
         accent != null -> 16.dp
         hasLeadingMark -> 40.dp
@@ -539,6 +545,9 @@ private val SLIDER_WIDTH = 120.dp
  * text): room for a two-word setting name on one line, so a title is never cut to a word or a letter a line.
  */
 private val ROW_TITLE_MIN_WIDTH = 140.dp
+
+/** The text size past which a row's title may take a third line. */
+private const val LARGE_TEXT_SCALE = 1.3f
 
 /**
  * The shell's one status chip (DroidDeck's Chip, ui/FrontEndWidgets.kt at 9310d19): a fact in

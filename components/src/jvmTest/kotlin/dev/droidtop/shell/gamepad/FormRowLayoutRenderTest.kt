@@ -121,7 +121,8 @@ class FormRowLayoutRenderTest {
                 // flag is not used, as a headless render reports line-height overflow for text that fits.
                 val cut = (0 until result.lineCount).any { result.isLineEllipsized(it) }
                 assertTrue(!cut, "$label: \"$title\" is shown whole, not cut (width ${node.boundsInRoot.width}, ${result.lineCount} lines)")
-                assertTrue(result.lineCount <= 2, "$label: \"$title\" takes at most two lines, not one word a line (${result.lineCount})")
+                val lines = if (f.fontScale > 1.3f) 3 else 2
+                assertTrue(result.lineCount <= lines, "$label: \"$title\" takes at most $lines lines, not one word a line (${result.lineCount})")
             }
             // A touch-first window draws a real target either side of a stepped value; a controller window does not.
             for ((tag, setting) in listOf("slider row" to "Screen brightness", "choice row" to "Controller vibration")) {

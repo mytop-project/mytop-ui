@@ -189,6 +189,7 @@ measures its own width: where its title would get less than 140dp (times the tex
 value go on a line of their own under the title, so the title stays whole and both arrows stay a full touch target. The
 call is the same; a phone-width window or very large text is what changes the layout. In a phone-width window a
 switch no longer reserves the shared value column's width (`LocalValueColumnWidth`), which left its title too little room.
+Above 130 percent text a row's title may take three lines instead of two, so it is not cut short.
 
 ## Home and PC library focus
 
