@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -53,8 +56,8 @@ class FormRowLayoutRenderTest {
     private fun check(f: Fixture, light: Boolean) {
         val label = "${f.name}, ${if (light) "light" else "dark"}"
         val window = ShellWindow(f.w, f.h, padPresent = f.pad)
-        var brightness = 60
-        var vibration = 1
+        var brightness by mutableIntStateOf(60)
+        var vibration by mutableIntStateOf(1)
         val vibrationWords = listOf("Off", "Gentle", "Strong", "Strongest")
         val previousPalette = ComponentTheme.palette
         ComponentTheme.palette = PaletteColors(defaultGamingPalette(light))

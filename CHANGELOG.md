@@ -12,6 +12,7 @@ All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://s
 
 ### Fixed
 - On a phone-width screen or at large text, a setting with a slider or touch arrows puts them on a line under its name, so the name stays readable and both arrows stay easy to tap.
+- On a phone-width screen at the largest text sizes, a setting with an on/off switch gives its name more room, so the name is no longer cut short.
 - The catalog cursor keeps its item identity when a live list changes.
 - Withdrawn or replaced catalog actions can no longer be confirmed from an old dialog.
 - The library sort sheet exposes the chosen order separately from controller focus.

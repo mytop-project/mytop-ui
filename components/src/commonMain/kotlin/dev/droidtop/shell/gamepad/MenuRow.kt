@@ -447,9 +447,10 @@ fun MenuRow(
         if (switchOn != null) {
             Spacer(Modifier.width(16.dp))
             // In the shared value column, so switches line up with the
-            // values of the rows around them.
+            // values of the rows around them. Not in a phone-width window: there the column's width is the title's
+            // room at large text, and the switch's right edge lines up with the values without it.
             Box(
-                modifier = Modifier.valueShare().then(columnWidth?.let { Modifier.width(it) } ?: Modifier),
+                modifier = Modifier.valueShare().then(columnWidth?.takeIf { !window.compact }?.let { Modifier.width(it) } ?: Modifier),
                 contentAlignment = Alignment.CenterEnd,
             ) { ShellSwitch(switchOn) }
         }
