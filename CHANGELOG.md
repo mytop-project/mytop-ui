@@ -3,6 +3,13 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.7.3]
+
+### Fixed
+- The Qt side's `CheckBox` label is the system palette's text colour, dimmed when disabled, in every style. 0.7.2 took
+  the control's palette, which the Basic style fills from its own theme: the Environment Manager's pixel tests found dark
+  text on a dark panel and a disabled label at 1.3:1. No API change.
+
 ## [0.7.2]
 
 The Qt side as an RPM, for the Environment Manager's move onto it (mytop-project/tracker#1034 step 3). No API change.

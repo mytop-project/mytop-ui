@@ -12,6 +12,8 @@ Item {
     width: 640
     height: 480
 
+    SystemPalette { id: systemPalette; colorGroup: SystemPalette.Active }
+
     Component {
         id: noticeComponent
         RUi.Notice { width: 400; title: "Network access off"; text: "This environment has no network." }
@@ -82,6 +84,12 @@ Item {
             mouseWheel(combo, combo.width / 2, combo.height / 2, 0, -120)
             compare(combo.currentIndex, 0)
             verify(form.contentY > 0)
+        }
+
+        function test_checkBoxLabelIsTheSystemTextColourEvenDisabled() {
+            const c = createTemporaryObject(checkComponent, root, { enabled: false })
+            compare(String(c.contentItem.color), String(systemPalette.windowText))
+            verify(c.contentItem.opacity >= 0.6)
         }
 
         function test_checkBoxToggles() {
