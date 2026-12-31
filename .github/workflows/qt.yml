@@ -122,8 +122,28 @@ jobs:
           DESTDIR="$PWD/stage" cmake --install build
           find stage -type f | sort | tee -a "$GITHUB_STEP_SUMMARY"
           test -f stage/usr/local/lib64/qt6/qml/com/oniimediaworks/rainbow/ui/qmldir || test -n "$(find stage -path '*com/oniimediaworks/rainbow/ui/qmldir')"
+      - name: The RPM builds, installs, and the installed module passes the QML tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          dnf install -y rpm-build qt6-rpm-macros
+          version="$(sed -n 's/^lib\.version=//p' gradle.properties)"
+          grep -qx "Version:        $version" qt/packaging/rainbow-ui.spec || { echo "rainbow-ui.spec is not at lib.version $version" >&2; exit 1; }
+          top="$RUNNER_TEMP/rpmbuild"
+          mkdir -p "$top/SOURCES" rpms
+          git -c safe.directory="$GITHUB_WORKSPACE" archive --prefix="mytop-ui-$version/" -o "$top/SOURCES/mytop-ui-$version.tar.gz" HEAD LICENSE gradle.properties qt
+          rpmbuild -bb --define "_topdir $top" --define "build_release 0.$GITHUB_RUN_NUMBER" qt/packaging/rainbow-ui.spec
+          cp "$top"/RPMS/*/rainbow-ui-*.rpm rpms/
+          rpm -qpl rpms/rainbow-ui-[0-9]*.rpm | tee -a "$GITHUB_STEP_SUMMARY"
+          rpm -qpR rpms/rainbow-ui-[0-9]*.rpm
+          dnf install -y ./rpms/rainbow-ui-[0-9]*.rpm
+          QT_QPA_PLATFORM=offscreen QT_QUICK_CONTROLS_STYLE=org.kde.desktop build/tests/tst_components -input qt/tests/tst_components.qml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: qt-gallery
           path: shots/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rainbow-ui-rpm
+          path: rpms/

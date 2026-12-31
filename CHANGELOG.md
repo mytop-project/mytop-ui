@@ -3,6 +3,19 @@
 All notable changes to mytop-ui. Versions follow [Semantic Versioning](https://semver.org/)
 (in 0.x, only a new minor version may break the interface; CI enforces it).
 
+## [0.7.2]
+
+The Qt side as an RPM, for the Environment Manager's move onto it (mytop-project/tracker#1034 step 3). No API change.
+
+### Added
+- `qt/packaging/rainbow-ui.spec`: the `rainbow-ui` and `rainbow-ui-devel` packages. The Qt workflow builds the RPM,
+  installs it and runs the QML tests against the installed module.
+
+### Fixed
+- The Qt side's `CheckBox` draws its label in the control's palette text colour instead of Kirigami's, so it matches
+  the window it sits in also where no KDE colour scheme drives Kirigami (the Basic style, or an app that themes from the
+  system palette).
+
 ## [0.7.1]
 
 The Qt side: mytop-ui for the Lavender and Lilac apps, built on stock Kirigami (mytop-project/tracker#1034). The

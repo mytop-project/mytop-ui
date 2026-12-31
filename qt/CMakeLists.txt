@@ -74,7 +74,10 @@ install(FILES
     DESTINATION ${RAINBOW_UI_QML_INSTALL_DIR}/com/oniimediaworks/rainbow/ui)
 install(EXPORT RainbowUiTargets NAMESPACE RainbowUi:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/RainbowUi)
 
-add_subdirectory(gallery)
+option(RAINBOW_UI_BUILD_GALLERY "Build the gallery (CI screenshots); not installed" ON)
+if(RAINBOW_UI_BUILD_GALLERY)
+    add_subdirectory(gallery)
+endif()
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
