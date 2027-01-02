@@ -79,6 +79,8 @@ sealed interface CatalogItem {
     val id: String
     val title: String
     val subtitle: String?
+    /** An unavailable row remains visible, but cannot change a setting. Explain why in [subtitle]. */
+    val enabled: Boolean get() = true
     val searchAliases: List<String> get() = emptyList()
 
     /** A category glyph for rows that open something. Null draws none -- see [CatalogIcon]. */
@@ -197,6 +199,7 @@ class ChoiceItem(
     val permissionReview: PermissionReviewPresentation? = null,
     /** A display filter only, never a persisted consent choice. */
     val permissionReviewFilter: Boolean = false,
+    override val enabled: Boolean = true,
 ) : CatalogItem {
     fun currentLabel(): String? = options.firstOrNull { it.value == current }?.label ?: current
 
@@ -214,6 +217,7 @@ class ToggleItem(
     val onToggle: suspend (CatalogContext, Boolean) -> Unit,
     override val glyphName: String? = null,
     override val searchAliases: List<String> = emptyList(),
+    override val enabled: Boolean = true,
 ) : CatalogItem
 
 /** An integer range setting (rendered as a seekbar or left/right stepper). */
@@ -306,7 +310,7 @@ class ActionItem(
 }
 
 /** Whether pressing [this] does nothing, so no renderer may show A on it: a paragraph, or an action row with no action. */
-val CatalogItem.isInert: Boolean get() = this is TextBlockItem || (this is ActionItem && inert)
+val CatalogItem.isInert: Boolean get() = !enabled || this is TextBlockItem || (this is ActionItem && inert)
 
 /** What the safe answer to [confirmText] says, or null for the default ("Cancel"). */
 val CatalogItem.confirmKeep: String?

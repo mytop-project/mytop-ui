@@ -53,6 +53,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -81,6 +82,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -595,6 +597,7 @@ fun CatalogNavigator(
     }
 
     fun adjust(item: CatalogItem, direction: Int) {
+        if (!item.enabled) return
         if (item is ToggleItem) {
             val working = "Working..."
             if (statusById[item.id] == working) return
@@ -650,6 +653,7 @@ fun CatalogNavigator(
     }
 
     fun activate(item: CatalogItem) {
+        if (!item.enabled) return
         if (item.id == SEARCH_ROW_ID) {
             searchOpen = true
             return
@@ -1814,7 +1818,7 @@ private fun loadingGroups(title: String) = listOf(
 )
 
 /** A row Left/Right steps in place (a slider, a short choice); anything else is opened or flipped with A. */
-private fun CatalogItem.stepsInPlace(): Boolean = this is SliderItem || (this is ChoiceItem && permissionReview == null && options.size <= 6)
+private fun CatalogItem.stepsInPlace(): Boolean = enabled && (this is SliderItem || (this is ChoiceItem && permissionReview == null && options.size <= 6))
 
 /**
  * The settings navigator's screen stack as one savable value: the live
@@ -1880,7 +1884,9 @@ val selectionByDepthSaver: Saver<SnapshotStateMap<Int, Int>, Any> = listSaver(
  * whether to rebuild. Shared by the settings list and the Quick Menu's
  * tile grid ([QuickSettingsPanel]) rather than written once per surface.
  */
-fun adjustCatalogItem(context: CatalogContext, item: CatalogItem, direction: Int): Boolean = when (item) {
+fun adjustCatalogItem(context: CatalogContext, item: CatalogItem, direction: Int): Boolean {
+    if (!item.enabled) return false
+    return when (item) {
     is ChoiceItem -> {
         if (item.options.isEmpty() || item.permissionReview != null) {
             false
@@ -1902,6 +1908,7 @@ fun adjustCatalogItem(context: CatalogContext, item: CatalogItem, direction: Int
         }
     }
     else -> false
+    }
 }
 
 private data class CatalogRow(val item: CatalogItem, val headerAbove: String?, val chipsAbove: List<CatalogChip> = emptyList(), val groupId: String? = null)
@@ -2014,7 +2021,8 @@ private fun CatalogMenuRow(
 ) {
     MenuRow(
         title = if (confirmArmed) "${item.title}: ${PressWords.again} to confirm" else item.title,
-        modifier = if (status != null && !locked) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+        modifier = (if (!item.enabled) Modifier.alpha(0.45f).semantics { disabled() } else Modifier)
+            .then(if (status != null && !locked) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
         value = if (locked) "Read it first" else status ?: value ?: if (placeholder) "Type here" else null,
         chip = item.chip?.label,
         chipTone = item.chip?.tone,
@@ -2031,9 +2039,9 @@ private fun CatalogMenuRow(
         iconFile = item.iconFile,
         glyphName = item.glyphName,
         iconLetter = item.iconLetter,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        onAdjust = onAdjust,
+        onClick = onClick.takeIf { item.enabled },
+        onLongClick = onLongClick.takeIf { item.enabled },
+        onAdjust = onAdjust.takeIf { item.enabled },
         // The enclosing LazyColumn (CatalogPane, above) already runs
         // `listState.keepInView` on every selection change -- see
         // MenuRow's own `ownScrollKeeping` doc comment for why a second,
@@ -2044,14 +2052,14 @@ private fun CatalogMenuRow(
         // The row's sentence: under the row when the person chose that (Info text), else on the focus line,
         // with the info glyph saying there is one (docs/SPEC.md 7k, "Explanations").
         // A summary row (a plugin card, a catalog row: tracker#514) always shows its one line, whatever the choice.
-        subtitle = item.subtitle.takeIf { infoUnderRow || item.summaryShown || oneLineSummary },
+        subtitle = item.subtitle.takeIf { !item.enabled || infoUnderRow || item.summaryShown || oneLineSummary },
         uniformSummaryLines = when {
             item.subtitle == null -> 0
-            infoUnderRow -> 2
+            infoUnderRow || !item.enabled -> 2
             item.summaryShown || oneLineSummary -> 1
             else -> 0
         },
-        info = !infoUnderRow && !item.summaryShown && !oneLineSummary && hasInfo(item),
+        info = item.enabled && !infoUnderRow && !item.summaryShown && !oneLineSummary && hasInfo(item),
         onInfo = onLongClick,
         // A system state an action opens (Airplane mode, Bluetooth, VPN) is the same switch.
         switchOn = if (status == null) toggle?.current ?: (item as? ActionItem)?.state else null,

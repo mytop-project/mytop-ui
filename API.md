@@ -63,6 +63,11 @@ the current snapshot.
 
 ## Settings catalog
 
+A choice or toggle may set `enabled = false` to remain visible but unavailable.
+Its subtitle should explain what must change before it can be used. The navigator
+shows it muted and does not run its callback, including through controller input.
+
+
 Available on Android, the JVM, linuxX64 and mingwX64. Package `dev.droidtop.library.settings`, in `components`
 (`commonMain`). This is the model every Settings screen is built from: a catalog says which settings exist, how
 they group, what they are set to and what changing them does, and a renderer draws it. OniiDroid and Pythia
